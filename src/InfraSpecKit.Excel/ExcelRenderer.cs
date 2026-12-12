@@ -1,4 +1,6 @@
 using ClosedXML.Excel;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
 using InfraSpecKit.Core;
 
 namespace InfraSpecKit.Excel;
@@ -42,7 +44,29 @@ public static class ExcelRenderer
         }
         if (design.Resources.Count == 1)
             book.Worksheet(2).SetTabActive();
+        if (output.CanRead && output.CanSeek)
+            SaveWorkbook(book, output);
+        else
+        {
+            using var buffer = new MemoryStream();
+            SaveWorkbook(book, buffer);
+            buffer.WriteTo(output);
+        }
+    }
+
+    private static void SaveWorkbook(XLWorkbook book, Stream output)
+    {
         book.SaveAs(output);
+        // ClosedXML 0.105.1 emits applyFill="0" for solid fills. Some readers honor
+        // that flag even though desktop Excel shows the color referenced by fillId.
+        output.Position = 0;
+        using var package = SpreadsheetDocument.Open(output, true);
+        var styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet;
+        foreach (var format in styles.CellFormats!.Elements<CellFormat>())
+        {
+            if (format.FillId?.Value is > 0)
+                format.ApplyFill = true;
+        }
     }
 
     private static string UniqueName(string type, HashSet<string> used)

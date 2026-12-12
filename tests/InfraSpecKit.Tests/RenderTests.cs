@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Xml.Linq;
 using ClosedXML.Excel;
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Validation;
 using InfraSpecKit.Cli;
 using Json.Schema;
@@ -90,6 +91,26 @@ public sealed class RenderTests : IDisposable
         {
             var color = cell.Style.Font.FontColor.Color;
             Assert.True(color.R < 120 && color.G < 120 && color.B < 140, cell.Address.ToString());
+        }
+    }
+
+    [Fact]
+    public void WorkbookExplicitlyAppliesFillsForPreviewers()
+    {
+        Render(Sample("storage.yaml"), 0, "--catalog", Sample("catalogs"));
+        using var package = SpreadsheetDocument.Open(Output, false);
+        var workbook = package.WorkbookPart!;
+        var styles = workbook.WorkbookStylesPart!.Stylesheet;
+        var formats = styles.CellFormats!.Elements<CellFormat>().ToArray();
+        var fills = styles.Fills!.Elements<Fill>().ToArray();
+        var sheet = workbook.Workbook.Descendants<Sheet>().Single(s => s.Name == "ストレージ アカウント");
+        var detail = (WorksheetPart)workbook.GetPartById(sheet.Id!.Value!);
+        foreach (var (address, color) in new[] { ("A9", "FFDCEAF6"), ("A10", "FFF0F5F9"), ("C10", "FFE6F5F0") })
+        {
+            var cell = detail.Worksheet.Descendants<Cell>().Single(c => c.CellReference == address);
+            var format = formats[cell.StyleIndex!.Value];
+            Assert.Equal(color, fills[format.FillId!.Value].PatternFill!.ForegroundColor!.Rgb!.Value);
+            Assert.True(format.ApplyFill?.Value, address);
         }
     }
 

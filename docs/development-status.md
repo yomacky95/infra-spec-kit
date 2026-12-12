@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-13 — Excel の背景色と複数リソースの表示確認
+
+- [#6](https://github.com/yomacky95/infra-spec-kit/issues/6) の出力で、塗りつぶしの色が指定されても適用フラグが無効になる問題を確認。Excel 出力時に Open XML の `applyFill` を有効にし、見出し・分類・設計値の色と適用指定を検査するテストを追加した。
+- 同じプレビュー用ツールで修正前の白地と修正後の配色を確認。Windows 版 Excel でも3色と、4種類各1件・同じ型2件の[シート構成とリンク先](cli-reference.md#excel-出力)を確認した。利用者のアプリ内での表示は未確認。
+- Windows の Debug・Release ともビルドは警告・エラー0、全108テストと書式検査が成功。次は [#7 機能 MVP 受け入れ検証](https://github.com/yomacky95/infra-spec-kit/issues/7)。
+
 ## 2026-12-13 — Excel パラメーターシートの再設計
 
 - [#6](https://github.com/yomacky95/infra-spec-kit/issues/6) のレビューを受け、設計概要・種別ごとの設定表・API参照の構成に変更した。[ADR 0007](adr/0007-excel-rendering.md)に理由を記録。旧シート名・列位置に依存する参照は更新が必要。
