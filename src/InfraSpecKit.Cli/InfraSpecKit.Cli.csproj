@@ -7,5 +7,6 @@
   <ItemGroup>
     <PackageReference Include="System.CommandLine" />
     <ProjectReference Include="../InfraSpecKit.Core/InfraSpecKit.Core.csproj" />
+    <ProjectReference Include="../InfraSpecKit.Excel/InfraSpecKit.Excel.csproj" />
   </ItemGroup>
 </Project>

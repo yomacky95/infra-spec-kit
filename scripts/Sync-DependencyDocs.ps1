@@ -8,6 +8,11 @@ $ledgerPath = Join-Path $root 'docs/dependencies.md'
 $noticesPath = Join-Path $root 'THIRD-PARTY-NOTICES.md'
 
 $licenses = @{
+    'closedxml' = 'MIT'
+    'open-xml-sdk' = 'MIT'
+    'excel-number-format' = 'MIT'
+    'rbush' = 'MIT'
+    'six-labors-fonts' = 'Apache-2.0'
     'humanizer' = 'MIT'
     'json-everything' = 'MIT'
     'command-line' = 'MIT'
@@ -20,6 +25,14 @@ $licenses = @{
 
 # Reviewed notice section and purpose. Versions and license expressions come from restore.
 $reviewed = @{
+    'ClosedXML' = 'closedxml', 'Excel パラメータシートの生成'
+    'ClosedXML.Parser' = 'closedxml', 'Excel 数式の解析基盤'
+    'DocumentFormat.OpenXml' = 'open-xml-sdk', 'Office Open XML 文書の読み書き'
+    'DocumentFormat.OpenXml.Framework' = 'open-xml-sdk', 'Open XML SDK の共通基盤'
+    'ExcelNumberFormat' = 'excel-number-format', 'Excel 表示形式の処理'
+    'RBush.Signed' = 'rbush', 'セル範囲の空間索引'
+    'SixLabors.Fonts' = 'six-labors-fonts', 'フォントの読み込みと文字の計測'
+    'System.IO.Packaging' = 'dotnet-runtime', 'Office Open XML パッケージの処理'
     'Humanizer.Core' = 'humanizer', '文字列の整形'
     'Json.More.Net' = 'json-everything', 'JSON 操作の拡張'
     'JsonPointer.Net' = 'json-everything', 'JSON Pointer による参照解決'
@@ -118,6 +131,9 @@ foreach ($key in $keys) {
     $license = $p.License
     if (!$reviewed.ContainsKey($id)) { throw "Review new package $key ($license). Add its attribution and purpose." }
     $section, $purpose = $reviewed[$id]
+    if ($id -eq 'ClosedXML' -and $notices -cnotmatch '(?ms)^## OFL-1\.1\r?\n.*?^~~~text\r?\nCopyright 2013 The Carlito Project Authors.*?^SIL OPEN FONT LICENSE Version 1\.1.*?^~~~\r?$') {
+        throw 'Review embedded CarlitoBare font notices for ClosedXML.'
+    }
     $expected = $licenses[$section]
     if (@($uses | Where-Object { $_.License -cne $expected }).Count) {
         throw "Review license change for $key. Expected $expected, found $($uses.License -join ', ')."

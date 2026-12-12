@@ -1,6 +1,6 @@
 # ロードマップ
 
-[GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で受け入れ条件と進捗を管理する。M2 までの機能を実装した。次は M3 の [#6 汎用 Excel 出力](https://github.com/yomacky95/infra-spec-kit/issues/6)。[開発記録](development-status.md)も参照。
+[GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で受け入れ条件と進捗を管理する。M3 の [#6 汎用 Excel 出力](https://github.com/yomacky95/infra-spec-kit/issues/6) を実装した。次は [#7 機能 MVP の受け入れ検証](https://github.com/yomacky95/infra-spec-kit/issues/7)。[開発記録](development-status.md)も参照。
 
 | Milestone | 到達点 | Issue |
 | --- | --- | --- |

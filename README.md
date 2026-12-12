@@ -2,7 +2,7 @@
 
 **Define once. Validate, document, and verify.**
 
-YAML を正本にインフラ設計を検証する CLI。0.1.0 開発版では Azure のリソース種別を事前登録せずに、ローカルで YAML の基本構造とリソース ID の重複を検査できます。外部カタログを指定すると、設計値と組織ルールも検証できます。Excel 生成と実環境との比較は今後の予定です。
+YAML を正本にインフラ設計を検証し、Excel パラメーターシートを生成する CLI。0.1.0 開発版では Azure のリソース種別を事前登録せずに、ローカルで YAML の基本構造とリソース ID の重複を検査できます。外部カタログを指定すると、設計値と組織ルールも検証できます。実環境との比較は今後の予定です。
 
 現在はソースから実行できます。[配布計画](docs/adr/0006-cli-distribution.md)では、.NET Tool による単発実行（`dnx`）とグローバルインストール、.NET 未導入環境向けの自己完結型単一ファイルを予定しています。正式なパッケージは未公開です。
 
@@ -23,6 +23,21 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage
 ```sh
 dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/invalid.yaml --format json
 ```
+
+## Excel パラメーターシートを作る
+
+検証に成功すると、設計概要・種別ごとの設定表・API 参照を含む Excel ファイルを生成します。Excel のインストールは不要です。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/widgets.yaml --format xlsx --output reports/widgets.xlsx
+dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/storage.yaml --catalog samples/catalogs --output reports/storage.xlsx
+```
+
+1つ目はカタログを使わず、設定項目名に API パスを表示します。2つ目は「ストレージ アカウント」で7項目の設計値と意味を確認できます。たとえば性能と冗長性は「標準・ゾーン冗長（ZRS）」と表示され、元の値 `Standard_ZRS` は「API参照」で確認できます。[表示名・表示値の定義](docs/catalog-format.md#設定表の表示)は YAML で変更できます。
+
+既存ファイルは上書きしないので、再実行時は別の出力名を指定してください。
+
+秘密の実値は YAML に記載しないでください。一般的な機密キーに加えて、独自の機密項目にはカタログで `sensitive: true` を指定できます。[マスキングの範囲と制限](docs/cli-reference.md#機密情報の扱い)を参照してください。
 
 ## 外部カタログを試す
 

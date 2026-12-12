@@ -2,9 +2,9 @@
 
 ```text
 CLI (ファイル、引数、出力、終了コード)
-  └─ Core
-       YAML イベント → JSON 値と位置索引 → 埋め込み Schema → 診断
-Tests → CLI / Core + samples + 診断 Schema
+  ├─ Core（YAML イベント → JSON 値と位置索引 → 検証 → 診断と出力用の設計情報）
+  └─ Excel（Core の出力用モデル → ClosedXML → XLSX ストリーム）
+Tests → CLI / Core / Excel + samples + 診断 Schema
 ```
 
 CLI は UTF-8 を読み、Core にテキストとファイル名を渡す。Core は環境変数やネットワークを参照しない。位置索引のキーは JSON Pointer。構文が壊れている場合は後続の検証を実行しない。CLI が結果をテキストまたは JSON に変換する。スキーマはビルド時に同梱し、カレントディレクトリに依存させない。
@@ -15,7 +15,11 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 
 `SpecificationValidator` はリソースの論理 ID 重複を検出し、各リソースのカタログを選択する。`ResourceValidator` は設計値を再帰的にたどり、型・許容値と組織ルールを独立に適用する。必須パスの存在判定と値の検査を分け、欠落した項目には一番近い親の位置を使う。未登録パスの報告と厳密検証は同じ走査結果を使う。
 
-## 拡張の境界（M3 以降）
+## Excel 出力
+
+`render` と `validate` は同じ検証処理を通る。`ReadDesign` は検証に成功した場合だけ、同じ JSON 値と照合済みカタログを `DesignReader` に渡す。マスキング・表示情報の解決と Excel の書式設定を分離する。CLI が出力先を管理し、Core は Excel ライブラリに依存しない。
+
+## 拡張の境界
 
 ```text
 設計 YAML → 基本構造検証 → 型・値を保持した仕様 ─┬→ 帳票生成
@@ -32,3 +36,4 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 
 - [0001 CLI と Core](adr/0001-scope.md) · [0002 YAML と JSON Schema](adr/0002-validation.md) · [0003 ライセンス](adr/0003-license.md)
 - [0004 汎用エンジン](adr/0004-resource-agnostic-engine.md) · [0005 外部カタログ](adr/0005-external-catalogs.md) · [0006 CLI 配布](adr/0006-cli-distribution.md)
+- [0007 Excel 出力と機密値保護](adr/0007-excel-rendering.md)

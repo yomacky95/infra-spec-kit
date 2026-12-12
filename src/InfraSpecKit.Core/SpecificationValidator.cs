@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace InfraSpecKit.Core;
 
 public static class SpecificationValidator
@@ -8,10 +10,23 @@ public static class SpecificationValidator
         Validate(yaml, file, null);
 
     public static ValidationResult Validate(string yaml, string file,
-        IEnumerable<CatalogSource>? catalogs, string? catalogVersion = null, bool strict = false)
+        IEnumerable<CatalogSource>? catalogs, string? catalogVersion = null, bool strict = false) =>
+        ValidateCore(yaml, file, catalogs, catalogVersion, strict, out _, null);
+
+    public static ValidationResult ReadDesign(string yaml, string file, out Design? design,
+        IEnumerable<CatalogSource>? catalogs = null, string? catalogVersion = null, bool strict = false)
+    {
+        var resolved = new List<Catalog?>();
+        var result = ValidateCore(yaml, file, catalogs, catalogVersion, strict, out var root, resolved);
+        design = result.Valid ? DesignReader.Read(root, resolved) : null;
+        return result;
+    }
+
+    private static ValidationResult ValidateCore(string yaml, string file, IEnumerable<CatalogSource>? catalogs,
+        string? catalogVersion, bool strict, out JsonElement root, List<Catalog?>? resolved)
     {
         var reader = new YamlReader(yaml);
-        var result = Schema.Validate(reader, file, out var root);
+        var result = Schema.Validate(reader, file, out root);
         if (!result.Valid)
             return result;
 
@@ -49,7 +64,10 @@ public static class SpecificationValidator
             if (!ids.Add(id))
                 validator.Error("ISK401", "Duplicate resource ID.", "/id");
             if (catalogs is null)
+            {
+                resolved?.Add(null);
                 continue;
+            }
 
             var key = new CatalogKey(provider, resource.GetProperty("type").GetString()!,
                 resource.GetProperty("apiVersion").GetString()!);
@@ -77,6 +95,7 @@ public static class SpecificationValidator
                     validator.Error("ISK407", "Resource type is not registered in the catalog.", "/type");
             }
             var paths = validator.ValidateExpected(resource.GetProperty("expected"), match, strict);
+            resolved?.Add(match);
             matches.Add(new(path, status, match?.File, match?.Version, paths));
         }
 

@@ -1,13 +1,35 @@
 # 開発状況
 
+## 2026-12-13 — Excel の背景色と複数リソースの表示確認
+
+- [#6](https://github.com/yomacky95/infra-spec-kit/issues/6) の出力で、塗りつぶしの色が指定されても適用フラグが無効になる問題を確認。Excel 出力時に Open XML の `applyFill` を有効にし、見出し・分類・設計値の色と適用指定を検査するテストを追加した。
+- 同じプレビュー用ツールで修正前の白地と修正後の配色を確認。Windows 版 Excel でも3色と、4種類各1件・同じ型2件の[シート構成とリンク先](cli-reference.md#excel-出力)を確認した。利用者のアプリ内での表示は未確認。
+- Windows の Debug・Release ともビルドは警告・エラー0、全108テストと書式検査が成功。次は [#7 機能 MVP 受け入れ検証](https://github.com/yomacky95/infra-spec-kit/issues/7)。
+
+## 2026-12-13 — Excel パラメーターシートの再設計
+
+- [#6](https://github.com/yomacky95/infra-spec-kit/issues/6) のレビューを受け、設計概要・種別ごとの設定表・API参照の構成に変更した。[ADR 0007](adr/0007-excel-rendering.md)に理由を記録。旧シート名・列位置に依存する参照は更新が必要。
+- [表示定義](catalog-format.md#設定表の表示)から日本語の設定名、値、意味を引けるようにした。サンプルの7項目に表示を追加。型の検査範囲は従来の3項目を維持した。
+- Excel で2例を読み戻し、初期表示と目次リンクを確認。Storage Account では印刷と背景色を除いたプレビューでも可読性を確認した。アプリ内プレビューごとの再現性は未確認。
+- Windows の Debug と Release で警告・エラー0、両構成で全107テストが成功。書式検査と依存台帳30件の照合も成功した。NuGet の脆弱性照会で該当なし。
+- 次は [#7 機能 MVP 受け入れ検証](https://github.com/yomacky95/infra-spec-kit/issues/7)。公開判断は引き続き [M4 の検証後](roadmap.md#oss-公開の目標)。
+
+以下は各作業の完了時点の記録。現在の公開条件と次の作業は上記を参照。
+
+## 2026-12-13 — 汎用 Excel 出力
+
+- [#6](https://github.com/yomacky95/infra-spec-kit/issues/6) で [render](cli-reference.md#excel-出力) を追加。カタログなしでも表紙・一覧・種別ごとのシートを生成する。日本語名がない項目も API パスで追跡できる。
+- [ADR 0007](adr/0007-excel-rendering.md) に従い、Core でマスクした設計情報を Excel 層に渡す。機密値の自動検出は完全ではない。独自の保護対象はカタログで指定し、入力に秘密の実値を含めない。
+- ClosedXML 0.105.1 と推移的依存7件を追加し、フォントの告知も更新した。依存台帳30件の照合に成功。NuGet の脆弱性照会で該当なし。配布物の実ファイルと告知は M4 で再確認する。
+- Windows で Debug・Release とも警告・エラー0、全102テストと書式検査が成功。README の2例を生成し、Excel で両サンプルのシートと主要セルを確認。Storage Account の印刷レイアウトも確認した。
+- 次は [#7 クリーンな環境での機能 MVP 受け入れ検証](https://github.com/yomacky95/infra-spec-kit/issues/7)。公開判断は [M4 の検証後](roadmap.md#oss-公開の目標)。
+
 ## 2026-12-13 — 設計値と組織ポリシーの検証
 
 - [#5](https://github.com/yomacky95/infra-spec-kit/issues/5) でリソースの論理 ID 重複を検出し、カタログ指定時に型・許容値・必須パス・禁止値を検査するようにした。部分検証では未登録パスを表示し、`--strict` ではエラーにする。検査範囲は指定したカタログに限られる。
 - [CLI](cli-reference.md) と[診断コード](validation-rules.md)を更新。入れ子・配列・値の区別・版違い・機密値の非表示をオフラインで確認した。Windows でのチェックアウト時も C# の改行が既存の LF 規約に従うようにした。
 - Windows の Debug・Release ビルドは警告・エラー0、両構成とも全92テストが成功。依存台帳22件の照合、書式検査、正常例・異常例の終了コード確認も成功した。
 - 次は M3 の [#6 汎用 Excel 出力](https://github.com/yomacky95/infra-spec-kit/issues/6)。公開判断は [M4 の検証後](roadmap.md#oss-公開の目標)。
-
-以下は各作業の完了時点の記録。現在の公開条件と次の作業は上記を参照。
 
 ## 2026-12-12 — 外部 YAML カタログの読み込み
 

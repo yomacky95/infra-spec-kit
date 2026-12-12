@@ -15,6 +15,7 @@ resources:
     design:
       purpose: アプリケーションファイルの保存
       rationale: 可用性とセキュリティの確保
+      notes: 公開範囲は運用開始前に再確認
       requirements: [SEC-001, AVL-001]
     expected:
       location: japaneast

@@ -7,6 +7,11 @@ InfraSpecKit の [MIT ライセンス](LICENSE) は本体に適用されます�
 <!-- nuget:begin -->
 | Package | Version | License | Attribution |
 | --- | --- | --- | --- |
+| ClosedXML.Parser | 2.0.0 | MIT | [closedxml](#closedxml) |
+| ClosedXML | 0.105.1 | MIT | [closedxml](#closedxml) |
+| DocumentFormat.OpenXml.Framework | 3.1.1 | MIT | [open-xml-sdk](#open-xml-sdk) |
+| DocumentFormat.OpenXml | 3.1.1 | MIT | [open-xml-sdk](#open-xml-sdk) |
+| ExcelNumberFormat | 1.1.0 | MIT | [excel-number-format](#excel-number-format) |
 | Humanizer.Core | 3.0.1 | MIT | [humanizer](#humanizer) |
 | Json.More.Net | 2.2.0 | MIT | [json-everything](#json-everything) |
 | JsonPointer.Net | 6.0.1 | MIT | [json-everything](#json-everything) |
@@ -18,7 +23,10 @@ InfraSpecKit の [MIT ライセンス](LICENSE) は本体に適用されます�
 | Microsoft.Testing.Platform.MSBuild | 2.5.3 | MIT | [testfx](#testfx) |
 | Microsoft.Testing.Platform | 2.5.3 | MIT | [testfx](#testfx) |
 | Microsoft.Win32.Registry | 5.0.0 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| RBush.Signed | 4.0.0 | MIT | [rbush](#rbush) |
+| SixLabors.Fonts | 1.0.0 | Apache-2.0 | [six-labors-fonts](#six-labors-fonts) |
 | System.CommandLine | 3.0.1 | MIT | [command-line](#command-line) |
+| System.IO.Packaging | 8.0.1 | MIT | [dotnet-runtime](#dotnet-runtime) |
 | System.Security.AccessControl | 6.0.1 | MIT | [dotnet-runtime](#dotnet-runtime) |
 | YamlDotNet | 18.1.1 | MIT | [yaml](#yaml) |
 | xunit.analyzers | 2.4.0 | Apache-2.0 | [xunit](#xunit) |
@@ -32,6 +40,35 @@ InfraSpecKit の [MIT ライセンス](LICENSE) は本体に適用されます�
 <!-- nuget:end -->
 
 ## Attributions
+
+### closedxml
+
+- [ClosedXML](https://github.com/ClosedXML/ClosedXML/blob/b4ebe47bd3ecebf8480dea7422188d16b35b9d9a/LICENSE) — MIT, Copyright (c) 2016 ClosedXML
+- [ClosedXML.Parser](https://github.com/ClosedXML/ClosedXML.Parser/blob/658973aeedc2fe289e0ccba2bb9959f67692ded5/LICENSE.txt) — MIT, Copyright (c) 2023, Jan Havlíček
+- [Embedded CarlitoBare font resources](https://github.com/ClosedXML/ClosedXML/tree/b4ebe47bd3ecebf8480dea7422188d16b35b9d9a/ClosedXML/Graphics/Fonts) — Copyright 2013 The Carlito Project Authors. See [OFL-1.1](#ofl-11) below.
+
+### open-xml-sdk
+
+[DocumentFormat.OpenXml and DocumentFormat.OpenXml.Framework](https://github.com/dotnet/Open-XML-SDK/blob/f9e6ad7524e22b6b1f932deabc9055201b7870c0/LICENSE) — MIT
+
+- Copyright (c) .NET Foundation and Contributors
+- © Microsoft Corporation. All rights reserved.
+- [Additional notices](https://github.com/dotnet/Open-XML-SDK/blob/f9e6ad7524e22b6b1f932deabc9055201b7870c0/NOTICE) — Newtonsoft.Json, MIT, Copyright (c) 2007 James Newton-King. StyleCopAnalyzers, MIT, Copyright (c) Tunnel Vision Laboratories, LLC.
+
+### excel-number-format
+
+[ExcelNumberFormat](https://github.com/andersnm/ExcelNumberFormat/blob/38c6a71919ad3895e3ba61d7a888012670d26303/LICENSE) — MIT, Copyright (c) 2017 andersnm
+
+### rbush
+
+[RBush.Signed](https://github.com/viceroypenguin/RBush/blob/b8690322abac35d835baa2fdca4a3918ed77a910/LICENSE) — MIT
+
+- Copyright (c) 2017 viceroypenguin
+- Copyright © 2017-2024 Turning Code, LLC (and others)
+
+### six-labors-fonts
+
+[SixLabors.Fonts 1.0.0](https://github.com/SixLabors/Fonts/blob/32bef42997adb10268369ca149777f00e4241ce9/LICENSE) — Apache-2.0, Copyright © Six Labors
 
 特記した追加の告知を含め、共通する条文は末尾の [MIT](#mit) と [Apache-2.0](#apache-20) にまとめています。
 
@@ -74,7 +111,9 @@ Copyright (c) .NET Foundation and Contributors
 
 ### dotnet-runtime
 
-Microsoft.Bcl.AsyncInterfaces, Microsoft.Win32.Registry, System.Security.AccessControl — MIT
+Microsoft.Bcl.AsyncInterfaces, Microsoft.Win32.Registry, System.Security.AccessControl, [System.IO.Packaging](https://github.com/dotnet/runtime/blob/81cabf2857a01351e5ab578947c7403a5b128ad1/LICENSE.TXT) — MIT
+
+[Additional upstream notices for System.IO.Packaging](https://github.com/dotnet/runtime/blob/81cabf2857a01351e5ab578947c7403a5b128ad1/THIRD-PARTY-NOTICES.TXT)
 
 - Copyright (c) .NET Foundation and Contributors. All rights reserved.
 - © Microsoft Corporation. All rights reserved.
@@ -105,6 +144,107 @@ Microsoft.Bcl.AsyncInterfaces, Microsoft.Win32.Registry, System.Security.AccessC
 
 - MSBuild (ConsoleHelper.cs) — Copyright (c) .NET Foundation and contributors
 - Roslyn SDK (XunitVerifier.cs in analyzer tests) — Copyright (c) .NET Foundation and Contributors. All rights reserved.
+
+## OFL-1.1
+
+[Carlito font license](https://github.com/googlefonts/carlito/blob/0407d5b011b560236078b9778e8341c5e4d46fa4/OFL.txt)
+
+~~~text
+Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito), with Reserved Font Name "Carlito"
+
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+~~~
 
 ## MIT
 
