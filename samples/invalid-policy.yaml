@@ -1,0 +1,16 @@
+version: "1.0"
+metadata:
+  project: Example
+  environment: test
+target:
+  provider: azure
+  subscriptionId: example
+  resourceGroup: rg-example
+resources:
+  - id: widget
+    name: widget-one
+    type: Example.Provider/widgets
+    apiVersion: "2099-01-01"
+    expected:
+      properties:
+        capacity: 20 # Allowed by the API, forbidden by the example policy.

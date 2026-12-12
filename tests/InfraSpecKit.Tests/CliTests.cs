@@ -115,6 +115,81 @@ public class CliTests
     }
 
     [Fact]
+    public void CatalogModesAndErrorsConformToTheJsonContract()
+    {
+        string catalog = Sample("catalogs");
+        string widgets = Sample("widgets.yaml");
+        var partial = ResultJson(widgets, 0, "--catalog", catalog);
+        Assert.Equal("partial", partial.GetProperty("catalogMode").GetString());
+        var strict = ResultJson(widgets, 1, "--catalog", catalog, "--strict");
+        Assert.Equal("strict", strict.GetProperty("catalogMode").GetString());
+        var diagnostic = Assert.Single(strict.GetProperty("diagnostics").EnumerateArray());
+        Assert.Equal("ISK406", diagnostic.GetProperty("code").GetString());
+        Assert.Equal("/resources/0/expected/properties/featureEnabled", diagnostic.GetProperty("path").GetString());
+        Assert.Equal(partial.GetProperty("catalogs").GetRawText(), strict.GetProperty("catalogs").GetRawText());
+
+        var complete = ResultJson(Sample("widgets-strict.yaml"), 0,
+            "--catalog", catalog, "--strict", "--catalog-version", "2026.12");
+        Assert.Empty(complete.GetProperty("catalogs")[0].GetProperty("unregisteredPaths").EnumerateArray());
+        var policy = ResultJson(Sample("invalid-policy.yaml"), 1, "--catalog", catalog);
+        Assert.Equal("ISK405", policy.GetProperty("diagnostics")[0].GetProperty("code").GetString());
+        Assert.Equal("matched", policy.GetProperty("catalogs")[0].GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public void StrictRequiresCatalogAndIsDiscoverable()
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        Assert.Equal(2, Program.Run(["validate", Sample("widgets.yaml"), "--strict", "--format", "json"], output, error));
+        Assert.Empty(output.ToString());
+        Assert.Contains("--catalog", error.ToString());
+        Assert.Equal(0, Program.Run(["validate", "--help"], output, error));
+        Assert.Contains("--strict", output.ToString());
+        Assert.Contains("Requires --catalog", output.ToString());
+    }
+
+    [Theory]
+    [InlineData("text")]
+    [InlineData("json")]
+    public void DesignAndConstraintValuesStayPrivateWithOrWithoutCatalog(string format)
+    {
+        string spec = Path.GetTempFileName();
+        string catalog = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(spec, File.ReadAllText(Sample("widgets.yaml"))
+                .Replace("capacity: 0", "capacity: private-input")
+                .Replace("featureEnabled: false", "featureEnabled: private-extra"));
+            File.WriteAllText(catalog, File.ReadAllText(Sample("catalogs/widgets.catalog.yaml"))
+                .Replace("type: integer", "type: string")
+                .Replace("[0, 10, 20]", "[private-allowed]")
+                .Replace("[20]", "[private-input, private-forbidden]"));
+            foreach (bool useCatalog in new[] { false, true })
+            {
+                using var output = new StringWriter();
+                using var error = new StringWriter();
+                string[] options = useCatalog ? ["--catalog", catalog, "--strict"] : [];
+                int exit = Program.Run(["validate", spec, "--format", format, .. options], output, error);
+                Assert.Equal(useCatalog ? 1 : 0, exit);
+                Assert.Empty(error.ToString());
+                Assert.DoesNotContain("private-", output.ToString());
+                if (useCatalog)
+                {
+                    Assert.Contains("ISK403", output.ToString());
+                    Assert.Contains("ISK405", output.ToString());
+                    Assert.Contains("ISK406", output.ToString());
+                }
+            }
+        }
+        finally
+        {
+            File.Delete(spec);
+            File.Delete(catalog);
+        }
+    }
+
+    [Fact]
     public void SamplePassesAndInvalidVersionProducesOneTypeError()
     {
         Assert.Equal(0, ValidateJson(Sample("storage.yaml"), 0).GetArrayLength());

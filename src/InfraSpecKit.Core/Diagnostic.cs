@@ -17,6 +17,9 @@ public sealed record ValidationResult(IReadOnlyList<Diagnostic> Diagnostics)
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<CatalogMatch>? Catalogs { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CatalogMode { get; init; }
 }
 
 public sealed record CatalogMatch(string Path, string Status, string? File,

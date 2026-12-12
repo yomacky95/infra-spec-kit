@@ -16,21 +16,26 @@ public static class Program
         format.AcceptOnlyFromAmong(StringComparer.Ordinal, "text", "json");
         var catalog = new Option<string>("--catalog")
         {
-            Description = "Resolve definitions from a local YAML file or directory. Values are not checked."
+            Description = "Check types, allowed values and policies from local YAML. Report unregistered paths."
         };
         var version = new Option<string>("--catalog-version")
         {
             Description = "Select an exact catalog version. Requires --catalog."
         };
-        var validate = new Command("validate", "Validate a local YAML specification.") { file, format, catalog, version };
+        var strict = new Option<bool>("--strict")
+        {
+            Description = "Reject unregistered paths, unknown types and API version mismatches. Requires --catalog."
+        };
+        var validate = new Command("validate", "Validate YAML structure and unique resource IDs.")
+            { file, format, catalog, version, strict };
         validate.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(format)!,
-            parse.GetValue(catalog), parse.GetValue(version), output));
+            parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output));
         var root = new RootCommand("InfraSpecKit") { validate };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
-            (parsed.GetValue(version) is not null && parsed.GetValue(catalog) is null))
+            ((parsed.GetValue(version) is not null || parsed.GetValue(strict)) && parsed.GetValue(catalog) is null))
         {
-            error.WriteLine("Usage: infraspeckit validate <file> [--catalog <path> [--catalog-version <version>]] [--format text|json]");
+            error.WriteLine("Usage: infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--format text|json]");
             return 2;
         }
         return parsed.Invoke(new InvocationConfiguration { Output = output, Error = error });
@@ -57,7 +62,7 @@ public static class Program
             .Order(StringComparer.Ordinal);
     }
 
-    private static int Validate(string path, string format, string? catalog, string? version, TextWriter output)
+    private static int Validate(string path, string format, string? catalog, string? version, bool strict, TextWriter output)
     {
         string file = Path.GetFileName(path);
         string reading = file;
@@ -86,7 +91,7 @@ public static class Program
         ValidationResult result;
         try
         {
-            result = SpecificationValidator.Validate(yaml, file, sources, version);
+            result = SpecificationValidator.Validate(yaml, file, sources, version, strict);
         }
         catch (Exception)
         {
@@ -112,7 +117,7 @@ public static class Program
         foreach (var match in result.Catalogs ?? [])
         {
             string source = match.File is null ? "" : $" {PlainText(match.File)} ({PlainText(match.CatalogVersion!)})";
-            output.WriteLine($"{match.Path}: catalog {match.Status}{source}. Values not checked.");
+            output.WriteLine($"{match.Path}: catalog {match.Status}{source} [{result.CatalogMode}]");
             foreach (string path in match.UnregisteredPaths)
                 output.WriteLine($"  Unregistered: {PlainText(path)}");
         }

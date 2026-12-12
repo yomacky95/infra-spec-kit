@@ -1,0 +1,84 @@
+using System.Text.Json;
+
+namespace InfraSpecKit.Core;
+
+internal sealed class ResourceValidator(
+    YamlReader reader, string file, string resourcePath, string id, List<Diagnostic> errors)
+{
+    public void Error(string code, string message, string suffix,
+        string? expected = null, string? actual = null)
+    {
+        string path = resourcePath + suffix;
+        string parent = path;
+        while (reader.Position(parent) is null && parent.Length > 0)
+            parent = parent[..parent.LastIndexOf('/')];
+        var mark = reader.Position(parent);
+        errors.Add(new(code, file, message, path, mark?.Line, mark?.Column, id, expected, actual));
+    }
+
+    public IReadOnlyList<string> ValidateExpected(JsonElement expected, Catalog? catalog, bool strict)
+    {
+        var unregistered = new List<string>();
+        var missing = new HashSet<string>(StringComparer.Ordinal);
+        if (catalog is not null)
+        {
+            foreach (var (path, rule) in catalog.Policy)
+                if (rule.TryGetProperty("required", out var required) && required.GetBoolean())
+                    missing.Add(path);
+        }
+
+        Visit(expected, "");
+        foreach (string path in missing.Order(StringComparer.Ordinal))
+            Error("ISK404", "Required design property is missing.", "/expected" + path, "present", "missing");
+        return unregistered;
+
+        void Visit(JsonElement value, string path)
+        {
+            missing.Remove(path);
+            bool registered = false;
+            if (catalog is not null)
+            {
+                if (catalog.Properties.TryGetValue(path, out var property))
+                {
+                    registered = true;
+                    string type = property.GetProperty("type").GetString()!;
+                    if (!Catalog.MatchesType(value, type))
+                        Error("ISK402", $"Expected {type}, found {Catalog.ValueType(value)}.",
+                            "/expected" + path, type, Catalog.ValueType(value));
+                    else if (property.TryGetProperty("allowedValues", out var allowed) && !Contains(allowed, value))
+                        Error("ISK403", "Value is outside the catalog's allowed set.", "/expected" + path);
+                }
+                if (catalog.Policy.TryGetValue(path, out var policy)
+                    && policy.TryGetProperty("forbiddenValues", out var forbidden) && Contains(forbidden, value))
+                    Error("ISK405", "Value is forbidden by organization policy.", "/expected" + path);
+            }
+
+            // A container's own constraints and its descendants' constraints are independent.
+            if (value.ValueKind == JsonValueKind.Object && value.EnumerateObject().Any())
+            {
+                foreach (var property in value.EnumerateObject())
+                    Visit(property.Value, YamlReader.Child(path, property.Name));
+                return;
+            }
+            if (value.ValueKind == JsonValueKind.Array && value.GetArrayLength() > 0)
+            {
+                int index = 0;
+                foreach (var item in value.EnumerateArray())
+                    Visit(item, $"{path}/{index++}");
+                return;
+            }
+
+            if (registered)
+                return;
+            if (value.ValueKind is JsonValueKind.Object or JsonValueKind.Array && catalog is not null
+                && catalog.Properties.Keys.Any(p => p.StartsWith(path + "/", StringComparison.Ordinal)))
+                return;
+            unregistered.Add(path);
+            if (strict && catalog is not null)
+                Error("ISK406", "Property is not registered in the API catalog.", "/expected" + path);
+        }
+    }
+
+    private static bool Contains(JsonElement values, JsonElement value) =>
+        values.EnumerateArray().Any(item => JsonElement.DeepEquals(item, value));
+}
