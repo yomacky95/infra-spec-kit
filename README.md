@@ -18,6 +18,8 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage
 dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage.yaml --format json
 ```
 
+`dotnet test` には、空の作業ディレクトリで CLI を起動し、検証、診断 JSON、Excel の主要セルまで確認する[受け入れテスト](docs/mvp-acceptance.md)も含まれます。
+
 正常例では終了コード 0 と `{"valid":true,"diagnostics":[]}` が得られます。次の例は意図的に version を数値で指定しています。終了コード 1 と /version の型エラー ISK203 を確認できます。
 
 ```sh

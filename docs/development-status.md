@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-13 — 機能 MVP の受け入れ検査
+
+- [#7](https://github.com/yomacky95/infra-spec-kit/issues/7) で空の作業フォルダーから実際の CLI を起動する11ケースを追加。カタログ有無、複数の管理対象、変更履歴、失敗時の診断と出力抑止を確認し、CI に README の実行例を追加した。
+- Windows の Debug・Release ともビルド警告・エラー0、全152テスト、書式検査、NuGet 台帳30件の照合が成功。[検査範囲と配布前の未確認事項](mvp-acceptance.md)を記録した。
+- 次は M4 の [#8 .NET Tool](https://github.com/yomacky95/infra-spec-kit/issues/8)。配布物の公開は別途判断する。
+
 ## 2026-12-13 — 設計書の変更履歴
 
 - [#21](https://github.com/yomacky95/infra-spec-kit/issues/21) で設計 1.0・1.1 に任意の [changeHistory](specification-format.md#設計の変更履歴) を追加。履歴がある場合のみ Excel に専用シートを出力する。
