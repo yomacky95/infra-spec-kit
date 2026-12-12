@@ -33,7 +33,9 @@
             "enum": [
               "match", "exists", "missingProperty", "typeMismatch", "valueMismatch", "lengthMismatch",
               "notFound", "excluded", "missingResource", "invalidResource", "invalidOrUnsupportedPath",
-              "evaluationFailed", "invalidDesign", "invalidSnapshot", "inputReadFailed", "comparisonFailed"
+              "evaluationFailed", "invalidDesign", "invalidSnapshot", "inputReadFailed", "comparisonFailed",
+              "invalidBindings", "authenticationFailed", "accessDenied", "resourceNotFound", "throttled",
+              "collectionFailed", "collectionTimeout", "invalidResponse"
             ]
           }
         }

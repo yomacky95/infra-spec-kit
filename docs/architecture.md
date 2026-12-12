@@ -3,7 +3,8 @@
 ```text
 CLI (ファイル、引数、出力、終了コード)
   ├─ Core（YAML イベント → JSON 値と位置索引 → 検証 → 診断と出力用の設計情報）
-  ├─ Core（OfflineTest で保存 JSON の対応を確認 → ResourceComparison で型付きの期待値と照合）
+  ├─ CLI/Azure（ローカル対応ファイルの照合 → AzureCliCredential → ARM GET）
+  ├─ Core（OfflineTest または取得層 → ResourceTest → ResourceComparison で型付きの期待値と照合）
   ├─ CLI/Html（Core の出力用モデル → HTML 設計書・テスト仕様書）
   └─ Excel（Core の出力用モデル → ClosedXML → XLSX ストリーム）
 Tests → CLI / Core / Excel + samples + 診断 Schema
@@ -34,7 +35,7 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 
 設計 YAML だけで基本検証、帳票生成、汎用比較に必要な期待値を得る。比較には別途、実測データが必要となる。外部の API 定義と組織ポリシーは検査を追加し、表示情報は出力に使う。表示名の欠落時はパスに戻す。どの定義も設計値を変更しない。
 
-現時点の取得元は[保存 JSON](offline-test.md)。将来の ARM GET も応答単位で同じ比較処理に渡す。取得失敗は ERROR とし、秘密は収集しない。比較結果はカタログなしでも期待値と実測値を出力しない。
+[保存 JSON](offline-test.md) と [ARM GET](azure-test.md) は同じ比較処理に応答を渡す。取得失敗は ERROR とし、秘密は収集しない。比較結果はカタログなしでも期待値と実測値を出力しない。
 
 ## 設計判断
 
@@ -43,3 +44,4 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 - [0007 Excel 出力と機密値保護](adr/0007-excel-rendering.md) · [0008 管理対象と表示定義](adr/0008-management-targets.md)
 - [0009 HTML 設計書とテスト仕様書](adr/0009-html-reports.md)
 - [0010 オフライン比較](adr/0010-offline-test.md)
+- [0011 ARM GET](adr/0011-arm-get.md)

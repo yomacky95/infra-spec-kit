@@ -11,6 +11,8 @@ The standalone archives include Microsoft.NETCore.App for the target operating s
 <!-- nuget:begin -->
 | Package | Version | License | Attribution |
 | --- | --- | --- | --- |
+| Azure.Core | 1.53.0 | MIT | [azure-sdk](#azure-sdk) |
+| Azure.Identity | 1.21.0 | MIT | [azure-sdk](#azure-sdk) |
 | ClosedXML.Parser | 2.0.0 | MIT | [closedxml](#closedxml) |
 | ClosedXML | 0.105.1 | MIT | [closedxml](#closedxml) |
 | DocumentFormat.OpenXml.Framework | 3.1.1 | MIT | [open-xml-sdk](#open-xml-sdk) |
@@ -22,7 +24,18 @@ The standalone archives include Microsoft.NETCore.App for the target operating s
 | JsonPointer.Net | 6.0.1 | MIT | [json-everything](#json-everything) |
 | JsonSchema.Net | 8.0.5 | MIT | [json-everything](#json-everything) |
 | Microsoft.ApplicationInsights | 2.23.0 | MIT | [application-insights](#application-insights) |
-| Microsoft.Bcl.AsyncInterfaces | 6.0.0 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| Microsoft.Bcl.AsyncInterfaces | 10.0.3 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| Microsoft.Extensions.Configuration.Abstractions | 10.0.3 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.3 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| Microsoft.Extensions.Diagnostics.Abstractions | 10.0.3 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| Microsoft.Extensions.FileProviders.Abstractions | 10.0.3 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| Microsoft.Extensions.Hosting.Abstractions | 10.0.3 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| Microsoft.Extensions.Logging.Abstractions | 10.0.3 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| Microsoft.Extensions.Options | 10.0.3 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| Microsoft.Extensions.Primitives | 10.0.3 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| Microsoft.Identity.Client.Extensions.Msal | 4.83.1 | MIT | [microsoft-identity](#microsoft-identity) |
+| Microsoft.Identity.Client | 4.83.1 | MIT | [microsoft-identity](#microsoft-identity) |
+| Microsoft.IdentityModel.Abstractions | 8.14.0 | MIT | [microsoft-identity](#microsoft-identity) |
 | Microsoft.Testing.Extensions.Telemetry | 2.5.3 | MIT | [testfx](#testfx) |
 | Microsoft.Testing.Extensions.TrxReport.Abstractions | 2.5.3 | MIT | [testfx](#testfx) |
 | Microsoft.Testing.Platform.MSBuild | 2.5.3 | MIT | [testfx](#testfx) |
@@ -30,9 +43,12 @@ The standalone archives include Microsoft.NETCore.App for the target operating s
 | Microsoft.Win32.Registry | 5.0.0 | MIT | [dotnet-runtime](#dotnet-runtime) |
 | RBush.Signed | 4.0.0 | MIT | [rbush](#rbush) |
 | SixLabors.Fonts | 1.0.0 | Apache-2.0 | [six-labors-fonts](#six-labors-fonts) |
+| System.ClientModel | 1.10.0 | MIT | [azure-sdk](#azure-sdk) |
 | System.CommandLine | 3.0.1 | MIT | [command-line](#command-line) |
 | System.IO.Packaging | 8.0.1 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| System.Memory.Data | 10.0.3 | MIT | [dotnet-runtime](#dotnet-runtime) |
 | System.Security.AccessControl | 6.0.1 | MIT | [dotnet-runtime](#dotnet-runtime) |
+| System.Security.Cryptography.ProtectedData | 4.5.0 | MIT | [dotnet-runtime](#dotnet-runtime) |
 | YamlDotNet | 18.1.1 | MIT | [yaml](#yaml) |
 | xunit.analyzers | 2.4.0 | Apache-2.0 | [xunit](#xunit) |
 | xunit.v3.assert | 4.0.4 | Apache-2.0 | [xunit](#xunit) |
@@ -114,6 +130,24 @@ Copyright (c) .NET Foundation and Contributors
 - Copyright (c) 2015 Microsoft
 - © Microsoft Corporation. All rights reserved.
 
+### azure-sdk
+
+Azure.Identity, Azure.Core, System.ClientModel — MIT
+
+Copyright (c) 2015 Microsoft. © Microsoft Corporation. All rights reserved.
+
+- Azure.Identity [license](https://github.com/Azure/azure-sdk-for-net/blob/f7400e4471111bf7f2154834022786119acbdd77/LICENSE.txt) · [notices](https://github.com/Azure/azure-sdk-for-net/blob/f7400e4471111bf7f2154834022786119acbdd77/NOTICE.txt)
+- Azure.Core [license](https://github.com/Azure/azure-sdk-for-net/blob/c94768fafa4dd93eef9f7c90c92522434fcedb32/LICENSE.txt) · [notices](https://github.com/Azure/azure-sdk-for-net/blob/c94768fafa4dd93eef9f7c90c92522434fcedb32/NOTICE.txt)
+- System.ClientModel [license](https://github.com/Azure/azure-sdk-for-net/blob/6b41983be6c45a7439db0b25f0c0874d7c867ed9/LICENSE.txt) · [notices](https://github.com/Azure/azure-sdk-for-net/blob/6b41983be6c45a7439db0b25f0c0874d7c867ed9/NOTICE.txt)
+
+### microsoft-identity
+
+[Microsoft.Identity.Client, Microsoft.Identity.Client.Extensions.Msal](https://github.com/AzureAD/microsoft-authentication-library-for-dotnet/blob/d5d7de6b103f0d9dd7bca9bf13cbb9f3da37bc9f/LICENSE), [Microsoft.IdentityModel.Abstractions](https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet/blob/c8f7d87bcda35557a68f6cb9c55856a2ee733856/LICENSE.txt) — MIT
+
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+[IdentityModel upstream notices](https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet/blob/c8f7d87bcda35557a68f6cb9c55856a2ee733856/NOTICE.html)
+
 ### dotnet-runtime
 
 Microsoft.Bcl.AsyncInterfaces, Microsoft.Win32.Registry, System.Security.AccessControl, [System.IO.Packaging](https://github.com/dotnet/runtime/blob/81cabf2857a01351e5ab578947c7403a5b128ad1/LICENSE.TXT) — MIT
@@ -123,9 +157,10 @@ Microsoft.Bcl.AsyncInterfaces, Microsoft.Win32.Registry, System.Security.AccessC
 - Copyright (c) .NET Foundation and Contributors. All rights reserved.
 - © Microsoft Corporation. All rights reserved.
 
-テスト用パッケージに同梱される `THIRD-PARTY-NOTICES.TXT` の原文も参照してください。
+パッケージに同梱される `THIRD-PARTY-NOTICES.TXT` の原文も参照してください。
 
-- [Microsoft.Bcl.AsyncInterfaces](https://github.com/dotnet/runtime/blob/4822e3c3aa77eb82b2fb33c9321f923cf11ddde6/THIRD-PARTY-NOTICES.TXT)
+- Microsoft.Bcl.AsyncInterfaces, Microsoft.Extensions.* and System.Memory.Data [license](https://github.com/dotnet/dotnet/blob/c2435c3e0f46de784341ac3ed62863ce77e117b4/src/runtime/LICENSE.TXT) · [notices](https://github.com/dotnet/dotnet/blob/c2435c3e0f46de784341ac3ed62863ce77e117b4/src/runtime/THIRD-PARTY-NOTICES.TXT)
+- System.Security.Cryptography.ProtectedData [license](https://github.com/dotnet/corefx/blob/30ab651fcb4354552bd4891619a0bdd81e0ebdbf/LICENSE.TXT) · [notices](https://github.com/dotnet/corefx/blob/30ab651fcb4354552bd4891619a0bdd81e0ebdbf/THIRD-PARTY-NOTICES.TXT)
 - [Microsoft.Win32.Registry](https://github.com/dotnet/runtime/blob/cf258a14b70ad9069470a108f13765e0e5988f51/THIRD-PARTY-NOTICES.TXT)
 - [System.Security.AccessControl](https://github.com/dotnet/runtime/blob/189fbbd88d97dd6d65515ba2da05b62eab4e5039/THIRD-PARTY-NOTICES.TXT)
 

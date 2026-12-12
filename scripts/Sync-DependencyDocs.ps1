@@ -8,6 +8,8 @@ $ledgerPath = Join-Path $root 'docs/dependencies.md'
 $noticesPath = Join-Path $root 'THIRD-PARTY-NOTICES.md'
 
 $licenses = @{
+    'azure-sdk' = 'MIT'
+    'microsoft-identity' = 'MIT'
     'closedxml' = 'MIT'
     'open-xml-sdk' = 'MIT'
     'excel-number-format' = 'MIT'
@@ -25,6 +27,22 @@ $licenses = @{
 
 # Reviewed notice section and purpose. Versions and license expressions come from restore.
 $reviewed = @{
+    'Azure.Identity' = 'azure-sdk', 'Azure CLI による明示的な認証'
+    'Azure.Core' = 'azure-sdk', 'Azure 認証と SDK の共通機能'
+    'System.ClientModel' = 'azure-sdk', 'クライアントの共通基盤'
+    'Microsoft.Identity.Client' = 'microsoft-identity', 'Microsoft ID プラットフォーム認証'
+    'Microsoft.Identity.Client.Extensions.Msal' = 'microsoft-identity', '認証キャッシュの連携'
+    'Microsoft.IdentityModel.Abstractions' = 'microsoft-identity', '認証ライブラリの共通インターフェイス'
+    'Microsoft.Extensions.Configuration.Abstractions' = 'dotnet-runtime', '構成の抽象化'
+    'Microsoft.Extensions.DependencyInjection.Abstractions' = 'dotnet-runtime', '依存性注入の抽象化'
+    'Microsoft.Extensions.Diagnostics.Abstractions' = 'dotnet-runtime', '診断の抽象化'
+    'Microsoft.Extensions.FileProviders.Abstractions' = 'dotnet-runtime', 'ファイル参照の抽象化'
+    'Microsoft.Extensions.Hosting.Abstractions' = 'dotnet-runtime', 'ホストの抽象化'
+    'Microsoft.Extensions.Logging.Abstractions' = 'dotnet-runtime', 'ログの抽象化'
+    'Microsoft.Extensions.Options' = 'dotnet-runtime', 'オプションの管理'
+    'Microsoft.Extensions.Primitives' = 'dotnet-runtime', '変更通知などの共通型'
+    'System.Memory.Data' = 'dotnet-runtime', 'バイナリデータ型'
+    'System.Security.Cryptography.ProtectedData' = 'dotnet-runtime', '認証キャッシュのデータ保護'
     'ClosedXML' = 'closedxml', 'Excel パラメータシートの生成'
     'ClosedXML.Parser' = 'closedxml', 'Excel 数式の解析基盤'
     'DocumentFormat.OpenXml' = 'open-xml-sdk', 'Office Open XML 文書の読み書き'
@@ -82,14 +100,23 @@ function Get-RestoredPackages {
             if (!$spec -or $spec.id -ne $id -or $spec.version -ne $version) {
                 throw "Missing or mismatched nuspec for $key. Run dotnet restore."
             }
-            if ($spec.license.type -ne 'expression') {
+            $license = $spec.license.InnerText
+            if ($key -ceq 'System.Security.Cryptography.ProtectedData/4.5.0' -and !$spec.license) {
+                # This legacy nuspec has only a licenseUrl. Pin the reviewed files from this exact package.
+                $dir = Split-Path -Parent $file
+                if ((Get-FileHash -LiteralPath "$dir/LICENSE.TXT").Hash -ne 'D7A68596AB69B06F51CA278A6545148E4269A9381C26D597C13DF5D88E08CF5B' -or
+                    (Get-FileHash -LiteralPath "$dir/THIRD-PARTY-NOTICES.TXT").Hash -ne '7864A01E2FDEF7E8FDF81B906EFB1466F083206AFFEA7BA7E6DADEA429754765') {
+                    throw "Unexpected license or notices for $key."
+                }
+                $license = 'MIT'
+            } elseif ($spec.license.type -ne 'expression') {
                 throw "Review the license file or missing license for $key before updating notices."
             }
             [pscustomobject]@{
                 Key = $key
                 Id = $id
                 Version = $version
-                License = $spec.license.InnerText
+                License = $license
                 Product = $path -notlike 'tests/*'
                 Direct = $direct -contains $id
             }

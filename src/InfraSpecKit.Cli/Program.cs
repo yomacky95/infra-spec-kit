@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Text;
 using System.Text.Json;
+using InfraSpecKit.Cli.Azure;
 using InfraSpecKit.Cli.Html;
 using InfraSpecKit.Core;
 using InfraSpecKit.Excel;
@@ -11,7 +12,11 @@ public static class Program
 {
     public static int Main(string[] args) => Run(args, Console.Out, Console.Error);
 
-    public static int Run(string[] args, TextWriter output, TextWriter error)
+    public static int Run(string[] args, TextWriter output, TextWriter error) =>
+        Run(args, output, error, (yaml, bindings) => ArmTest.RunAsync(yaml, bindings));
+
+    internal static int Run(string[] args, TextWriter output, TextWriter error,
+        Func<string, string, Task<ComparisonResult>> azureTest)
     {
         var file = new Argument<string>("file");
         var format = new Option<string>("--format") { DefaultValueFactory = _ => "text" };
@@ -43,10 +48,17 @@ public static class Program
         render.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(json) ? "json" : "text",
             parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output,
             parse.GetValue(providers), parse.GetValue(destination), parse.GetValue(includeIds), parse.GetValue(kind)!));
-        var snapshot = new Option<string>("--snapshot") { Required = true, Description = "Local JSON responses by resource ID." };
-        var test = new Command("test", "Compare a design with saved JSON without cloud access.")
-            { file, snapshot, format };
-        test.SetAction(parse => Test(parse.GetValue(file)!, parse.GetValue(snapshot)!, parse.GetValue(format)!, output));
+        var snapshot = new Option<string>("--snapshot") { Description = "Local JSON responses by resource ID." };
+        var azure = new Option<string>("--azure") { Description = "Read explicit ARM IDs from a local JSON mapping using Azure CLI authentication." };
+        var test = new Command("test", "Compare a design with saved JSON or read-only Azure GET responses.")
+            { file, snapshot, azure, format };
+        test.Validators.Add(result =>
+        {
+            if ((result.GetValue(snapshot) is null) == (result.GetValue(azure) is null))
+                result.AddError("Choose exactly one of --snapshot or --azure.");
+        });
+        test.SetAction(parse => Test(parse.GetValue(file)!, parse.GetValue(snapshot), parse.GetValue(azure),
+            parse.GetValue(format)!, output, azureTest));
         var root = new RootCommand("InfraSpecKit") { validate, render, test };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
@@ -54,20 +66,24 @@ public static class Program
         {
             error.WriteLine("Usage: infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
-            error.WriteLine("       infraspeckit test <file> --snapshot <file.json> [--format text|json]");
+            error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json]");
             return 2;
         }
         return parsed.Invoke(new InvocationConfiguration { Output = output, Error = error });
     }
 
-    private static int Test(string file, string snapshot, string format, TextWriter output)
+    private static int Test(string file, string? snapshot, string? azure, string format, TextWriter output,
+        Func<string, string, Task<ComparisonResult>> azureTest)
     {
         ComparisonResult result;
         try
         {
             EnsureLocal(file);
-            EnsureLocal(snapshot);
-            result = OfflineTest.Run(ReadUtf8(file), ReadUtf8(snapshot));
+            string source = snapshot ?? azure!;
+            EnsureLocal(source);
+            string yaml = ReadUtf8(file);
+            string data = ReadUtf8(source);
+            result = azure is null ? OfflineTest.Run(yaml, data) : azureTest(yaml, data).GetAwaiter().GetResult();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {

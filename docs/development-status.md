@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-13 — M7 読み取り専用の ARM GET
+
+- [#13](https://github.com/yomacky95/infra-spec-kit/issues/13) で [test --azure](azure-test.md) を追加。論理 ID、所属、完全な ARM ID、API 版を認証前に照合し、Azure CLI の認証と ARM GET を使う。応答は保存 JSON と同じ処理で比較し、取得失敗を ERROR として報告する。[ADR 0011](adr/0011-arm-get.md) を参照。
+- Windows で Debug・Release とも警告・エラー0、各256テスト成功。書式と依存台帳47件を確認した。Azure.Identity 1.21.0 と推移依存を確認し、告知を更新。NuGet 脆弱性照会で該当なし。
+- Storage Account、仮想ネットワーク、架空の型、複数サブスクリプションはモックで検証。Azure CLI は検証端末の PATH に見つからず、実ログインと実環境での疎通は未検証。次は [#14 報告書と差分](https://github.com/yomacky95/infra-spec-kit/issues/14)。公開判断は別途行う。
+
 ## 2026-12-13 — M6 保存 JSON とのオフライン比較
 
 - [#12](https://github.com/yomacky95/infra-spec-kit/issues/12) で [test --snapshot](offline-test.md) を追加。宣言した項目の型・値と配列順、JSONPath による存在確認を判定し、テキストと JSON で PASS・FAIL・ERROR・SKIP を区別する。[ADR 0010](adr/0010-offline-test.md) を参照。
