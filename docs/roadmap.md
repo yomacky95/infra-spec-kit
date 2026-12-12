@@ -22,6 +22,8 @@
 
 ## OSS 公開の目標
 
+M1〜M8 はマージ済み。初公開準備では [初回の操作](tutorial.md)、[AI エージェントによる利用](../.agents/skills/use-infraspeckit/SKILL.md)、[配布物と履歴の検査](distribution.md#公開前の確認) を確認する。残っている確認事項は [開発状況](development-status.md) を参照する。
+
 M4 の検証が終わるまでは Private で開発する。0.1.0 の初公開前に README の再現性、実際の同梱物とライセンス、脆弱性の報告窓口を確認する。Git の全履歴、Issues、PR、Actions のログと成果物も機密情報の検査対象とする。
 
 M4 の完了は公開判断の材料となる。Public 化、NuGet.org へのパッケージ送信、GitHub Releases の公開はそれぞれ所有者の明示承認を得て行う。

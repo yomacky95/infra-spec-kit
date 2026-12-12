@@ -1,0 +1,4 @@
+interface:
+  display_name: "InfraSpecKit"
+  short_description: "設計 YAML の検証、ドキュメント作成、構成テストと差分レビュー"
+  default_prompt: "$use-infraspeckit で設計 YAML を検証し、保存 JSON と比較して報告書を作成してください。"
