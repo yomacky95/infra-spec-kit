@@ -6,6 +6,7 @@ CLI (ファイル、引数、出力、終了コード)
   ├─ CLI/Azure（ローカル対応ファイルの照合 → AzureCliCredential → ARM GET）
   ├─ Core（OfflineTest または取得層 → ResourceTest → ResourceComparison で型付きの期待値と照合）
   ├─ CLI/Html（Core の出力用モデル → HTML 設計書・テスト仕様書）
+  ├─ Core/ReviewPlan → CLI（設計差分と判定 → HTML 報告書・JSON エビデンス）
   └─ Excel（Core の出力用モデル → ClosedXML → XLSX ストリーム）
 Tests → CLI / Core / Excel + samples + 診断 Schema
 ```
@@ -37,6 +38,8 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 
 [保存 JSON](offline-test.md) と [ARM GET](azure-test.md) は同じ比較処理に応答を渡す。取得失敗は ERROR とし、秘密は収集しない。比較結果はカタログなしでも期待値と実測値を出力しない。
 
+`diff` と `test --baseline` は旧版から新版への設計変更を同じ規則で比較する。CLI は新旧の要件と変更を記録した ReviewPlan と、テストを実行した場合の ComparisonResult を同じ ReviewDocument に格納する。HTML と JSON の生成時にリソースを再取得しない。
+
 ## 設計判断
 
 - [0001 CLI と Core](adr/0001-scope.md) · [0002 YAML と JSON Schema](adr/0002-validation.md) · [0003 ライセンス](adr/0003-license.md)
@@ -45,3 +48,4 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 - [0009 HTML 設計書とテスト仕様書](adr/0009-html-reports.md)
 - [0010 オフライン比較](adr/0010-offline-test.md)
 - [0011 ARM GET](adr/0011-arm-get.md)
+- [0012 設計差分と判定の関連付け](adr/0012-review-evidence.md)

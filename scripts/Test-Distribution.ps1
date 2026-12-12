@@ -61,6 +61,18 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
             throw "$Name offline comparison failed ($($case.Status))."
         }
     }
+    $null = & $Program @Prefix test targets.yaml --snapshot targets-drift.json --baseline change-history.yaml --report "$Name-review.html" --evidence "$Name-evidence.json"
+    if ($LASTEXITCODE -ne 1) { throw "$Name failed the review exit code contract." }
+    $evidence = Get-Content -LiteralPath "$Name-evidence.json" -Raw | ConvertFrom-Json
+    if ($evidence.result.summary.skip -ne 1 -or $evidence.result.summary.fail -ne 2 -or
+        'storage-logs' -cnotin $evidence.design.changes.resourceId -or
+        !(Select-String -LiteralPath "$Name-review.html" -SimpleMatch 'TAG-001' -Quiet)) {
+        throw "$Name failed the test evidence contract."
+    }
+    $null = & $Program @Prefix diff change-history.yaml targets.yaml --evidence "$Name-diff.json"
+    if ($LASTEXITCODE -ne 0 -or (Get-Content -LiteralPath "$Name-diff.json" -Raw | ConvertFrom-Json).source -cne 'design') {
+        throw "$Name failed design comparison."
+    }
     # A snapshot is not a valid binding. This must fail before requesting any credentials.
     $invalid = & $Program @Prefix test storage.yaml --azure storage.json --format json
     $code = $LASTEXITCODE

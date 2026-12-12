@@ -1,0 +1,232 @@
+using System.Text.Json;
+using System.Xml.Linq;
+using InfraSpecKit.Cli;
+using InfraSpecKit.Core;
+using Json.Schema;
+using Xunit;
+
+namespace InfraSpecKit.Tests;
+
+public sealed class ReviewTests : IDisposable
+{
+    private readonly string directory = Directory.CreateTempSubdirectory().FullName;
+    private static string Sample(string file) => Path.Combine(AppContext.BaseDirectory, "samples", file);
+    private string Local(string file) => Path.Combine(directory, file);
+    public void Dispose() => Directory.Delete(directory, true);
+
+    private static string Run(int expected, params string[] args)
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        Assert.Equal(expected, Program.Run(args, output, error));
+        Assert.DoesNotContain("hidden-", error.ToString() + output);
+        return output.ToString();
+    }
+
+    private JsonElement Evidence(string name)
+    {
+        string Schema(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, file));
+        var options = new BuildOptions { SchemaRegistry = new SchemaRegistry() };
+        var uri = new Uri("https://example.invalid/evidence.schema.json");
+        options.SchemaRegistry.Register(new Uri(uri, "test-result.schema.json"),
+            JsonSchema.FromText(Schema("test-result.schema.json")));
+        var schema = JsonSchema.FromText(Schema("evidence.schema.json"), options, uri);
+        string content = File.ReadAllText(Local(name));
+        Assert.DoesNotContain("hidden-", content);
+        var document = JsonSerializer.Deserialize<JsonElement>(content);
+        Assert.True(schema.Evaluate(document).IsValid);
+        return document;
+    }
+
+    private XDocument Report(string name)
+    {
+        string html = File.ReadAllText(Local(name));
+        Assert.DoesNotContain("hidden-", html);
+        var doc = XDocument.Parse(html);
+        var ids = doc.Descendants().Attributes("id").Select(a => "#" + a.Value).ToArray();
+        Assert.Distinct(ids);
+        Assert.All(doc.Descendants("a"), a => Assert.Contains(a.Attribute("href")!.Value, ids));
+        Assert.Empty(doc.Descendants("script"));
+        return doc;
+    }
+
+    [Fact]
+    public void ReportsAndEvidenceAreRepeatableAndLinkFailuresToRequirements()
+    {
+        foreach (string prefix in new[] { "a", "b" })
+        {
+            string result = Run(1, "test", Sample("targets.yaml"), "--snapshot", Sample("offline/targets-drift.json"),
+                "--baseline", Sample("change-history.yaml"), "--report", Local(prefix + ".html"),
+                "--evidence", Local(prefix + ".json"), "--format", "json");
+            var evidence = Evidence(prefix + ".json");
+            Assert.Equal("snapshot", evidence.GetProperty("source").GetString());
+            Assert.Equal(result.Trim(), evidence.GetProperty("result").GetRawText());
+            var summary = evidence.GetProperty("result").GetProperty("summary");
+            Assert.Equal(6, summary.GetProperty("pass").GetInt32());
+            Assert.Equal(2, summary.GetProperty("fail").GetInt32());
+            Assert.Equal(1, summary.GetProperty("skip").GetInt32());
+            var design = evidence.GetProperty("design");
+            var logs = Assert.Single(design.GetProperty("resources").EnumerateArray(),
+                r => r.GetProperty("resourceId").GetString() == "storage-logs");
+            Assert.Equal("AUD-001", logs.GetProperty("requirements")[1].GetString());
+            Assert.Equal(0, logs.GetProperty("previousRequirements").GetArrayLength());
+            Assert.Contains(design.GetProperty("changes").EnumerateArray(),
+                c => c.GetProperty("path").GetString() == "/sku" && c.GetProperty("kind").GetString() == "removed");
+            var html = Report(prefix + ".html");
+            var alerts = html.Descendants("section").Single(s => (string?)s.Attribute("id") == "alerts");
+            Assert.Contains("TAG-001", alerts.Value);
+            Assert.Contains("SEC-001", alerts.Value);
+            Assert.Contains("MON-001", alerts.Value);
+            Assert.Contains("未検証", alerts.Value);
+            Assert.DoesNotContain("Standard_ZRS", html.Root!.Value + evidence.GetRawText());
+        }
+        foreach (string suffix in new[] { ".html", ".json" })
+            Assert.Equal(File.ReadAllBytes(Local("a" + suffix)), File.ReadAllBytes(Local("b" + suffix)));
+    }
+
+    [Fact]
+    public void DiffDoesNotRunChecksAndPreservesRemovedResourceRequirements()
+    {
+        Run(0, "diff", Sample("targets.yaml"), Sample("change-history.yaml"),
+            "--report", Local("diff.html"), "--evidence", Local("diff.json"));
+        var evidence = Evidence("diff.json");
+        Assert.Equal(JsonValueKind.Null, evidence.GetProperty("result").ValueKind);
+        var design = evidence.GetProperty("design");
+        var removed = design.GetProperty("resources")[1];
+        Assert.Equal("storage-app", removed.GetProperty("resourceId").GetString());
+        Assert.Equal(JsonValueKind.Null, removed.GetProperty("requirements").ValueKind);
+        Assert.Equal("AVL-001", removed.GetProperty("previousRequirements")[0].GetString());
+        Assert.Contains("旧版から削除", Report("diff.html").Root!.Value);
+    }
+
+    [Fact]
+    public void ComparisonUsesLogicalIdsAndTypedValuesAndIgnoresMapOrder()
+    {
+        var yaml = File.ReadAllText(Sample("widgets.yaml"));
+        string With(string fields) => yaml.Replace("capacity: 0", $"data: {{{fields}}}");
+        var old = With("'a/b~': [0, null, false, ''], nested: {}, gone: false");
+        var same = With("gone: false, nested: {}, 'a/b~': [0.0, null, false, '']");
+        Assert.Empty(ReviewPlan.Prepare(same, old)!.Changes!);
+        var next = With("'a/b~': [false, '', true], nested: {new: null}").Replace("rg-example", "hidden-new");
+        var changes = ReviewPlan.Prepare(next, old)!.Changes!;
+        Assert.Contains(new DesignDifference("widget", "expected", "/properties/data/a~1b~0/0", "typeChanged"), changes);
+        Assert.Contains(new DesignDifference("widget", "expected", "/properties/data/a~1b~0/1", "typeChanged"), changes);
+        Assert.Contains(new DesignDifference("widget", "expected", "/properties/data/a~1b~0/2", "changed"), changes);
+        Assert.Contains(new DesignDifference("widget", "expected", "/properties/data/a~1b~0/3", "removed"), changes);
+        Assert.Contains(new DesignDifference("widget", "expected", "/properties/data/nested/new", "added"), changes);
+        Assert.Contains(new DesignDifference("widget", "target", "/resourceGroup", "changed"), changes);
+        Assert.DoesNotContain("hidden-", JsonSerializer.Serialize(changes));
+    }
+
+    [Fact]
+    public void ReorderingResourcesIsNotAChangeButMovingScopeIs()
+    {
+        string yaml = File.ReadAllText(Sample("targets.yaml"));
+        int start = yaml.IndexOf("  - id: storage-app", StringComparison.Ordinal);
+        int second = yaml.IndexOf("  - id: storage-logs", StringComparison.Ordinal);
+        string swapped = yaml[..start] + yaml[second..] + "\n" + yaml[start..second];
+        Assert.Empty(ReviewPlan.Prepare(swapped, yaml)!.Changes!);
+        var change = Assert.Single(ReviewPlan.Prepare(swapped.Replace("rg-data", "new-group"), yaml)!.Changes!);
+        Assert.Equal(new DesignDifference("storage-app", "target", "/scope/resourceGroup", "changed"), change);
+    }
+
+    [Fact]
+    public void SensitiveChangesAreDetectedWithoutDisclosingChildrenOrInputMarkup()
+    {
+        const string design = """
+            version: "1.0"
+            metadata: {project: hidden-project, environment: test}
+            target: {provider: azure, subscriptionId: hidden-sub, resourceGroup: hidden-group}
+            resources:
+              - id: '<script>bad</script>'
+                name: hidden-name
+                type: Example.Provider/widgets
+                apiVersion: "2099-01-01"
+                design: {purpose: hidden-purpose, requirements: ['A&B', 'token=hidden-req']}
+                expected:
+                  password: {hidden-child: hidden-value}
+                  pair: {name: apiKey, value: {hidden-field: hidden-v}}
+                assertions:
+                  - {id: check, path: '$.password.hidden', operator: exists}
+            """;
+        File.WriteAllText(Local("old.yaml"), design.Replace("hidden-value", "hidden-different").Replace("hidden-v}", "hidden-other}"));
+        File.WriteAllText(Local("new.yaml"), design);
+        File.WriteAllText(Local("snapshot.json"), """
+            {"resources":{"<script>bad</script>":{"password":{"hidden-child":"hidden-secret"},
+              "pair":{"name":"apiKey","value":{"hidden-field":"hidden-v"}}}}}
+            """);
+        Run(1, "test", Local("new.yaml"), "--baseline", Local("old.yaml"), "--snapshot", Local("snapshot.json"),
+            "--report", Local("review.html"), "--evidence", Local("review.json"));
+        var evidence = Evidence("review.json");
+        var changes = evidence.GetProperty("design").GetProperty("changes");
+        Assert.Equal(2, changes.GetArrayLength());
+        Assert.Contains("[MASKED]", evidence.GetRawText());
+        Assert.DoesNotContain("$.password.hidden", evidence.GetRawText());
+        var html = Report("review.html");
+        Assert.Contains("A&B", html.Root!.Value);
+        Assert.Contains("[MASKED]", html.Root.Value);
+    }
+
+    [Theory]
+    [InlineData("storage", "storage", 0)]
+    [InlineData("widgets", "widgets", 0)]
+    [InlineData("widgets", "storage", 2)]
+    public void OptionalBaselineAndGlobalErrors(string design, string snapshot, int expected)
+    {
+        Run(expected, "test", Sample(design + ".yaml"), "--snapshot", Sample("offline/" + snapshot + ".json"),
+            "--report", Local("test.html"), "--evidence", Local("test.json"));
+        var evidence = Evidence("test.json");
+        Assert.Equal(JsonValueKind.Null, evidence.GetProperty("design").GetProperty("changes").ValueKind);
+        Assert.Contains(expected == 2 ? "実行全体" : "すべての検査に合格", Report("test.html").Root!.Value);
+    }
+
+    [Fact]
+    public void MaskedResourceIdsCannotMergeDifferentRequirements()
+    {
+        string yaml = File.ReadAllText(Sample("targets.yaml"))
+            .Replace("storage-app", "token=hidden-app").Replace("storage-logs", "token=hidden-logs");
+        Assert.True(SpecificationValidator.Validate(yaml, "test.yaml").Valid);
+        Assert.Null(ReviewPlan.Prepare(yaml, null));
+    }
+
+    [Fact]
+    public void SkippedOnlyIsIncompleteEvenWhenBaselineMatches()
+    {
+        string file = Sample("widgets.yaml");
+        File.WriteAllText(Local("skipped.json"), """{"resources":{},"skipped":["widget"]}""");
+        Run(1, "test", file, "--baseline", file, "--snapshot", Local("skipped.json"),
+            "--report", Local("skipped.html"), "--evidence", Local("skipped-review.json"));
+        var data = Evidence("skipped-review.json");
+        Assert.Empty(data.GetProperty("design").GetProperty("changes").EnumerateArray());
+        Assert.Equal("SKIP", data.GetProperty("result").GetProperty("status").GetString());
+        var text = Report("skipped.html").Root!.Value;
+        Assert.Contains("未検証の対象", text);
+        Assert.Contains("変更はありません", text);
+    }
+
+    [Fact]
+    public void InvalidReviewOrDestinationPreventsCollectionAndOverwrites()
+    {
+        int attempts = 0;
+        File.WriteAllText(Local("existing.json"), "untouched");
+        foreach (var (option, path, reason) in new[]
+        {
+            ("--baseline", Sample("invalid.yaml"), "invalidReviewDesign"),
+            ("--evidence", Local("existing.json"), "reportFailed"),
+            ("--evidence", Local("bad.txt"), "reportFailed"),
+            ("--evidence", "https://hidden-invalid.invalid/a.json", "reportFailed")
+        })
+        {
+            using var writer = new StringWriter();
+            Assert.Equal(2, Program.Run(["test", Sample("storage.yaml"), "--azure", Sample("offline/storage.json"),
+                "--report", Local("test.html"), option, path], writer, TextWriter.Null,
+                (_, _) => { attempts++; return Task.FromResult(ComparisonResult.Error("collectionFailed")); }));
+            Assert.Contains(reason, writer.ToString());
+            Assert.False(File.Exists(Local("test.html")));
+        }
+        Assert.Equal(0, attempts);
+        Assert.Equal("untouched", File.ReadAllText(Local("existing.json")));
+        Run(2, "diff", Sample("storage.yaml"), Sample("widgets.yaml"));
+        Run(2, "test", Sample("storage.yaml"), "--snapshot", Sample("offline/storage.json"), "--baseline", Sample("storage.yaml"));
+    }
+}

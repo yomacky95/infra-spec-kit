@@ -49,4 +49,4 @@ infraspeckit test design.local.yaml --azure azure.local.json --format json
 | collectionTimeout / collectionFailed | 通信時間、応答サイズ、リダイレクト、その他の HTTP エラー |
 | invalidResponse | JSON の破損や重複キー、エラー本文、応答の id が要求した ID と異なる場合 |
 
-[Storage Account の GET](https://learn.microsoft.com/rest/api/storagerp/storage-accounts/get-properties?view=rest-storagerp-2025-08-01) と [仮想ネットワークの GET](https://learn.microsoft.com/rest/api/virtualnetwork/virtual-networks/get?view=rest-virtualnetwork-2026-03-01) は同じ取得処理のモックテストに使用している。実環境での疎通は未確認。
+[Storage Account の GET](https://learn.microsoft.com/rest/api/storagerp/storage-accounts/get-properties?view=rest-storagerp-2025-08-01) と [仮想ネットワークの GET](https://learn.microsoft.com/rest/api/virtualnetwork/virtual-networks/get?view=rest-virtualnetwork-2026-03-01) は同じ取得処理のモックテストに使用している。実環境での疎通確認は Storage Account 1件に限る。同じ実測から [HTML 報告書と JSON エビデンス](review.md) を生成する場合は `--report` と `--evidence` を指定する。

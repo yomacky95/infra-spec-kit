@@ -64,6 +64,17 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- test design.local.yaml -
 
 パブリッククラウドのリソースグループ直下にあるリソースが対象です。取得失敗は ERROR（終了コード 2）です。応答は保存しません。`--snapshot` との同時指定はできません。
 
+## 設計の変更とテスト結果をレビューする
+
+旧版と新版を比較するには `diff` を使います。`test` に `--baseline` を付けると、設計の変更と新版のテスト結果を同じ報告書で確認できます。次の2番目の例は不一致2件と未検証1件があるため終了コード 1 になります。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli --no-build -- diff samples/change-history.yaml samples/targets.yaml --report reports/diff.html
+dotnet run --project src/InfraSpecKit.Cli --no-build -- test samples/targets.yaml --snapshot samples/offline/targets-drift.json --baseline samples/change-history.yaml --report reports/review.html --evidence reports/evidence.json
+```
+
+HTML の「要確認」から、対象のリソースと理由、要件 ID をたどれます。JSON には設計差分と同じ実行の判定を収録し、設定値や応答本文を含めません。[Azure での使い方とエビデンスの読み方](docs/review.md)も参照してください。
+
 ## HTML 設計書とテスト仕様書を作る
 
 [販売管理システムの例](samples/targets.yaml)から、ブラウザーでオフライン閲覧できる文書を作ります。出力先には新しいファイル名を指定してください。

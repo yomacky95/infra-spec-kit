@@ -16,18 +16,12 @@ internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
     }
 
     // User input is only inserted in text nodes. Fragment identifiers use document positions.
-    private static string H(string text) => WebUtility.HtmlEncode(text.ReplaceLineEndings("\n"));
+    internal static string H(string text) => WebUtility.HtmlEncode(text.ReplaceLineEndings("\n"));
     private static string Number(int index) => (index + 1).ToString("D2", CultureInfo.InvariantCulture);
 
-    private void Document(Design design)
+    internal static void Head(TextWriter output, string title)
     {
         using var css = new StreamReader(typeof(HtmlRenderer).Assembly.GetManifestResourceStream("Report.css")!);
-        int settings = design.Resources.Sum(r => r.Parameters.Count);
-        int checks = design.Resources.Sum(r => r.Assertions.Count);
-        var requirements = design.Resources.Index()
-            .SelectMany(item => item.Item.RequirementIds.Distinct(StringComparer.Ordinal)
-                .Select(id => (Id: id, Resource: item)))
-            .ToLookup(x => x.Id, x => x.Resource, StringComparer.Ordinal);
         output.WriteLine($"""
             <!DOCTYPE html>
             <html lang="ja">
@@ -35,9 +29,22 @@ internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
             <meta charset="utf-8" />
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
             <meta name="viewport" content="width=device-width, initial-scale=1" />
-            <title>{H(design.Project)} | {title}</title>
+            <title>{H(title)}</title>
             <style>{css.ReadToEnd().ReplaceLineEndings("\n")}</style>
             </head>
+            """);
+    }
+
+    private void Document(Design design)
+    {
+        int settings = design.Resources.Sum(r => r.Parameters.Count);
+        int checks = design.Resources.Sum(r => r.Assertions.Count);
+        var requirements = design.Resources.Index()
+            .SelectMany(item => item.Item.RequirementIds.Distinct(StringComparer.Ordinal)
+                .Select(id => (Id: id, Resource: item)))
+            .ToLookup(x => x.Id, x => x.Resource, StringComparer.Ordinal);
+        Head(output, $"{design.Project} | {title}");
+        output.WriteLine($"""
             <body id="top" class="{(testSpec ? "tests" : "design")}">
             <header><div class="wrap bar"><b class="brand"><i aria-hidden="true"></i>InfraSpecKit</b>
             <span>{title}</span><strong>{H(design.Environment)}</strong></div></header>

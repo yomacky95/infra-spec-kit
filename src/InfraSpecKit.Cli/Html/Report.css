@@ -68,6 +68,22 @@ tbody tr:hover, tr:target { background: var(--tint) }
 article { padding: 18px 0; border-bottom: 1px solid var(--line) }
 article h3 { margin-top: 4px }
 footer { padding-top: 24px; text-align: right }
+.review .badge {
+  display: inline-block; padding: 3px 9px; border-radius: 5px; vertical-align: middle;
+  font: 700 12px/1.5 system-ui, sans-serif; letter-spacing: .04em;
+}
+.review h1 .badge { font-size: 16px; vertical-align: .23em }
+.PASS { color: #00604a; background: #ddf6ed }
+.FAIL { color: #a02139; background: #ffe5e8 }
+.ERROR { color: #864100; background: #ffedce }
+.SKIP { color: #415373; background: #e8eef8 }
+.counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-block: 18px }
+.counts div { background: white; border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; font-weight: 600 }
+.counts .badge { float: right }
+.counts b:last-child { display: block; font-size: 30px; line-height: 1.3; margin-top: 8px }
+.review td a { text-decoration: underline; text-underline-offset: 3px }
+.review td code { margin-top: 4px }
+.review section:target { border-color: var(--accent) }
 @media screen and (max-width: 980px) {
   .layout { display: block; padding-block: 20px }
   nav { display: flex; flex-wrap: wrap; position: static; margin-bottom: 20px; max-height: 10rem }
@@ -75,6 +91,12 @@ footer { padding-top: 24px; text-align: right }
   nav a[href] { padding: 5px 10px; margin: 0; border: 0 }
 }
 @media screen and (max-width: 680px) {
+  .counts { grid-template-columns: repeat(2, 1fr); gap: 8px }
+  .counts div { padding: 10px; font-size: 13px }
+  .review .counts .badge { padding: 2px 5px; font-size: 11px }
+  #changes td:nth-child(3)::before { content: "旧要件 ID　" }
+  #changes td:nth-child(4)::before { content: "新要件 ID　" }
+  #alerts td:nth-child(3)::before { content: "要件 ID　" }
   .bar { flex-wrap: wrap; gap: 8px; font-size: 12px }
   .brand { font-size: 15px }
   section:not(.intro) { padding: 18px 14px }

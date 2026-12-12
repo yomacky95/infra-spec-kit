@@ -225,6 +225,38 @@ public sealed class ArmTestTests
         Assert.DoesNotContain(Bad, JsonSerializer.Serialize(result));
     }
 
+    [Fact]
+    public void CollectionFailureIsReportedOnceWithRequirementsAndNoResponseData()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            string report = Path.Combine(directory.FullName, "report.html");
+            string evidence = Path.Combine(directory.FullName, "evidence.json");
+            string bindings = Path.Combine(directory.FullName, "bindings.json");
+            File.WriteAllText(bindings, Bind());
+            using var handler = new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)
+            { Content = new StringContent(Bad) });
+            using var writer = new StringWriter();
+            Assert.Equal(2, Program.Run(["test", Sample("storage.yaml"), "--azure", bindings,
+                "--report", report, "--evidence", evidence], writer, TextWriter.Null,
+                (yaml, json) => ArmTest.RunAsync(yaml, json, new FakeCredential(), handler)));
+            Assert.Single(handler.Requests);
+            var data = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(evidence));
+            Assert.Equal("azure", data.GetProperty("source").GetString());
+            Assert.Equal(1, data.GetProperty("result").GetProperty("summary").GetProperty("error").GetInt32());
+            foreach (string content in new[] { File.ReadAllText(report), data.GetRawText() })
+            {
+                Assert.Contains("storage-main", content);
+                Assert.Contains("SEC-001", content);
+                Assert.Contains("accessDenied", content);
+                Assert.DoesNotContain(Bad, content);
+                Assert.DoesNotContain(Subscription, content);
+            }
+        }
+        finally { directory.Delete(true); }
+    }
+
     [Theory]
     [InlineData("null")]
     [InlineData("[]")]

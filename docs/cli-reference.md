@@ -3,7 +3,8 @@
 ```text
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
-infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json]
+infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--baseline <before.yaml>] [--report <file.html>] [--evidence <file.json>]
+infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]
 ```
 
 診断の既定はテキスト。`validate --format json` と `render --json` は標準出力に[診断スキーマ](../schemas/diagnostics.schema.json)に従う JSON 文書を1個だけ書く。成功例は `{"valid":true,"diagnostics":[]}`。引数エラーは標準エラーに出し、検証結果を生成しない。ヘルプとバージョンは通常のテキスト出力。
@@ -17,6 +18,10 @@ infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>
 ## 構成テスト
 
 `test` は [保存 JSON](offline-test.md) の `--snapshot` と [Azure からの取得](azure-test.md) の `--azure` のうち片方を必須とする。既定ではテキスト、`--format json` では[テスト結果スキーマ](../schemas/test-result.schema.json)に従う JSON 文書1個を出力する。終了コードは全件 PASS が 0、FAIL または SKIP を含む場合が 1、ERROR または引数エラーが 2。引数エラーは標準エラーのみに出力する。設計自体が不正なら `invalidDesign` になるので、詳細は `validate` で確認する。
+
+## 設計差分・テスト報告書
+
+`--report` は HTML、`--evidence` は JSON の新規ファイルを指定する。`diff` または `test --baseline` では少なくとも一方が必要。`diff` は差分の有無を問わず生成成功で終了 0、エラーで 2。`test` は新版の判定に従い、報告用の設計が不正な場合は `invalidReviewDesign`、保存できない場合は `reportFailed` で終了 2。[出力仕様と使用例](review.md)を参照。
 
 ## 帳票の生成
 
@@ -107,4 +112,4 @@ infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>
 
 [実行手順](../README.md)・[診断コード](validation-rules.md)
 
-catalog list/describe、init、lint、scaffold、coverage、inspect、paths、snapshot、diff、report は候補であり、現行 CLI では使用できない。
+catalog list/describe、init、lint、scaffold、coverage、inspect、paths、snapshot、report は候補であり、現行 CLI では使用できない。

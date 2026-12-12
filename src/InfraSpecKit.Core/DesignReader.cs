@@ -76,12 +76,9 @@ internal static class DesignReader
         mask |= catalog is not null && (Sensitive(catalog.Properties, path) || Sensitive(catalog.Policy, path));
         if (!mask && value.ValueKind == JsonValueKind.Object && value.EnumerateObject().Any())
         {
-            bool namedSecret = value.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String
-                && Redaction.Key(name.GetString()!);
             foreach (var field in value.EnumerateObject())
             {
-                bool hide = Redaction.Key(field.Name) ||
-                    (namedSecret && field.Name.Equals("value", StringComparison.OrdinalIgnoreCase));
+                bool hide = Redaction.HideChildren(value, field.Name);
                 Collect(field.Value, YamlReader.Child(path, field.Name), hide, catalog, rows);
             }
             return;

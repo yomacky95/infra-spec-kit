@@ -10,6 +10,7 @@
     <None Include="../../samples/offline/*.json" Link="samples/offline/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/snapshot.schema.json;../../schemas/test-result.schema.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/azure-bindings.schema.json" Link="azure-bindings.schema.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../schemas/evidence.schema.json" Link="evidence.schema.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/diagnostics.schema.json" Link="diagnostics.schema.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

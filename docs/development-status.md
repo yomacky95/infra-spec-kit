@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-13 — M8 設計差分・テスト報告書・エビデンス
+
+- [#14](https://github.com/yomacky95/infra-spec-kit/issues/14) の [レビュー機能](review.md)を追加。`diff` で新旧設計を比較し、`test` では同じ判定から HTML 報告書と JSON エビデンスを生成する。[ADR 0012](adr/0012-review-evidence.md) を参照。
+- Windows で Debug・Release とも警告・エラー0、各268テスト成功。書式と依存台帳47件の照合に成功。匿名の入力とモックで、設計差分、要件、未検証、取得失敗、エスケープ、機密情報の除外、再生成時のバイト一致を確認した。Chrome で PC 幅と幅390pxの表示を確認。
+- M7 の実装後に既存の Storage Account 1件で実測の一致と意図的な不一致を確認した。M8 の検証では実環境への接続は行っていない。報告書は設定値と応答原本を含まない。次の候補は[初公開前の確認](roadmap.md#oss-公開の目標)。公開判断は別途行う。
+
 ## 2026-12-13 — M7 読み取り専用の ARM GET
 
 - [#13](https://github.com/yomacky95/infra-spec-kit/issues/13) で [test --azure](azure-test.md) を追加。論理 ID、所属、完全な ARM ID、API 版を認証前に照合し、Azure CLI の認証と ARM GET を使う。応答は保存 JSON と同じ処理で比較し、取得失敗を ERROR として報告する。[ADR 0011](adr/0011-arm-get.md) を参照。
