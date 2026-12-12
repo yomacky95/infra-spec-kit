@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>infraspeckit</AssemblyName>
+    <RootNamespace>InfraSpecKit.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <ProjectReference Include="../InfraSpecKit.Core/InfraSpecKit.Core.csproj" />
+  </ItemGroup>
+</Project>

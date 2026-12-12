@@ -1,0 +1,140 @@
+#requires -Version 7.0
+[CmdletBinding()]
+param([switch]$Write)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$ledgerPath = Join-Path $root 'docs/dependencies.md'
+$noticesPath = Join-Path $root 'THIRD-PARTY-NOTICES.md'
+
+$licenses = @{
+    'humanizer' = 'MIT'
+    'json-everything' = 'MIT'
+    'command-line' = 'MIT'
+    'yaml' = 'MIT'
+    'application-insights' = 'MIT'
+    'dotnet-runtime' = 'MIT'
+    'testfx' = 'MIT'
+    'xunit' = 'Apache-2.0'
+}
+
+# Reviewed notice section and purpose. Versions and license expressions come from restore.
+$reviewed = @{
+    'Humanizer.Core' = 'humanizer', '文字列の整形'
+    'Json.More.Net' = 'json-everything', 'JSON 操作の拡張'
+    'JsonPointer.Net' = 'json-everything', 'JSON Pointer による参照解決'
+    'JsonSchema.Net' = 'json-everything', '仕様と診断のスキーマ検証'
+    'System.CommandLine' = 'command-line', 'CLI の引数解析'
+    'YamlDotNet' = 'yaml', 'YAML のイベント解析'
+    'Microsoft.ApplicationInsights' = 'application-insights', 'テスト基盤のテレメトリ用 SDK'
+    'Microsoft.Bcl.AsyncInterfaces' = 'dotnet-runtime', '非同期処理のインターフェイス'
+    'Microsoft.Testing.Extensions.Telemetry' = 'testfx', 'テスト基盤のテレメトリ拡張'
+    'Microsoft.Testing.Extensions.TrxReport.Abstractions' = 'testfx', 'TRX レポート用の型'
+    'Microsoft.Testing.Platform' = 'testfx', 'テスト実行基盤'
+    'Microsoft.Testing.Platform.MSBuild' = 'testfx', 'テスト実行基盤と MSBuild の連携'
+    'Microsoft.Win32.Registry' = 'dotnet-runtime', 'Windows レジストリ API'
+    'System.Security.AccessControl' = 'dotnet-runtime', 'アクセス制御用の型'
+    'xunit.analyzers' = 'xunit', 'テストコードの静的解析'
+    'xunit.v3.assert' = 'xunit', 'アサーション'
+    'xunit.v3.common' = 'xunit', 'テストとランナーの共通型'
+    'xunit.v3.core.mtp-v2' = 'xunit', 'Microsoft.Testing.Platform v2 との連携'
+    'xunit.v3.extensibility.core' = 'xunit', 'テスト検出と実行の拡張 API'
+    'xunit.v3.mtp-v2' = 'xunit', 'xUnit v3 テストフレームワーク'
+    'xunit.v3.runner.common' = 'xunit', 'テストランナーの共通処理'
+    'xunit.v3.runner.inproc.console' = 'xunit', 'プロセス内コンソールランナー'
+}
+
+function Get-RestoredPackages {
+    $solution = [xml](Get-Content -LiteralPath (Join-Path $root 'InfraSpecKit.slnx') -Raw)
+    foreach ($project in $solution.SelectNodes('//Project[@Path]')) {
+        $path = $project.Path.Replace('\', '/')
+        $assetsPath = Join-Path $root (Split-Path -Parent $path) 'obj/project.assets.json'
+        $assets = Get-Content -LiteralPath $assetsPath -Raw | ConvertFrom-Json -AsHashtable
+        $direct = foreach ($framework in $assets.project.frameworks.Values) {
+            $framework.dependencies.Keys
+        }
+
+        foreach ($key in $assets.libraries.Keys) {
+            $package = $assets.libraries[$key]
+            if ($package.type -ne 'package') { continue }
+            $id, $version = $key.Split('/')
+            $spec = foreach ($folder in $assets.packageFolders.Keys) {
+                $file = Join-Path $folder $package.path ($id.ToLowerInvariant() + '.nuspec')
+                if (Test-Path -LiteralPath $file -PathType Leaf) {
+                    ([xml](Get-Content -LiteralPath $file -Raw)).package.metadata
+                    break
+                }
+            }
+            if (!$spec -or $spec.id -ne $id -or $spec.version -ne $version) {
+                throw "Missing or mismatched nuspec for $key. Run dotnet restore."
+            }
+            if ($spec.license.type -ne 'expression') {
+                throw "Review the license file or missing license for $key before updating notices."
+            }
+            [pscustomobject]@{
+                Key = $key
+                Id = $id
+                Version = $version
+                License = $spec.license.InnerText
+                Product = $path -notlike 'tests/*'
+                Direct = $direct -contains $id
+            }
+        }
+    }
+}
+
+function Sync-Table([string]$Path, [string[]]$Lines) {
+    $text = [IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
+    $begin = '<!-- nuget:begin -->'
+    $end = '<!-- nuget:end -->'
+    $start = $text.IndexOf($begin, [StringComparison]::Ordinal)
+    $stop = $text.IndexOf($end, [StringComparison]::Ordinal)
+    if ($start -lt 0 -or $stop -lt $start -or $start -ne $text.LastIndexOf($begin, [StringComparison]::Ordinal) -or
+        $stop -ne $text.LastIndexOf($end, [StringComparison]::Ordinal)) {
+        throw "Expected one NuGet table in $Path"
+    }
+    $updated = $text.Substring(0, $start) + $begin + "`n" + ($Lines -join "`n") + "`n" + $text.Substring($stop)
+    if ($updated -cne $text) {
+        if (!$Write) { throw "Outdated $Path. Review the packages and run scripts/Sync-DependencyDocs.ps1 -Write." }
+        [IO.File]::WriteAllText($Path, $updated)
+        Write-Host "Updated $Path"
+    }
+}
+
+$packages = @(Get-RestoredPackages | Group-Object Key)
+if (!$packages.Count) { throw 'No restored packages. Check the solution and run dotnet restore.' }
+$keys = [string[]]$packages.Name
+[Array]::Sort($keys, [StringComparer]::Ordinal)
+$byKey = @{}
+foreach ($package in $packages) { $byKey[$package.Name] = $package.Group }
+
+$ledger = @('| NuGet パッケージ | バージョン | 範囲 | 参照 | ライセンス | 用途 |', '| --- | --- | --- | --- | --- | --- |')
+$index = @('| Package | Version | License | Attribution |', '| --- | --- | --- | --- |')
+$notices = Get-Content -LiteralPath $noticesPath -Raw
+foreach ($key in $keys) {
+    $uses = $byKey[$key]
+    $p = $uses[0]
+    $id = $p.Id
+    $license = $p.License
+    if (!$reviewed.ContainsKey($id)) { throw "Review new package $key ($license). Add its attribution and purpose." }
+    $section, $purpose = $reviewed[$id]
+    $expected = $licenses[$section]
+    if (@($uses | Where-Object { $_.License -cne $expected }).Count) {
+        throw "Review license change for $key. Expected $expected, found $($uses.License -join ', ')."
+    }
+    $heading = [regex]::Escape($section)
+    $terms = [regex]::Escape($license)
+    if ($notices -cnotmatch "(?ms)^### $heading\r?\n(?:(?!^##).)*(?:Copyright|©)" -or
+        $notices -cnotmatch "(?ms)^## $terms\r?\n\s*~~~text\r?\n(?:(?!^~~~|^##).)+^~~~\r?$") {
+        throw "Missing attribution or license section for $key in THIRD-PARTY-NOTICES.md"
+    }
+    $scope = if ($uses.Product -contains $true) { '製品' } else { 'テスト専用' }
+    $kind = if ($uses.Direct -contains $true) { '直接' } else { '推移' }
+    $ledger += "| [$id](https://www.nuget.org/packages/$key) | $($p.Version) | $scope | $kind | $license | $purpose |"
+    $index += "| $id | $($p.Version) | $license | [$section](#$section) |"
+}
+$unused = @($reviewed.Keys | Where-Object { $_ -notin $packages.Group.Id })
+if ($unused.Count) { throw "Remove unused package reviews and check shared notices: $($unused -join ', ')" }
+Sync-Table $ledgerPath $ledger
+Sync-Table $noticesPath $index
+Write-Host "Checked $($keys.Count) NuGet package versions."

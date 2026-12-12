@@ -1,0 +1,46 @@
+# 開発状況
+
+## 2026-12-12 — GitHub での非公開開発開始
+
+- Private リポジトリを作成し、既定ブランチを main とした。Issues と GitHub Actions が有効であることを確認した。
+- Dependabot のアラートとセキュリティ更新を有効化。通常のバージョン更新は NuGet と GitHub Actions を週次で確認する設定とした。
+- [MVP 完成時の公開判断](roadmap.md#oss-公開の目標)まで非公開を維持する。公開前に Git の全履歴と GitHub 上の記録を再確認する。
+
+## 2026-12-12 — 依存ライブラリと第三者告知の管理
+
+- [依存台帳](dependencies.md)と[第三者告知](../THIRD-PARTY-NOTICES.md)を追加。NuGet の解決結果は製品6件、テスト専用16件。ライセンス条文は MIT と Apache-2.0 を収録し、個別の帰属と追加告知を併記した。
+- [更新スキル](../.agents/skills/update-nuget-notices/SKILL.md)、開発規約、PR 項目を追加。CI は復元後に両文書の表と告知節を検査する。著作権表示の変更や個別の利用条件は手動レビューの対象。
+- スキルの形式検証と全22件の照合が成功。隔離したデータで追加・削除・版違い・ライセンス変更・告知欠落・再生成の動作を確認した。Windows 上で Release ビルド、テスト37件、書式検査、サンプル検証が成功。NuGet 監査で既知の脆弱性の報告なし。
+- GitHub 上の CI は未実行。配布時は実際の同梱物を再確認する。次の開発作業は [I04](roadmap.md)。
+
+## 2026-12-12 — 初回コミット前の公開準備
+
+- [MIT ライセンス](../LICENSE)を採用し、[ADR 0003](adr/0003-license.md) に選定理由を記録した。復元済み NuGet パッケージは重複を除き22件。MIT が14件、Apache-2.0 が8件。バイナリ配布時の第三者表示は配布内容の確定後に整備する。
+- 初回コミット候補を Gitleaks 8.30.1 と個人情報・環境固有情報のパターン検索で確認した。実際の認証情報、個人メール、Azure の実 ID は検出されなかった。検査対象は作業ツリーの Git 追加候補で、無視ファイルは含まない。今後の変更はコミット前に再確認する。
+- ローカル設定、証明書、Terraform の状態・変数ファイルの除外を拡張。Release ビルドは警告・エラー 0、テストは全37件成功。書式検査に合格し、NuGet 監査で既知の脆弱性の報告なし。
+- 初回コミット、リモート作成、公開は未実施。公開前に著作権表示と脆弱性の非公開報告窓口を確認する。次の開発作業は [I04](roadmap.md)。
+
+## 2026-12-12 — 0.1.0 開発版
+
+作業開始時は AGENTS.md のみ。[M1 の I01〜I03](roadmap.md) をローカルで実装。CLI、Core、xUnit の3プロジェクト、YAML 読み込み、JSON Schema 構造検証、テキストと JSON 診断、正常・異常サンプルを用意した。CI、Dependabot、Issue と PR のテンプレートも作成済み。
+
+### 確認結果
+
+Windows x64、SDK 10.0.401、ランタイム 10.0.12。Azure 接続なし。
+
+| 確認 | 結果 |
+| --- | --- |
+| dotnet restore / build / test | Debug と Release でビルド警告・エラー 0、各 37 件成功、失敗・スキップ 0 |
+| dotnet format --verify-no-changes --no-restore | 成功 |
+| README の正常例・異常例 | text と JSON で正常終了 0、数値 version は ISK203、終了 1 |
+| CLI テスト | 読み取り失敗・引数違反は終了 2。JSON を診断スキーマと照合 |
+| dotnet package list --vulnerable --include-transitive --no-restore | 使用したソースで既知の脆弱性の報告なし |
+
+初回テストで入れ子の assertions の必須項目診断に失敗した。入力の JSON Pointer を基に properties、items とローカル参照をたどるよう修正し、回帰ケースを追加した。スキーマに複数の分岐を導入する場合はこの解決方法を見直す。
+
+### 未完了と次の作業
+
+- 次は **I04**。Storage Account の公式 GET 仕様を確認し、カタログ定義とテストを作る。現時点では expected 内の Azure 固有の名前・型・許容値や API バージョンの実在性を保証しない。
+- I05〜I07 の型別検証、Excel 生成・セル検査、MVP 受け入れ確認は未着手。JSONPath 評価、Azure 取得・比較も未実装。入力範囲は[仕様](specification-format.md)を参照。
+- ローカル Git を main で初期化し、このリポジトリだけに GitHub の noreply アドレスを設定。作成者とコミット実行者の両方に反映されたことを確認した。初回コミットとリモート設定は未実施。
+- GitHub CLI 2.103.0 は認証済み。所有者・承認確定後に GitHub リポジトリ作成、Issue 登録、実環境の CI 確認を行う。CI の各 .NET コマンドは Windows で実行し、Ubuntu のホストランナーでは未確認。

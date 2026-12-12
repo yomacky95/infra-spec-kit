@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/InfraSpecKit.Core/InfraSpecKit.Core.csproj" />
+    <Project Path="src/InfraSpecKit.Cli/InfraSpecKit.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/InfraSpecKit.Tests/InfraSpecKit.Tests.csproj" />
+  </Folder>
+</Solution>

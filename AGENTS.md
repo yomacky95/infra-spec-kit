@@ -1,0 +1,93 @@
+# InfraSpecKit — Agent Instructions
+
+## Project Mission
+
+InfraSpecKit provides AI-ready infrastructure specifications, deterministic validation, human-readable documentation, and infrastructure configuration testing from declarative YAML.
+
+YAML is the source of truth. Generated Excel, HTML, and test reports are derived artifacts.
+
+## Before Starting Work
+
+- Read this file.
+- Review docs/roadmap.md and docs/development-status.md.
+- Review the relevant GitHub Issue and architecture documentation.
+- Until GitHub Issues exist, use the local issue candidates in docs/roadmap.md.
+- Check the current branch, Git status, and existing implementation.
+- Do not overwrite unrelated user changes.
+
+## Architecture
+
+- Use C# and .NET 10.
+- Keep domain logic independent of Azure, CLI, and reporting libraries.
+- Prefer catalog-driven behavior over resource-specific hardcoding.
+- Keep validation, resource collection, comparison, and rendering separate.
+- Avoid unnecessary abstractions and premature optimization.
+- Prefer small, independently testable components.
+
+## Specification Rules
+
+- Treat YAML as the source of truth.
+- Maintain JSON Schema alongside specification changes.
+- Reject duplicate keys and malformed specifications.
+- Distinguish missing properties, null, false, zero, and empty strings.
+- Define deterministic comparison semantics.
+- Do not silently ignore validation or collection errors.
+- Keep machine-readable output compatible with its documented schema.
+
+## Azure Safety
+
+- Infrastructure access must be read-only by default.
+- Do not deploy, modify, or delete Azure resources.
+- Do not retrieve or expose secrets.
+- Prefer explicit resource IDs and API versions.
+- Use mocked or recorded responses in default automated tests.
+- Do not require cloud credentials for ordinary CI.
+
+## Testing
+
+- Add or update tests for behavioral changes.
+- Cover successful, invalid, and boundary-case inputs.
+- Run build and relevant tests before reporting completion.
+- Never claim a test passed unless it was actually executed.
+- Record blocked or unavailable verification explicitly.
+
+## Git Workflow
+
+- Prefer one logical Issue per branch.
+- Use Conventional Commits.
+- Do not commit secrets, local configuration, generated reports, or sensitive Azure responses.
+- Do not force-push or rewrite shared history.
+- Do not create external repositories, push changes, publish releases, or modify infrastructure without authorization.
+
+## Documentation
+
+- Update relevant documentation when behavior changes.
+- Record significant architectural decisions in docs/adr/.
+- Update docs/development-status.md after each completed development task.
+- Keep AGENTS.md concise and focused on durable instructions.
+
+## NuGet Dependencies
+
+- For package additions, upgrades, removals, and transitive changes, follow [.agents/skills/update-nuget-notices/SKILL.md](.agents/skills/update-nuget-notices/SKILL.md).
+- Review the exact package licenses and notices. Update docs/dependencies.md and THIRD-PARTY-NOTICES.md in the same change and run `pwsh -File scripts/Sync-DependencyDocs.ps1` after restore.
+
+## Completion Criteria
+
+A task is complete when:
+
+- The agreed acceptance criteria are satisfied.
+- The implementation builds successfully.
+- Relevant tests pass.
+- Documentation is updated.
+- Security and compatibility implications are considered.
+- Remaining limitations are documented.
+
+At the end of each task, summarize:
+
+1. Implemented changes
+2. Modified files
+3. Verification results
+4. Architectural decisions
+5. Known limitations
+6. Git status
+7. Recommended next task

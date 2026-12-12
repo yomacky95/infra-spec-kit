@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="InfraSpecKit.Tests" />
+    <PackageReference Include="YamlDotNet" />
+    <PackageReference Include="JsonSchema.Net" />
+    <PackageReference Include="JsonPointer.Net" />
+    <EmbeddedResource Include="../../schemas/specification.schema.json" LogicalName="specification.schema.json" />
+  </ItemGroup>
+</Project>

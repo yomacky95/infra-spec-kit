@@ -1,0 +1,4 @@
+interface:
+  display_name: "InfraSpecKit NuGet ライセンス管理"
+  short_description: "NuGet 依存の変更時に台帳と第三者ライセンス告知を同期する"
+  default_prompt: "Use $update-nuget-notices to review the resolved packages and synchronize both InfraSpecKit license documents."

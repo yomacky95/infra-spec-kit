@@ -1,0 +1,15 @@
+version: 1.0
+metadata:
+  project: SampleApplication
+  environment: production
+target:
+  provider: azure
+  subscriptionId: ${AZURE_SUBSCRIPTION_ID}
+  resourceGroup: rg-sample-prod
+resources:
+  - id: storage-main
+    name: stsampleprod001
+    type: Microsoft.Storage/storageAccounts
+    apiVersion: "2025-08-01"
+    expected:
+      location: japaneast

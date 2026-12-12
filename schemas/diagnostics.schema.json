@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InfraSpecKit validation result 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["valid", "diagnostics"],
+  "properties": {
+    "valid": { "type": "boolean" },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code", "severity", "file", "line", "column", "path", "resourceId",
+          "message", "expected", "actual", "suggestion"
+        ],
+        "properties": {
+          "code": { "enum": ["ISK001", "ISK002", "ISK101", "ISK102", "ISK103", "ISK201", "ISK202", "ISK203", "ISK204"] },
+          "severity": { "const": "error" },
+          "file": { "type": "string" },
+          "line": { "type": ["integer", "null"], "minimum": 1 },
+          "column": { "type": ["integer", "null"], "minimum": 1 },
+          "path": { "type": "string", "pattern": "^(?:/(?:[^~/]|~[01])*)*$" },
+          "resourceId": { "type": ["string", "null"] },
+          "message": { "type": "string", "minLength": 1 },
+          "expected": { "type": ["string", "null"] },
+          "actual": { "type": ["string", "null"] },
+          "suggestion": { "type": ["string", "null"] }
+        }
+      }
+    }
+  },
+  "if": { "properties": { "valid": { "const": true } } },
+  "then": { "properties": { "diagnostics": { "maxItems": 0 } } },
+  "else": { "properties": { "diagnostics": { "minItems": 1 } } }
+}

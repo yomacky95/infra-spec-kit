@@ -1,0 +1,33 @@
+version: "1.0"
+metadata:
+  project: SampleApplication
+  environment: production
+  description: サンプルアプリケーション本番環境
+target:
+  provider: azure
+  subscriptionId: ${AZURE_SUBSCRIPTION_ID}
+  resourceGroup: rg-sample-prod
+resources:
+  - id: storage-main
+    name: stsampleprod001
+    type: Microsoft.Storage/storageAccounts
+    apiVersion: "2025-08-01"
+    design:
+      purpose: アプリケーションファイルの保存
+      rationale: 可用性とセキュリティの確保
+      requirements: [SEC-001, AVL-001]
+    expected:
+      location: japaneast
+      kind: StorageV2
+      sku:
+        name: Standard_ZRS
+      properties:
+        minimumTlsVersion: TLS1_2
+        publicNetworkAccess: Disabled
+        allowBlobPublicAccess: false
+        supportsHttpsTrafficOnly: true
+    assertions:
+      - id: ST-001
+        description: 運用管理タグが存在すること
+        path: $.tags.Owner
+        operator: exists
