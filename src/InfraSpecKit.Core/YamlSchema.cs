@@ -105,6 +105,7 @@ internal sealed class YamlSchema
                     "const" => schema.GetProperty(keyword).GetString()!,
                     "enum" => string.Join(", ", schema.GetProperty(keyword).EnumerateArray().Select(v => v.GetString())),
                     "minItems" => "at least one item",
+                    "maxLength" => $"at most {schema.GetProperty(keyword).GetInt32()} characters",
                     "minProperties" => schema.GetProperty(keyword).GetInt32() == 1
                         ? "at least one property" : "at least two properties",
                     "pattern" => schema.GetProperty(keyword).GetString()!,

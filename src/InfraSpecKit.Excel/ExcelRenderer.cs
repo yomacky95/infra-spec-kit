@@ -25,6 +25,13 @@ public static partial class ExcelRenderer
         book.Style.Font.FontColor = Ink;
         var overview = book.AddWorksheet("設計概要");
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "設計概要", "API参照", "History" };
+        IXLWorksheet? history = null;
+        if (design.ChangeHistory.Count > 0)
+        {
+            history = book.AddWorksheet("変更履歴");
+            used.Add(history.Name);
+            ChangeHistory(history, design, overview);
+        }
         IXLWorksheet? management = null, inventory = null;
         var locations = new Dictionary<DesignTarget, IXLCell>();
         if (design.Targets.Count > 0)
@@ -52,6 +59,18 @@ public static partial class ExcelRenderer
             Summary(overview, design, management, inventory, targets, reference);
             Inventory(inventory, design, locations, targets, overview, reference);
         }
+        if (history is not null)
+        {
+            if (inventory is null)
+                Link(overview.Cell("E1"), history.Cell("A1"));
+            else
+            {
+                Link(overview.Cell("A9"), history.Cell("A1"));
+                Cell(overview, 9, 2, "設計の改訂内容");
+                Cell(overview, 9, 3, "変更履歴");
+                Cell(overview, 9, 4, "", bold: true).Value = design.ChangeHistory.Count;
+            }
+        }
         Reference(reference, design, targets, overview);
         foreach (var sheet in targets.Values.Select(c => c.Worksheet).Distinct())
         {
@@ -59,7 +78,7 @@ public static partial class ExcelRenderer
                 Link(sheet.Cell("D1"), reference.Cell("A1"));
         }
         if (inventory is null && design.Resources.Count == 1)
-            book.Worksheet(2).SetTabActive();
+            targets.Values.First().Worksheet.SetTabActive();
         if (output.CanRead && output.CanSeek)
             SaveWorkbook(book, output);
         else

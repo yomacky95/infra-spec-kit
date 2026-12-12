@@ -1,5 +1,10 @@
 # 開発状況
 
+## 2026-12-13 — 設計書の変更履歴
+
+- [#21](https://github.com/yomacky95/infra-spec-kit/issues/21) で設計 1.0・1.1 に任意の [changeHistory](specification-format.md#設計の変更履歴) を追加。履歴がある場合のみ Excel に専用シートを出力する。
+- Windows Release で全141テストが成功。日付検査、履歴がない場合の互換性、改行と絵文字を含む長文の復元、マスキング、文字列セルを検査。Excel で[見本](../samples/change-history.yaml)の印刷と内部リンクの宛先を確認した。履歴は設計者が記述し、自動差分は対象外。
+
 ## 2026-12-13 — 複数の管理対象
 
 - [#19](https://github.com/yomacky95/infra-spec-kit/issues/19) で[設計 1.1](specification-format.md)の管理対象・プロバイダー別の所属情報・参照検査を追加。1.0 は従来の構成を維持する。[ADR 0008](adr/0008-management-targets.md) に判断を記録した。

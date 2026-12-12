@@ -6,7 +6,10 @@ public sealed record Design(string Project, string Environment, string Descripti
     string ResourceGroup, IReadOnlyList<DesignResource> Resources)
 {
     public IReadOnlyList<DesignTarget> Targets { get; init; } = [];
+    public IReadOnlyList<DesignChange> ChangeHistory { get; init; } = [];
 }
+
+public sealed record DesignChange(string Date, string Revision, string Author, string Summary, string Details);
 
 public sealed record DesignResource(string Id, string Name, string Type, string TypeLabel, string ApiVersion, string CatalogVersion,
     string Purpose, string Rationale, string Requirements, string Notes, IReadOnlyList<DesignParameter> Parameters,
@@ -43,7 +46,12 @@ internal static class DesignReader
         return new(Text(metadata, "project"), Text(metadata, "environment"), Text(metadata, "description"),
             Text(target, "provider"), Text(target, "resourceGroup"), resources)
         {
-            Targets = targets.Values.ToArray()
+            Targets = targets.Values.ToArray(),
+            ChangeHistory = root.TryGetProperty("changeHistory", out var history)
+                ? history.EnumerateArray().Select(c => new DesignChange(Text(c, "date"), Text(c, "revision"),
+                    Text(c, "author"), Text(c, "summary"), Text(c, "details")))
+                    .OrderByDescending(c => c.Date, StringComparer.Ordinal).ToArray()
+                : []
         };
     }
 

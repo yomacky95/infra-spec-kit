@@ -4,7 +4,7 @@
 
 | 場所 | 必須 | 任意 |
 | --- | --- | --- |
-| ルート | version（文字列 "1.0" または "1.1"）、metadata、resources（1件以上）、版に応じた管理対象 | — |
+| ルート | version（文字列 "1.0" または "1.1"）、metadata、resources（1件以上）、版に応じた管理対象 | changeHistory |
 | metadata | project、environment | description |
 | 1.0 の target | provider（azure）、subscriptionId、resourceGroup | — |
 | 1.1 の targets（1件以上）の各要素 | id、name、provider、scope | — |
@@ -15,6 +15,20 @@
 文字列項目は空白だけの値を認めない。assertions は指定時に1件以上。path は $ で始まる式とし、構文解析と評価は後続。expected の外では列挙外のキーを拒否する。
 
 各リソースの id は同じ設計文書内で一意とする。リソース型にかかわらず大文字小文字を区別して照合する。type には任意のリソース型を指定でき、expected には GET 応答に対応する空でない JSON オブジェクトを記述する。構造検証の成功だけでは API 版やプロパティ名の実在性を保証しない。[外部カタログ](catalog-format.md)を指定した範囲で追加検証する。
+
+## 設計の変更履歴
+
+両版でルートに [changeHistory](../samples/change-history.yaml) 配列を追加できる。1要素は設計書の1回の変更を表す。記録は任意で、リソースの検査やカタログの照合には影響しない。
+
+| キー | 内容 |
+| --- | --- |
+| date | 必須。実在する日付を YYYY-MM-DD で記述 |
+| summary | 必須。変更内容を短く記述 |
+| revision | 任意。設計書の版を32文字以内の1行で記述。数値に見える版は `"1.0"` のように引用 |
+| author | 任意。担当チーム名などを64文字以内の1行で記述 |
+| details | 任意。変更理由、対象、影響範囲などを記述。改行を保持するには YAML の `|-` を使用 |
+
+すべて文字列。設計書の版とルートのフォーマット版 `version` は独立している。日付が同じ場合は記述順を維持する。履歴にも秘密の実値を記載しない。
 
 ## 管理対象
 

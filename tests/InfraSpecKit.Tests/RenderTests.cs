@@ -115,6 +115,103 @@ public sealed class RenderTests : IDisposable
     }
 
     [Fact]
+    public void HistorySampleLinksTheOverviewAndDatedDetails()
+    {
+        Render(Sample("change-history.yaml"), 0, "--catalog", Sample("catalogs"));
+        using (var package = SpreadsheetDocument.Open(Output, false))
+            Assert.Empty(new OpenXmlValidator().Validate(package, TestContext.Current.CancellationToken)
+                .Select(e => e.Description));
+        using var book = new XLWorkbook(Output);
+        Assert.True(book.Worksheet("設計概要").Cell("A9").HasHyperlink);
+        var sheet = book.Worksheet(2);
+        Assert.Equal("変更履歴", sheet.Name);
+        Assert.True(sheet.AutoFilter.IsEnabled);
+        Assert.Equal("2026-12-13", sheet.Cell("A4").GetString());
+        Assert.Equal("1.3", sheet.Cell("B4").GetString());
+        Assert.Equal("セキュリティ担当", sheet.Cell("C4").GetString());
+        Assert.Contains("A9", sheet.Cell("E4").GetHyperlink().InternalAddress);
+        Assert.Contains("A4", sheet.Cell("E9").GetHyperlink().InternalAddress);
+        Assert.Contains("最小 TLS", sheet.Cell("B10").GetString());
+        Assert.False(sheet.Cell("E5").HasHyperlink);
+        Assert.Equal("2026-11-05", sheet.Cell("A7").GetString());
+    }
+
+    [Theory]
+    [InlineData("date: 2025-02-29, summary: update", "/date")]
+    [InlineData("date: 2026/01/02, summary: update", "/date")]
+    [InlineData("date: 2026-01-01", "/summary")]
+    [InlineData("date: 2026-01-01, summary: '  '", "/summary")]
+    [InlineData("date: 2026-01-01, summary: update, revision: 1.0", "/revision")]
+    [InlineData("date: 2026-01-01, summary: update, author: ' '", "/author")]
+    [InlineData("date: 2026-01-01, summary: update, comment: text", "/comment")]
+    [InlineData("date: 2026-01-01, summary: update, details: [item]", "/details")]
+    public void InvalidHistoryIdentifiesTheFieldAndWritesNoFile(string change, string field)
+    {
+        string yaml = File.ReadAllText(Sample("storage.yaml")) + "\nchangeHistory: [{" + change + "}]";
+        var errors = Render(Input("history.yaml", yaml), 1).GetProperty("diagnostics");
+        Assert.Equal("/changeHistory/0" + field, errors[0].GetProperty("path").GetString());
+        Assert.False(File.Exists(Output));
+    }
+
+    [Fact]
+    public void HistoryPreservesLongTextLineBreaksAndSameDayOrder()
+    {
+        string summary = new string('変', 49) + "📘更新";
+        string details = new string('あ', 319) + "📘" + new string('x', 33000)
+            + string.Concat(Enumerable.Repeat("\n次の行", 260));
+        string yaml = File.ReadAllText(Sample("storage.yaml")) + "\nchangeHistory:\n" +
+            $"  - date: 2024-02-29\n    summary: {summary}\n    details: |-\n      {details.Replace("\n", "\n      ")}\n" +
+            "  - {date: 2024-02-29, summary: second}";
+        Render(Input("long-history.yaml", yaml), 0);
+        using var book = new XLWorkbook(Output);
+        Assert.True(book.Worksheet(1).Cell("E1").HasHyperlink);
+        Assert.True(book.Worksheet("storageAccounts").TabActive);
+        var sheet = book.Worksheet("変更履歴");
+        Assert.EndsWith("…", sheet.Cell("D4").GetString());
+        Assert.Equal("second", sheet.Cell("D5").GetString());
+        Assert.Equal(summary, sheet.Cell("B8").GetString());
+        var rows = sheet.RowsUsed().Where(r => r.RowNumber() >= 9).ToArray();
+        Assert.All(rows, r => Assert.True(r.Height < 400));
+        Assert.Equal(details, string.Concat(rows.Select(r => r.Cell(2).GetString())));
+    }
+
+    [Fact]
+    public void HistoryHandlesNameConflictsRedactionAndLiteralText()
+    {
+        string yaml = File.ReadAllText(Sample("widgets.yaml")).Replace("/widgets", "/変更履歴") + """
+
+            changeHistory:
+              - date: 2026-01-01
+                author: '=1+1'
+                summary: '=2+2'
+                details: |
+                  password=private-sentinel
+            """;
+        Render(Input("protected.yaml", yaml), 0);
+        using var book = new XLWorkbook(Output);
+        var sheet = book.Worksheet("変更履歴");
+        Assert.Equal("変更履歴 (2)", book.Worksheet(3).Name);
+        Assert.Equal("=2+2", sheet.Cell("D4").GetString());
+        Assert.DoesNotContain(sheet.CellsUsed(), c => c.HasFormula);
+        Assert.Contains(sheet.CellsUsed(), c => c.GetString() == "[MASKED]");
+        using var archive = ZipFile.OpenRead(Output);
+        foreach (var entry in archive.Entries)
+        {
+            using var reader = new StreamReader(entry.Open());
+            Assert.DoesNotContain("private-sentinel", reader.ReadToEnd());
+        }
+    }
+
+    [Fact]
+    public void EmptyHistoryLeavesLegacySheetsUnchanged()
+    {
+        string yaml = File.ReadAllText(Sample("widgets.yaml")) + "\nchangeHistory: []";
+        Render(Input("empty.yaml", yaml), 0);
+        using var book = new XLWorkbook(Output);
+        Assert.Equal(["設計概要", "widgets", "API参照"], book.Worksheets.Select(s => s.Name));
+    }
+
+    [Fact]
     public void PartialDisplayKeepsUnregisteredValues()
     {
         Render(Sample("widgets.yaml"), 0, "--catalog", Sample("catalogs"));
