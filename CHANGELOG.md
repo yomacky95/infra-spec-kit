@@ -2,6 +2,8 @@
 
 ## 0.1.0（未リリース）
 
+- `diff` による設計差分と、`test --report` の HTML 報告書、`--evidence` の JSON 出力を追加。機密キーに関する追加確認のパスと、機密項目の名前・値の組で値に含まれる子キーの保護を強化。
+
 - `test --azure` による明示的な ARM GET と設計値の比較を追加。Azure CLI のログインを使用し、取得失敗を ERROR として報告。
 
 - `test --snapshot` による保存 JSON との比較、JSONPath の存在確認、PASS・FAIL・ERROR・SKIP のテキストおよび JSON 出力を追加。

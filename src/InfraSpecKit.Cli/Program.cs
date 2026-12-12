@@ -50,38 +50,90 @@ public static class Program
             parse.GetValue(providers), parse.GetValue(destination), parse.GetValue(includeIds), parse.GetValue(kind)!));
         var snapshot = new Option<string>("--snapshot") { Description = "Local JSON responses by resource ID." };
         var azure = new Option<string>("--azure") { Description = "Read explicit ARM IDs from a local JSON mapping using Azure CLI authentication." };
+        var report = new Option<string>("--report") { Description = "New local HTML review report." };
+        var evidence = new Option<string>("--evidence") { Description = "New local JSON evidence file." };
+        var baseline = new Option<string>("--baseline") { Description = "Earlier design YAML for the report or evidence." };
         var test = new Command("test", "Compare a design with saved JSON or read-only Azure GET responses.")
-            { file, snapshot, azure, format };
+            { file, snapshot, azure, format, report, evidence, baseline };
         test.Validators.Add(result =>
         {
             if ((result.GetValue(snapshot) is null) == (result.GetValue(azure) is null))
                 result.AddError("Choose exactly one of --snapshot or --azure.");
+            if (result.GetValue(baseline) is not null && result.GetValue(report) is null && result.GetValue(evidence) is null)
+                result.AddError("A baseline requires --report or --evidence.");
         });
         test.SetAction(parse => Test(parse.GetValue(file)!, parse.GetValue(snapshot), parse.GetValue(azure),
-            parse.GetValue(format)!, output, azureTest));
-        var root = new RootCommand("InfraSpecKit") { validate, render, test };
+            parse.GetValue(format)!, output, azureTest, parse.GetValue(baseline), parse.GetValue(report), parse.GetValue(evidence)));
+        var before = new Argument<string>("before");
+        var after = new Argument<string>("after");
+        var diff = new Command("diff", "Review changes between two designs without collecting resources.")
+            { before, after, report, evidence };
+        diff.Validators.Add(result =>
+        {
+            if (result.GetValue(report) is null && result.GetValue(evidence) is null)
+                result.AddError("Choose --report or --evidence.");
+        });
+        diff.SetAction(parse => Diff(parse.GetValue(before)!, parse.GetValue(after)!, parse.GetValue(report),
+            parse.GetValue(evidence), output, error));
+        var root = new RootCommand("InfraSpecKit") { validate, render, test, diff };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
             ((parsed.GetValue(version) is not null || parsed.GetValue(strict)) && parsed.GetValue(catalog) is null))
         {
             error.WriteLine("Usage: infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
-            error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json]");
+            error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--report <file.html>] [--evidence <file.json>] [--baseline <before.yaml>]");
+            error.WriteLine("       infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]");
             return 2;
         }
         return parsed.Invoke(new InvocationConfiguration { Output = output, Error = error });
     }
 
+    private static int Diff(string before, string after, string? report, string? evidence, TextWriter output, TextWriter error)
+    {
+        try
+        {
+            EnsureLocal(before);
+            EnsureLocal(after);
+            var design = ReviewPlan.Prepare(ReadUtf8(after), ReadUtf8(before));
+            if (design is null)
+            {
+                error.WriteLine("Invalid design or ambiguous masked resource IDs.");
+                return 2;
+            }
+            CheckOutputs(report, evidence);
+            SaveReview(new("design", design, null), report, evidence);
+            output.WriteLine($"Design differences: {design.Changes!.Count}");
+            return 0;
+        }
+        catch (Exception)
+        {
+            error.WriteLine("Cannot read designs or create review. Use local inputs and new .html or .json destinations.");
+            return 2;
+        }
+    }
+
     private static int Test(string file, string? snapshot, string? azure, string format, TextWriter output,
-        Func<string, string, Task<ComparisonResult>> azureTest)
+        Func<string, string, Task<ComparisonResult>> azureTest, string? baseline, string? report, string? evidence)
     {
         ComparisonResult result;
+        ReviewPlan? design = null;
         try
         {
             EnsureLocal(file);
             string source = snapshot ?? azure!;
             EnsureLocal(source);
             string yaml = ReadUtf8(file);
+            if (report is not null || evidence is not null)
+            {
+                if (baseline is not null)
+                    EnsureLocal(baseline);
+                design = ReviewPlan.Prepare(yaml, baseline is null ? null : ReadUtf8(baseline));
+                if (design is null)
+                    return WriteResult(ComparisonResult.Error("invalidReviewDesign"), format, output);
+                try { CheckOutputs(report, evidence); }
+                catch (Exception) { return WriteResult(ComparisonResult.Error("reportFailed"), format, output); }
+            }
             string data = ReadUtf8(source);
             result = azure is null ? OfflineTest.Run(yaml, data) : azureTest(yaml, data).GetAwaiter().GetResult();
         }
@@ -94,6 +146,16 @@ public static class Program
             result = ComparisonResult.Error("comparisonFailed");
         }
 
+        if (design is not null)
+        {
+            try { SaveReview(new(azure is null ? "snapshot" : "azure", design, result), report, evidence); }
+            catch (Exception) { result = ComparisonResult.Error("reportFailed"); }
+        }
+        return WriteResult(result, format, output);
+    }
+
+    private static int WriteResult(ComparisonResult result, string format, TextWriter output)
+    {
         if (format == "json")
             output.WriteLine(JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
         else
@@ -212,11 +274,42 @@ public static class Program
 
     private static void SaveReport(Design design, string destination, string kind)
     {
-        if (!Path.GetExtension(destination).Equals(kind == "xlsx" ? ".xlsx" : ".html", StringComparison.OrdinalIgnoreCase)
-            || destination.Replace('\\', '/').StartsWith("//", StringComparison.Ordinal)
-            || destination.Contains("://", StringComparison.Ordinal) || File.Exists(destination))
-            throw new IOException();
+        CheckDestination(destination, kind == "xlsx" ? ".xlsx" : ".html");
+        Save(destination, stream =>
+        {
+            if (kind == "xlsx")
+                ExcelRenderer.Write(design, stream);
+            else
+                HtmlRenderer.Write(design, stream, testSpec: kind == "test-spec");
+        });
+    }
 
+    private static void CheckOutputs(string? report, string? evidence)
+    {
+        if (report is not null)
+            CheckDestination(report, ".html");
+        if (evidence is not null)
+            CheckDestination(evidence, ".json");
+    }
+
+    private static void CheckDestination(string destination, string extension)
+    {
+        EnsureLocal(destination);
+        if (!Path.GetExtension(destination).Equals(extension, StringComparison.OrdinalIgnoreCase)
+            || File.Exists(destination) || Directory.Exists(destination))
+            throw new IOException();
+    }
+
+    private static void SaveReview(ReviewDocument review, string? report, string? evidence)
+    {
+        if (report is not null)
+            Save(report, stream => ReviewRenderer.Write(review, stream));
+        if (evidence is not null)
+            Save(evidence, stream => JsonSerializer.Serialize(stream, review, JsonSerializerOptions.Web));
+    }
+
+    private static void Save(string destination, Action<Stream> write)
+    {
         string path = Path.GetFullPath(destination);
         string directory = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(directory);
@@ -225,12 +318,7 @@ public static class Program
         try
         {
             using (stream)
-            {
-                if (kind == "xlsx")
-                    ExcelRenderer.Write(design, stream);
-                else
-                    HtmlRenderer.Write(design, stream, testSpec: kind == "test-spec");
-            }
+                write(stream);
             File.Move(temp, path);
         }
         catch

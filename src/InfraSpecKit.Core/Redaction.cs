@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace InfraSpecKit.Core;
@@ -13,6 +14,13 @@ internal static partial class Redaction
     }
 
     public static bool IsSensitive(string text) => SensitiveText().IsMatch(text);
+
+    public static bool HideChildren(JsonElement parent, string key) =>
+        Key(key) || (key.Equals("value", StringComparison.OrdinalIgnoreCase) &&
+            parent.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String && Key(name.GetString()!));
+
+    public static string AssertionPath(string path) =>
+        path.Split(['.', '[', ']', '\'', '"'], StringSplitOptions.RemoveEmptyEntries).Any(Key) ? Mask : Text(path);
 
     public static string Text(string text) => IsSensitive(text) ? Mask : text;
 

@@ -35,7 +35,7 @@
               "notFound", "excluded", "missingResource", "invalidResource", "invalidOrUnsupportedPath",
               "evaluationFailed", "invalidDesign", "invalidSnapshot", "inputReadFailed", "comparisonFailed",
               "invalidBindings", "authenticationFailed", "accessDenied", "resourceNotFound", "throttled",
-              "collectionFailed", "collectionTimeout", "invalidResponse"
+              "collectionFailed", "collectionTimeout", "invalidResponse", "invalidReviewDesign", "reportFailed"
             ]
           }
         }

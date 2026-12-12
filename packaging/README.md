@@ -44,7 +44,10 @@ infraspeckit render design.yaml --format test-spec --output tests.html
 
 ```sh
 infraspeckit test design.yaml --snapshot demo.json --format json
+infraspeckit test design.yaml --snapshot demo.json --report review.html --evidence evidence.json
 ```
+
+旧版を `before.yaml` として用意すると、`infraspeckit diff before.yaml design.yaml --report diff.html` で設計変更を確認できます。報告書とエビデンスには設定値や応答本文を出力しません。
 
 [プロジェクトと使用例](https://github.com/yomacky95/infra-spec-kit) · [CLI](https://github.com/yomacky95/infra-spec-kit/blob/main/docs/cli-reference.md)
 

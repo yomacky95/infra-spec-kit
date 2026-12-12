@@ -43,7 +43,7 @@ internal sealed class ResourceComparison(string resourceId, List<ConfigurationCh
                 {
                     actual.TryGetProperty(property.Name, out var child);
                     string pointer = hideChildren ? path : YamlReader.Child(path, property.Name);
-                    CompareValue(property.Value, child, pointer, hideChildren || Redaction.Key(property.Name));
+                    CompareValue(property.Value, child, pointer, hideChildren || Redaction.HideChildren(expected, property.Name));
                 }
                 break;
             case JsonValueKind.Array:
@@ -70,7 +70,7 @@ internal sealed class ResourceComparison(string resourceId, List<ConfigurationCh
         string id = Redaction.Text(assertion.GetProperty("id").GetString()!);
         string path = assertion.GetProperty("path").GetString()!;
         void Record(CheckStatus status, string reason) =>
-            checks.Add(new(resourceId, status == CheckStatus.ERROR ? "" : Redaction.Text(path), id, status, reason));
+            checks.Add(new(resourceId, status == CheckStatus.ERROR ? "" : Redaction.AssertionPath(path), id, status, reason));
 
         try
         {
