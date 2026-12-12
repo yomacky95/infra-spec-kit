@@ -3,6 +3,8 @@
 ## 2026-12-12 — GitHub での非公開開発開始
 
 - Private リポジトリを作成し、既定ブランチを main とした。Issues と GitHub Actions が有効であることを確認した。
+- 47ファイルを初回コミット `3602889` として push した。Gitleaks でステージ内容と初回コミットを検査し、秘密情報の検出はなかった。
+- Windows と [GitHub Actions の Ubuntu 環境](https://github.com/yomacky95/infra-spec-kit/actions/runs/48984903158)で、依存台帳22件の照合、Release ビルド、全37件のテスト、書式検査、サンプル YAML 検証が成功した。
 - Dependabot のアラートとセキュリティ更新を有効化。通常のバージョン更新は NuGet と GitHub Actions を週次で確認する設定とした。
 - [MVP 完成時の公開判断](roadmap.md#oss-公開の目標)まで非公開を維持する。公開前に Git の全履歴と GitHub 上の記録を再確認する。
 

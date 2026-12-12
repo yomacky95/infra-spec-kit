@@ -13,7 +13,7 @@ M3 までは Private で開発し、MVP 完成時に 0.1.0 の公開を判断す
 
 ## GitHub Issue 候補
 
-下記はローカルの仮番号。GitHub 開設後は Issues で管理する。
+下記は計画用の仮番号。GitHub Issues に登録した作業は、各 Issue で進捗を管理する。
 
 | ID | Milestone | 作業と完了条件 | 依存 |
 | --- | --- | --- | --- |

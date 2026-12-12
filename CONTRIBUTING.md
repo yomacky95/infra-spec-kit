@@ -1,6 +1,6 @@
 # 開発への参加
 
-main から Issue ごとに短命な feature/ または fix/ ブランチを作る。GitHub 開設までは [Issue 候補](docs/roadmap.md)を参照する。コミットは Conventional Commits（例 `feat: validate YAML structure`）に従う。
+main から Issue ごとに短命な feature/ または fix/ ブランチを作る。未登録の作業は [Issue 候補](docs/roadmap.md)を参照する。コミットは Conventional Commits（例 `feat: validate YAML structure`）に従う。
 
 [README](README.md) の手順と `dotnet format --verify-no-changes` を実行し、PR に確認結果を記載する。仕様変更にはスキーマと異常系テストを含め、重要な判断は docs/adr に残す。パッケージ版は Directory.Packages.props で管理し、ライセンスの変更を確認する。
 
