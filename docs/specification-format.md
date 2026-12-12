@@ -11,7 +11,9 @@
 | design | purpose | rationale、requirements（要件 ID の配列） |
 | assertions の各要素 | id、path、operator（exists） | description |
 
-文字列項目は空白だけの値を認めない。assertions は指定時に1件以上。path は $ で始まる式とし、構文解析と評価は後続。expected の外では列挙外のキーを拒否する。expected は GET 応答に対応する任意の JSON オブジェクトで、型別の検証はカタログ導入後に行う。
+文字列項目は空白だけの値を認めない。assertions は指定時に1件以上。path は $ で始まる式とし、構文解析と評価は後続。expected の外では列挙外のキーを拒否する。
+
+type には任意のリソース型を指定でき、expected には GET 応答に対応する空でない JSON オブジェクトを記述する。構造検証の成功だけでは API 版やプロパティ名の実在性を保証しない。M2 では[外部カタログ](catalog-format.md)を指定した範囲で追加検証する。
 
 ## 値の解釈と将来の比較規則
 

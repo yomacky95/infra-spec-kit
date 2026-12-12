@@ -1,26 +1,27 @@
 # ロードマップ
 
-- M1 — YAML 読み込み、構造検証、診断契約、CI。
-- M2 — Storage Account カタログと検証。
-- M3 — Excel 出力と再現手順の確認で MVP 完了。
-- 以降 — HTML・テスト仕様書、オフライン比較、読み取り専用 ARM 取得、報告書と差分。Key Vault、Virtual Network、NSG、App Service Plan、App Service を順次検討。
+[GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で受け入れ条件と進捗を管理する。M1 は完了。次は [#4 外部 YAML カタログの読み込み](https://github.com/yomacky95/infra-spec-kit/issues/4) に着手する。[開発記録](development-status.md)も参照。
 
-[進捗](development-status.md)
+| Milestone | 到達点 | Issue |
+| --- | --- | --- |
+| [M1](https://github.com/yomacky95/infra-spec-kit/milestone/1) | YAML 構造検証と CI | [#1 開発基盤](https://github.com/yomacky95/infra-spec-kit/issues/1)、[#2 YAML](https://github.com/yomacky95/infra-spec-kit/issues/2)、[#3 validate](https://github.com/yomacky95/infra-spec-kit/issues/3) |
+| [M2](https://github.com/yomacky95/infra-spec-kit/milestone/2) | 任意の外部カタログと検証 | [#4 カタログ読み込み](https://github.com/yomacky95/infra-spec-kit/issues/4)、[#5 検証範囲とポリシー](https://github.com/yomacky95/infra-spec-kit/issues/5) |
+| [M3](https://github.com/yomacky95/infra-spec-kit/milestone/3) | 汎用 Excel 出力と機能 MVP | [#6 Excel](https://github.com/yomacky95/infra-spec-kit/issues/6)、[#7 受け入れ検証](https://github.com/yomacky95/infra-spec-kit/issues/7) |
+| [M4](https://github.com/yomacky95/infra-spec-kit/milestone/4) | CLI 配布と 0.1.0 公開準備 | [#8 .NET Tool](https://github.com/yomacky95/infra-spec-kit/issues/8)、[#9 単体実行](https://github.com/yomacky95/infra-spec-kit/issues/9)、[#10 配布候補生成](https://github.com/yomacky95/infra-spec-kit/issues/10) |
+| [M5](https://github.com/yomacky95/infra-spec-kit/milestone/5) | HTML 設計書とテスト仕様書 | [#11 HTML とテスト仕様書](https://github.com/yomacky95/infra-spec-kit/issues/11) |
+| [M6](https://github.com/yomacky95/infra-spec-kit/milestone/6) | 汎用 JSON 比較とオフライン構成テスト | [#12 保存 JSON 比較](https://github.com/yomacky95/infra-spec-kit/issues/12) |
+| [M7](https://github.com/yomacky95/infra-spec-kit/milestone/7) | 読み取り専用の Azure 実測取得 | [#13 ARM GET](https://github.com/yomacky95/infra-spec-kit/issues/13) |
+| [M8](https://github.com/yomacky95/infra-spec-kit/milestone/8) | テスト報告書・差分・エビデンス | [#14 報告書と差分](https://github.com/yomacky95/infra-spec-kit/issues/14) |
+
+## 実装の順序
+
+- M2 では、カタログを指定しない既存の利用方法を維持する。架空の型と Storage Account を同じ処理で扱う。新しい型への対応は原則としてデータの追加で行う。
+- M3 で構造検証から Excel 出力までの機能 MVP を完成させる。未定義のプロパティも帳票に残し、表示名がなければパスを使う。
+- M4 で同一 CLI から .NET Tool と OS・CPU 別の自己完結型単一ファイルを作り、配布経路ごとに実行を確認する。
+- 初公開後の M5〜M8 は文書生成、オフライン比較、実測取得、報告の順に進める。実測データの取得に先立ち、保存済み JSON で比較規則を確定する。
 
 ## OSS 公開の目標
 
-M3 までは Private で開発し、MVP 完成時に 0.1.0 の公開を判断する。公開前に README の再現性、ライセンスと同梱物、脆弱性の報告窓口を確認する。Git の全履歴、Issues、PR、Actions のログと成果物も機密情報の検査対象とする。公開範囲の変更とリリースは所有者の明示的な承認後に行う。
+M4 の検証が終わるまでは Private で開発する。0.1.0 の初公開前に README の再現性、実際の同梱物とライセンス、脆弱性の報告窓口を確認する。Git の全履歴、Issues、PR、Actions のログと成果物も機密情報の検査対象とする。
 
-## GitHub Issue 候補
-
-下記は計画用の仮番号。GitHub Issues に登録した作業は、各 Issue で進捗を管理する。
-
-| ID | Milestone | 作業と完了条件 | 依存 |
-| --- | --- | --- | --- |
-| I01 | M1 | .NET 10、CPM、CI を整備し、資格情報なしでビルドできる | — |
-| I02 | M1 | YAML の型・位置を保持し、重複・構文エラーを拒否する | I01 |
-| I03 | M1 | validate と両スキーマを実装し、正常・異常サンプルの JSON と終了コードをテストする | I02 |
-| I04 | M2 | Storage Account の公式 GET 仕様を照合し、カタログスキーマ、版付き定義、日英表示と組織ポリシーを分離してテストする | I03 |
-| I05 | M2 | expected の型、許容値、未知項目、必須設計項目と論理 ID の重複を診断する | I04 |
-| I06 | M3 | render で表紙、一覧、種別別シートを出力し、分類、日英表示、パス、値、理由、要件、備考と表示名欠落時の代替をセル単位でテストする | I05 |
-| I07 | M3 | README の一連の手順をクリーン環境の CI で確認し、MVP 受け入れ条件を点検する | I06 |
+M4 の完了は公開判断の材料となる。Public 化、NuGet.org へのパッケージ送信、GitHub Releases の公開はそれぞれ所有者の明示承認を得て行う。

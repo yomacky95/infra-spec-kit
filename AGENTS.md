@@ -11,7 +11,7 @@ YAML is the source of truth. Generated Excel, HTML, and test reports are derived
 - Read this file.
 - Review docs/roadmap.md and docs/development-status.md.
 - Review the relevant GitHub Issue and architecture documentation.
-- Until GitHub Issues exist, use the local issue candidates in docs/roadmap.md.
+- Use GitHub Issues for acceptance criteria and progress. Find links in docs/roadmap.md.
 - Check the current branch, Git status, and existing implementation.
 - Do not overwrite unrelated user changes.
 
@@ -19,7 +19,10 @@ YAML is the source of truth. Generated Excel, HTML, and test reports are derived
 
 - Use C# and .NET 10.
 - Keep domain logic independent of Azure, CLI, and reporting libraries.
-- Prefer catalog-driven behavior over resource-specific hardcoding.
+- Support new resource types through YAML without C# changes by default. Document any necessary resource-specific exception in an ADR.
+- Keep basic validation, rendering, and generic comparison usable without catalogs. Test with a fictional type as well as the Storage Account sample.
+- Keep API constraints, display metadata, and organization policies separate. Report uncovered paths in partial catalogs. Never silently select a different API version or ignore invalid catalogs.
+- Protect sensitive values even when catalog metadata is absent.
 - Keep validation, resource collection, comparison, and rendering separate.
 - Avoid unnecessary abstractions and premature optimization.
 - Prefer small, independently testable components.
@@ -58,6 +61,7 @@ YAML is the source of truth. Generated Excel, HTML, and test reports are derived
 - Do not commit secrets, local configuration, generated reports, or sensitive Azure responses.
 - Do not force-push or rewrite shared history.
 - Do not create external repositories, push changes, publish releases, or modify infrastructure without authorization.
+- Verify .NET Tool and self-contained single-file packages against the same CLI contract. Keep artifact generation separate from publication.
 
 ## Documentation
 
