@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace InfraSpecKit.Core;
@@ -37,6 +38,20 @@ public static class SpecificationValidator
 
         var errors = new List<Diagnostic>();
         targets = ManagementTargets.Read(root, reader, file, providers, includeScopeIds, errors);
+        if (root.TryGetProperty("changeHistory", out var history))
+        {
+            int entry = 0;
+            foreach (var change in history.EnumerateArray())
+            {
+                string path = $"/changeHistory/{entry++}/date";
+                if (DateOnly.TryParseExact(change.GetProperty("date").GetString(), "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+                    continue;
+                var mark = reader.Position(path);
+                errors.Add(new("ISK204", file, "Invalid change date.", path, mark?.Line, mark?.Column,
+                    Expected: "a calendar date in YYYY-MM-DD format", Actual: "string"));
+            }
+        }
         var definitions = new Dictionary<(CatalogKey Key, string Version), Catalog>();
         foreach (var source in catalogs ?? [])
         {

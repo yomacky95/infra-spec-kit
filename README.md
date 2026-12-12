@@ -18,6 +18,8 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage
 dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage.yaml --format json
 ```
 
+`dotnet test` には、空の作業ディレクトリで CLI を起動し、検証、診断 JSON、Excel の主要セルまで確認する[受け入れテスト](docs/mvp-acceptance.md)も含まれます。
+
 正常例では終了コード 0 と `{"valid":true,"diagnostics":[]}` が得られます。次の例は意図的に version を数値で指定しています。終了コード 1 と /version の型エラー ISK203 を確認できます。
 
 ```sh
@@ -49,6 +51,27 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/targets.y
 「管理対象一覧」でサブスクリプション名とリソースグループを確認できます。「リソース一覧」で種別を選ぶと、各リソースの設定表へ移動します。実 ID は既定で非表示です。[管理対象の仕様](docs/specification-format.md)と[表示設定](docs/cli-reference.md#管理対象の表示)を参照してください。
 
 秘密の実値は YAML に記載しないでください。一般的な機密キーに加えて、独自の機密項目にはカタログで `sensitive: true` を指定できます。[マスキングの範囲と制限](docs/cli-reference.md#機密情報の扱い)を参照してください。
+
+### 変更履歴を残す
+
+設計 YAML のルートに任意の `changeHistory` を追加します。変更日と概要だけでも記録できます。詳しい経緯は `details` に複数行で書けます。
+
+```yaml
+changeHistory:
+  - date: 2026-12-13
+    revision: "1.3"
+    author: 基盤チーム
+    summary: 監査ログの通信要件を更新
+    details: |-
+      HTTPS を必須とし、最小 TLS バージョンを 1.2 に設定した。
+      移行時はログ収集と復旧用の読み出しを確認する。
+```
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/change-history.yaml --catalog samples/catalogs --output reports/change-history.xlsx
+```
+
+[サンプル](samples/change-history.yaml)の「変更履歴」シートでは新しい日付から順に表示します。「詳細へ」で長文を読み、「一覧へ」で元の行に戻れます。Git のコミットや実環境の差分は自動取得しません。
 
 ## 外部カタログを試す
 
