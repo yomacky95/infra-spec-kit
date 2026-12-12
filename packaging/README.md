@@ -1,6 +1,6 @@
 # InfraSpecKit
 
-設計 YAML をローカルで検証し、Excel パラメーターシート、HTML 設計書とテスト仕様書を生成します。Excel やクラウドの認証情報は不要です。実環境の設定取得・変更やテスト実行は行いません。
+設計 YAML をローカルで検証し、Excel パラメーターシート、HTML 設計書とテスト仕様書を生成します。保存済み JSON との比較にも対応します。Excel やクラウドの認証情報は不要です。実環境の設定取得・変更は行いません。
 
 ## 実行方法
 
@@ -37,6 +37,12 @@ infraspeckit render design.yaml --format test-spec --output tests.html
 ```
 
 検証成功は終了コード 0、設計エラーは 1、ファイルや実行上の失敗は 2 です。既存ファイルは上書きしません。外部定義を使う場合は `--catalog <path>` を指定します。マスキングは完全ではありません。秘密の実値を入力しないでください。
+
+上記の例では `{"resources":{"store":{"location":"japaneast"}}}` を UTF-8 の `demo.json` として保存すると、次のコマンドで比較できます。全件合格は終了コード 0、差異や除外は 1、入力不備や評価エラーは 2 です。
+
+```sh
+infraspeckit test design.yaml --snapshot demo.json --format json
+```
 
 [プロジェクトと使用例](https://github.com/yomacky95/infra-spec-kit) · [CLI](https://github.com/yomacky95/infra-spec-kit/blob/main/docs/cli-reference.md)
 

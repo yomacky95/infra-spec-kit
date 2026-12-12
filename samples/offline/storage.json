@@ -1,0 +1,17 @@
+{
+  "resources": {
+    "storage-main": {
+      "name": "stsampleprod001",
+      "location": "japaneast",
+      "kind": "StorageV2",
+      "sku": { "name": "Standard_ZRS", "tier": "Standard" },
+      "properties": {
+        "minimumTlsVersion": "TLS1_2",
+        "publicNetworkAccess": "Disabled",
+        "allowBlobPublicAccess": false,
+        "supportsHttpsTrafficOnly": true
+      },
+      "tags": { "Owner": "Example team" }
+    }
+  }
+}

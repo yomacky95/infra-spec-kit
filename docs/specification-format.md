@@ -12,7 +12,7 @@
 | design | purpose | rationale、requirements（要件 ID の配列）、notes（リソース全体の備考） |
 | assertions の各要素 | id、path、operator（exists） | description |
 
-文字列項目は空白だけの値を認めない。assertions は指定時に1件以上。path は $ で始まる式とし、構文解析と評価は後続。expected の外では列挙外のキーを拒否する。
+文字列項目は空白だけの値を認めない。assertions は指定時に1件以上。path は $ で始まる式とし、[test](offline-test.md) で構文解析と評価を行う。expected の外では列挙外のキーを拒否する。
 
 各リソースの id は同じ設計文書内で一意とする。リソース型にかかわらず大文字小文字を区別して照合する。type には任意のリソース型を指定でき、expected には GET 応答に対応する空でない JSON オブジェクトを記述する。構造検証の成功だけでは API 版やプロパティ名の実在性を保証しない。[外部カタログ](catalog-format.md)を指定した範囲で追加検証する。
 
@@ -43,7 +43,7 @@ Azure で `resourceGroup` を省くとサブスクリプション単位の対象
 
 移行するには版を "1.1" とし、従来の provider は管理対象の直下に、subscriptionId と resourceGroup は scope に移す。管理対象に id と name を付け、各リソースに target を加える。[Azure の例](../samples/targets.yaml)と[異なるプロバイダーを含む例](../samples/mixed-targets.yaml)を参照。
 
-## 値の解釈と将来の比較規則
+## 値の解釈と比較規則
 
 - 引用符付きとブロックスカラーは文字列。プレーンな true / false、null（各小文字・先頭大文字・全大文字）、~、値省略をそれぞれ真偽値・null とする。JSON 数値文法の値は数値。その他のプレーンな値（yes、日付、先頭ゼロ付き整数など）は文字列。
 - 比較では未宣言の実測プロパティを無視する。宣言済みキーの欠落は null 指定でも不一致。null、false、0、空文字列は別値。文字列は序数比較、数値は数学的な値で比較し、文字列から変換しない。

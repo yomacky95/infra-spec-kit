@@ -10,6 +10,9 @@ public static class SpecificationValidator
     public static ValidationResult Validate(string yaml, string file) =>
         Validate(yaml, file, null);
 
+    internal static ValidationResult ReadForComparison(string yaml, out JsonElement root) =>
+        ValidateCore(yaml, "design.yaml", null, null, false, null, false, out root, out _, null);
+
     public static ValidationResult Validate(string yaml, string file,
         IEnumerable<CatalogSource>? catalogs, string? catalogVersion = null, bool strict = false,
         IEnumerable<ProviderSource>? providers = null) =>

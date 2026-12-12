@@ -49,6 +49,18 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
             throw "$Name $($arguments[0]) $($arguments[1]) failed the CLI contract (exit $LASTEXITCODE)."
         }
     }
+    foreach ($case in @(
+        @{ Design = 'storage.yaml'; Snapshot = 'storage.json'; Exit = 0; Status = 'PASS'; Reason = 'exists' }
+        @{ Design = 'targets.yaml'; Snapshot = 'targets-drift.json'; Exit = 1; Status = 'FAIL'; Reason = 'notFound' }
+        @{ Design = 'storage.yaml'; Snapshot = 'invalid.yaml'; Exit = 2; Status = 'ERROR'; Reason = 'invalidSnapshot' }
+    )) {
+        $actual = & $Program @Prefix test $case.Design --snapshot $case.Snapshot --format json
+        $code = $LASTEXITCODE
+        $report = ($actual -join "`n") | ConvertFrom-Json
+        if ($code -ne $case.Exit -or $report.status -cne $case.Status -or $case.Reason -cnotin $report.checks.reason) {
+            throw "$Name offline comparison failed ($($case.Status))."
+        }
+    }
     $zip = [IO.Compression.ZipFile]::OpenRead("$work/$Name.xlsx")
     try {
         $reader = [IO.StreamReader]::new($zip.GetEntry('xl/workbook.xml').Open())
@@ -62,7 +74,7 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
         !$design.Contains('/properties/featureEnabled') -or !$tests.Contains('/properties/featureEnabled')) {
         throw "$Name HTML documents mismatch."
     }
-    Write-Host "$Name passed JSON, exit codes 0/1/2, XLSX and HTML checks."
+    Write-Host "$Name passed JSON, exit codes 0/1/2, offline comparison, XLSX and HTML checks."
 }
 
 $work = [IO.Directory]::CreateTempSubdirectory('infraspeckit-').FullName
@@ -79,7 +91,8 @@ try {
         $old[$key] = [Environment]::GetEnvironmentVariable($key)
         [Environment]::SetEnvironmentVariable($key, $settings[$key])
     }
-    foreach ($file in 'widgets.yaml','invalid.yaml','change-history.yaml','catalogs/storage.catalog.yaml') {
+    foreach ($file in 'widgets.yaml','invalid.yaml','change-history.yaml','catalogs/storage.catalog.yaml',
+        'storage.yaml','targets.yaml','offline/storage.json','offline/targets-drift.json') {
         Copy-Item -LiteralPath "$root/samples/$file" -Destination $work
     }
     if ($Mode -eq 'Tool') {

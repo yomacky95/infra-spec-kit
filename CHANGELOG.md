@@ -2,6 +2,8 @@
 
 ## 0.1.0（未リリース）
 
+- `test --snapshot` による保存 JSON との比較、JSONPath の存在確認、PASS・FAIL・ERROR・SKIP のテキストおよび JSON 出力を追加。
+
 - `render --format html` で設計書、`render --format test-spec` で未実行のテスト仕様書を生成。要件対応表、管理対象、変更履歴を含むオフライン HTML に対応。
 
 - ローカル .NET Tool と Windows・Linux・macOS 向け単体版の候補生成、ランタイム告知の同梱、SHA-256 と CLI の動作検査を追加。

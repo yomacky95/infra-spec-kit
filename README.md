@@ -2,7 +2,7 @@
 
 **Define once. Validate, document, and verify.**
 
-YAML を正本にインフラ設計を検証し、Excel パラメーターシート、HTML 設計書とテスト仕様書を生成する CLI。0.1.0 開発版では Azure のリソース種別を事前登録せずに、ローカルで YAML の基本構造とリソース ID の重複を検査できます。外部カタログを指定すると、設計値と組織ルールも検証できます。実環境との比較は今後の予定です。
+YAML を正本にインフラ設計を検証し、Excel パラメーターシート、HTML 設計書とテスト仕様書を生成する CLI。0.1.0 開発版では、リソース種別の事前登録なしで YAML の基本構造とリソース ID の重複を検査し、保存済み JSON と設計値を比較できます。外部カタログを指定すると、設計値と組織ルールも検証できます。実環境からの取得は今後の予定です。
 
 ソースからの実行に加え、[配布候補の作成と検査](docs/distribution.md)に対応しています。NuGet.org や GitHub Releases への正式公開はまだ行っていません。
 
@@ -37,6 +37,22 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage
 ```sh
 dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/invalid.yaml --format json
 ```
+
+## 保存した JSON と設計を比較する
+
+次の例ではクラウドに接続せず、[Storage Account の設計](samples/storage.yaml)と[匿名の応答例](samples/offline/storage.json)を比較します。7項目の設計値と管理担当者タグの存在確認が合格します。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli --no-build -- test samples/storage.yaml --snapshot samples/offline/storage.json
+```
+
+複数リソースで差異がある場合の例です。設定の不一致とタグの欠落を検出し、結果は PASS 6件、FAIL 2件、SKIP 1件、終了コードは 1 です。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli --no-build -- test samples/targets.yaml --snapshot samples/offline/targets-drift.json --format json
+```
+
+保存データの `resources` は、設計の論理 ID をキー、応答オブジェクトを値とします。自分のデータには Git の対象外の `snapshots/` を利用し、機密情報を含めないでください。[入力形式と判定規則](docs/offline-test.md)を参照してください。
 
 ## HTML 設計書とテスト仕様書を作る
 

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InfraSpecKit offline snapshot",
+  "type": "object",
+  "required": ["resources"],
+  "additionalProperties": false,
+  "properties": {
+    "resources": {
+      "type": "object",
+      "description": "Objects keyed by logical design resource ID.",
+      "propertyNames": { "pattern": "\\S" },
+      "additionalProperties": { "type": "object" }
+    },
+    "skipped": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "\\S" }
+    }
+  }
+}

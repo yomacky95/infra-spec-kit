@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InfraSpecKit configuration test result",
+  "type": "object",
+  "required": ["status", "summary", "checks"],
+  "additionalProperties": false,
+  "properties": {
+    "status": { "$ref": "#/$defs/status" },
+    "summary": {
+      "type": "object",
+      "required": ["pass", "fail", "error", "skip"],
+      "additionalProperties": false,
+      "properties": {
+        "pass": { "$ref": "#/$defs/count" },
+        "fail": { "$ref": "#/$defs/count" },
+        "error": { "$ref": "#/$defs/count" },
+        "skip": { "$ref": "#/$defs/count" }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["resourceId", "path", "assertionId", "status", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "resourceId": { "type": ["string", "null"] },
+          "path": { "type": "string" },
+          "assertionId": { "type": ["string", "null"] },
+          "status": { "$ref": "#/$defs/status" },
+          "reason": {
+            "enum": [
+              "match", "exists", "missingProperty", "typeMismatch", "valueMismatch", "lengthMismatch",
+              "notFound", "excluded", "missingResource", "invalidResource", "invalidOrUnsupportedPath",
+              "evaluationFailed", "invalidDesign", "invalidSnapshot", "inputReadFailed", "comparisonFailed"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "status": { "enum": ["PASS", "FAIL", "ERROR", "SKIP"] },
+    "count": { "type": "integer", "minimum": 0 }
+  }
+}

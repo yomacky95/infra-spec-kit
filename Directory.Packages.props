@@ -6,6 +6,7 @@
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
     <PackageVersion Include="JsonSchema.Net" Version="8.0.5" />
     <PackageVersion Include="JsonPointer.Net" Version="6.0.1" />
+    <PackageVersion Include="JsonPath.Net" Version="2.2.0" />
     <PackageVersion Include="YamlDotNet" Version="18.1.1" />
     <PackageVersion Include="System.CommandLine" Version="3.0.1" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />

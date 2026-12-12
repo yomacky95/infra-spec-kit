@@ -18,6 +18,7 @@ The standalone archives include Microsoft.NETCore.App for the target operating s
 | ExcelNumberFormat | 1.1.0 | MIT | [excel-number-format](#excel-number-format) |
 | Humanizer.Core | 3.0.1 | MIT | [humanizer](#humanizer) |
 | Json.More.Net | 2.2.0 | MIT | [json-everything](#json-everything) |
+| JsonPath.Net | 2.2.0 | MIT | [json-everything](#json-everything) |
 | JsonPointer.Net | 6.0.1 | MIT | [json-everything](#json-everything) |
 | JsonSchema.Net | 8.0.5 | MIT | [json-everything](#json-everything) |
 | Microsoft.ApplicationInsights | 2.23.0 | MIT | [application-insights](#application-insights) |
@@ -93,7 +94,7 @@ The standalone archives include Microsoft.NETCore.App for the target operating s
 
 ### json-everything
 
-Json.More.Net, JsonPointer.Net, JsonSchema.Net — MIT
+Json.More.Net, [JsonPath.Net](https://github.com/json-everything/json-everything/blob/f53d4d27eeed6a73d377bf4188175f0b8a46f856/LICENSE), JsonPointer.Net, JsonSchema.Net — MIT
 
 Copyright (c) .NET Foundation and Contributors
 
