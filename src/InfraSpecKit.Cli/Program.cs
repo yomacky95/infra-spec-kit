@@ -43,16 +43,55 @@ public static class Program
         render.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(json) ? "json" : "text",
             parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output,
             parse.GetValue(providers), parse.GetValue(destination), parse.GetValue(includeIds), parse.GetValue(kind)!));
-        var root = new RootCommand("InfraSpecKit") { validate, render };
+        var snapshot = new Option<string>("--snapshot") { Required = true, Description = "Local JSON responses by resource ID." };
+        var test = new Command("test", "Compare a design with saved JSON without cloud access.")
+            { file, snapshot, format };
+        test.SetAction(parse => Test(parse.GetValue(file)!, parse.GetValue(snapshot)!, parse.GetValue(format)!, output));
+        var root = new RootCommand("InfraSpecKit") { validate, render, test };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
             ((parsed.GetValue(version) is not null || parsed.GetValue(strict)) && parsed.GetValue(catalog) is null))
         {
             error.WriteLine("Usage: infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
+            error.WriteLine("       infraspeckit test <file> --snapshot <file.json> [--format text|json]");
             return 2;
         }
         return parsed.Invoke(new InvocationConfiguration { Output = output, Error = error });
+    }
+
+    private static int Test(string file, string snapshot, string format, TextWriter output)
+    {
+        ComparisonResult result;
+        try
+        {
+            EnsureLocal(file);
+            EnsureLocal(snapshot);
+            result = OfflineTest.Run(ReadUtf8(file), ReadUtf8(snapshot));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            result = ComparisonResult.Error("inputReadFailed");
+        }
+        catch (Exception)
+        {
+            result = ComparisonResult.Error("comparisonFailed");
+        }
+
+        if (format == "json")
+            output.WriteLine(JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
+        else
+        {
+            foreach (var check in result.Checks)
+            {
+                string assertion = check.AssertionId is null ? "" : $" [{PlainText(check.AssertionId)}]";
+                string path = check.Path.Length == 0 ? "" : $" {PlainText(check.Path)}";
+                output.WriteLine($"{check.Status} {PlainText(check.ResourceId ?? "-")}{assertion}{path} {check.Reason}");
+            }
+            var counts = result.Summary;
+            output.WriteLine($"Result {result.Status} | PASS {counts.Pass} FAIL {counts.Fail} ERROR {counts.Error} SKIP {counts.Skip}");
+        }
+        return result.Status switch { CheckStatus.PASS => 0, CheckStatus.ERROR => 2, _ => 1 };
     }
 
     private static string ReadUtf8(string path)
@@ -62,11 +101,16 @@ public static class Program
         return new UTF8Encoding(false, true).GetString(bytes.AsSpan().StartsWith(bom) ? bytes.AsSpan(bom.Length) : bytes);
     }
 
-    private static IEnumerable<string> DefinitionFiles(string path)
+    private static void EnsureLocal(string path)
     {
         if (path.Replace('\\', '/').StartsWith("//", StringComparison.Ordinal) ||
             path.Contains("://", StringComparison.Ordinal))
-            throw new ArgumentException("Use a local definition path.");
+            throw new ArgumentException("Use a local path.");
+    }
+
+    private static IEnumerable<string> DefinitionFiles(string path)
+    {
+        EnsureLocal(path);
         if (!Directory.Exists(path))
             return [path];
 

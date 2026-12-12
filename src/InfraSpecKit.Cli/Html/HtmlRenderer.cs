@@ -153,7 +153,7 @@ internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
                 output.WriteLine(p.IsMasked ? "機密値のため別途確認" : p.Type switch
                 {
                     "null" => "項目が存在し、値が null であること",
-                    "object" => "空のオブジェクトであること",
+                    "object" => "オブジェクトが存在すること",
                     "array" => "空の配列であること",
                     "boolean" => "真偽値が一致すること",
                     "number" => "数値が一致すること",

@@ -3,15 +3,20 @@
 ```text
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
+infraspeckit test <file> --snapshot <file.json> [--format text|json]
 ```
 
 診断の既定はテキスト。`validate --format json` と `render --json` は標準出力に[診断スキーマ](../schemas/diagnostics.schema.json)に従う JSON 文書を1個だけ書く。成功例は `{"valid":true,"diagnostics":[]}`。引数エラーは標準エラーに出し、検証結果を生成しない。ヘルプとバージョンは通常のテキスト出力。
 
-| 終了コード | 意味 |
+| 終了コード | validate と render の意味 |
 | --- | --- |
 | 0 | 成功、ヘルプ、バージョン |
 | 1 | YAML、設計、カタログ定義、版の選択、組織ルールまたは厳密検証の違反 |
 | 2 | 引数、読み込み、出力、実行上のエラー。`--catalog` なしの `--strict` や `--catalog-version` を含む |
+
+## オフライン構成テスト
+
+`test` は [保存 JSON](offline-test.md) と比較し、既定ではテキスト、`--format json` では[テスト結果スキーマ](../schemas/test-result.schema.json)に従う JSON 文書1個を出力する。終了コードは全件 PASS が 0、FAIL または SKIP を含む場合が 1、ERROR または引数エラーが 2。引数エラーは標準エラーのみに出力する。設計自体が不正なら `invalidDesign` になるので、詳細は `validate` で確認する。
 
 ## 帳票の生成
 
@@ -102,4 +107,4 @@ infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--cat
 
 [実行手順](../README.md)・[診断コード](validation-rules.md)
 
-catalog list/describe、init、lint、scaffold、coverage、inspect、paths、snapshot、test、diff、report は候補であり、現行 CLI では使用できない。
+catalog list/describe、init、lint、scaffold、coverage、inspect、paths、snapshot、diff、report は候補であり、現行 CLI では使用できない。

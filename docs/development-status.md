@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-13 — M6 保存 JSON とのオフライン比較
+
+- [#12](https://github.com/yomacky95/infra-spec-kit/issues/12) で [test --snapshot](offline-test.md) を追加。宣言した項目の型・値と配列順、JSONPath による存在確認を判定し、テキストと JSON で PASS・FAIL・ERROR・SKIP を区別する。[ADR 0010](adr/0010-offline-test.md) を参照。
+- Windows の Debug・Release で警告・エラー0、各220テストに成功。架空の型、Storage Account、複数の管理対象、破損入力と機密値の除外を検査した。書式、依存台帳31件が成功。JsonPath.Net 2.2.0（MIT）を追加し、他の解決版は変更なし。NuGet 脆弱性照会で該当なし。
+- 実測取得とテスト報告書は未実装。次は [#13 読み取り専用 ARM GET](https://github.com/yomacky95/infra-spec-kit/issues/13)。公開判断は引き続き別途行う。
+
 ## 2026-12-13 — M5 HTML 設計書とテスト仕様書
 
 - [#11](https://github.com/yomacky95/infra-spec-kit/issues/11) で [HTML の2形式](cli-reference.md#html-設計書とテスト仕様書)を追加。Excel と共通のマスク済み情報から、論理 ID・設定パス・要件対応表・追加確認・管理対象・変更履歴を出力する。[ADR 0009](adr/0009-html-reports.md) を参照。

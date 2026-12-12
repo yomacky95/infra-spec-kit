@@ -18,6 +18,7 @@
 | [ExcelNumberFormat](https://www.nuget.org/packages/ExcelNumberFormat/1.1.0) | 1.1.0 | 製品 | 推移 | MIT | Excel 表示形式の処理 |
 | [Humanizer.Core](https://www.nuget.org/packages/Humanizer.Core/3.0.1) | 3.0.1 | 製品 | 推移 | MIT | 文字列の整形 |
 | [Json.More.Net](https://www.nuget.org/packages/Json.More.Net/2.2.0) | 2.2.0 | 製品 | 推移 | MIT | JSON 操作の拡張 |
+| [JsonPath.Net](https://www.nuget.org/packages/JsonPath.Net/2.2.0) | 2.2.0 | 製品 | 直接 | MIT | 保存 JSON に対する追加確認のパス評価 |
 | [JsonPointer.Net](https://www.nuget.org/packages/JsonPointer.Net/6.0.1) | 6.0.1 | 製品 | 直接 | MIT | JSON Pointer による参照解決 |
 | [JsonSchema.Net](https://www.nuget.org/packages/JsonSchema.Net/8.0.5) | 8.0.5 | 製品 | 直接 | MIT | 仕様と診断のスキーマ検証 |
 | [Microsoft.ApplicationInsights](https://www.nuget.org/packages/Microsoft.ApplicationInsights/2.23.0) | 2.23.0 | テスト専用 | 推移 | MIT | テスト基盤のテレメトリ用 SDK |

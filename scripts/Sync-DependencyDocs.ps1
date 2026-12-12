@@ -35,6 +35,7 @@ $reviewed = @{
     'System.IO.Packaging' = 'dotnet-runtime', 'Office Open XML パッケージの処理'
     'Humanizer.Core' = 'humanizer', '文字列の整形'
     'Json.More.Net' = 'json-everything', 'JSON 操作の拡張'
+    'JsonPath.Net' = 'json-everything', '保存 JSON に対する追加確認のパス評価'
     'JsonPointer.Net' = 'json-everything', 'JSON Pointer による参照解決'
     'JsonSchema.Net' = 'json-everything', '仕様と診断のスキーマ検証'
     'System.CommandLine' = 'command-line', 'CLI の引数解析'
