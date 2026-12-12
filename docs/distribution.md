@@ -34,7 +34,7 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 - Native は対象 OS・CPU 上で ZIP から取り出した実行ファイルを直接実行する。例は `pwsh -File scripts/Test-Distribution.ps1 -Mode Native -Rid win-x64`。
 - Container は Linux 上で Docker と [runtime-deps](https://github.com/dotnet/dotnet-docker/blob/main/README.runtime-deps.md) の Ubuntu 24.04 イメージを使う。例は `pwsh -File scripts/Test-Distribution.ps1 -Mode Container -Rid linux-x64`。コンテナー内に dotnet コマンドと標準のインストール先が存在しないことを検査する。実行中のネットワークは無効にする。
 
-すべての形式で、ソースツリー外から正常な設計、不正な型、存在しないファイルを指定し、終了コード 0・1・2 と JSON を同じ期待値で比較する。外部カタログ併用の変更履歴サンプルも生成し、Excel のシートを読み戻す。
+すべての形式で、ソースツリー外から正常な設計、不正な型、存在しないファイルを指定し、終了コード 0・1・2 と JSON を同じ期待値で比較する。外部カタログ併用の変更履歴サンプルを生成して Excel のシートを読み戻す。カタログなしの架空のリソースでも HTML 設計書とテスト仕様書を生成し、文書種別と同じ設定パスの出力を検査する。
 
 ## 対応候補と制限
 

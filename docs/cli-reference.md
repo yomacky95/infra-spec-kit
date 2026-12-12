@@ -2,7 +2,7 @@
 
 ```text
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
-infraspeckit render <file> --output <file.xlsx> [--format xlsx] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
+infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
 ```
 
 診断の既定はテキスト。`validate --format json` と `render --json` は標準出力に[診断スキーマ](../schemas/diagnostics.schema.json)に従う JSON 文書を1個だけ書く。成功例は `{"valid":true,"diagnostics":[]}`。引数エラーは標準エラーに出し、検証結果を生成しない。ヘルプとバージョンは通常のテキスト出力。
@@ -13,9 +13,26 @@ infraspeckit render <file> --output <file.xlsx> [--format xlsx] [--catalog <path
 | 1 | YAML、設計、カタログ定義、版の選択、組織ルールまたは厳密検証の違反 |
 | 2 | 引数、読み込み、出力、実行上のエラー。`--catalog` なしの `--strict` や `--catalog-version` を含む |
 
+## 帳票の生成
+
+`render` は同じオプションの `validate` が成功する場合にのみ出力する。`--format` の既定は `xlsx`。出力先は形式に合う拡張子の新規ローカルファイルとする。親ディレクトリは必要に応じて作成し、同じディレクトリで書き込みを終えてから指定名に変更する。既存ファイルや拡張子の不一致は ISK003 となる。[管理対象の表示](#管理対象の表示)と[機密情報の扱い](#機密情報の扱い)は全形式共通。
+
+## HTML 設計書とテスト仕様書
+
+各コマンドは UTF-8 の単一 `.html` ファイルを生成する。CSS を内蔵し、JavaScript や外部通信を使わない。[実行例](../README.md#html-設計書とテスト仕様書を作る)を参照。
+
+| 形式 | リソースごとの表示 |
+| --- | --- |
+| `--format html` | 設計の用途・理由・備考、分類、設定項目とパス、表示用の設計値と元の値・型、設定の意味 |
+| `--format test-spec` | 設計値を照合するための番号、確認項目とパス、元の期待値・型、確認条件。マスクされた値は別途確認と表示 |
+
+両文書とも `resources[].id` と `expected` からの JSON Pointer で設定を特定する。番号は文書内の表示順で、項目の追加や並べ替えで変わる。カタログに日本語名がない場合はパスを使う。`design.requirements` はリソース単位の要件で、要件対応表から該当する全リソースへ移動できる。管理対象一覧や変更履歴は定義がある場合に表示する。
+
+`assertions` は両文書の「追加確認」に確認 ID、JSONPath、存在条件（`exists`）、説明を掲載する。式の評価、実測値の取得、合否判定は行わない。終了コード 0 は文書の生成成功を示す。
+
 ## Excel 出力
 
-`render` は同じオプションの `validate` が成功する場合にのみ出力する。`--format` は帳票形式（現在は既定の xlsx のみ）。`--output` は新規のローカル .xlsx ファイルとする。親ディレクトリは必要に応じて作成し、同じディレクトリで書き込みを終えてから指定名に変更する。既存ファイルや[Excel のセル長上限](https://support.microsoft.com/en-us/excel/excel-specifications-and-limits)を超える入力は ISK003 となる。
+`--format xlsx` は `.xlsx` ファイルを生成する。[Excel のセル長上限](https://support.microsoft.com/en-us/excel/excel-specifications-and-limits)を超える入力は ISK003 となる。
 
 | シート | 内容 |
 | --- | --- |

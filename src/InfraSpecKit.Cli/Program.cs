@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Text;
 using System.Text.Json;
+using InfraSpecKit.Cli.Html;
 using InfraSpecKit.Core;
 using InfraSpecKit.Excel;
 
@@ -28,27 +29,27 @@ public static class Program
             Description = "Reject unregistered paths, unknown types and API version mismatches. Requires --catalog."
         };
         var providers = new Option<string>("--providers") { Description = "Local provider display YAML file or directory (1.1)." };
-        var includeIds = new Option<bool>("--include-scope-ids") { Description = "Show scope identifiers in the workbook (1.1)." };
+        var includeIds = new Option<bool>("--include-scope-ids") { Description = "Show scope identifiers in the report (1.1)." };
         var validate = new Command("validate", "Validate YAML structure, target references and unique IDs.")
             { file, format, catalog, version, strict, providers };
         validate.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(format)!,
             parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output, parse.GetValue(providers)));
-        var workbook = new Option<string>("--output") { Required = true, Description = "New local .xlsx file." };
+        var destination = new Option<string>("--output") { Required = true, Description = "New local .xlsx or .html file." };
         var kind = new Option<string>("--format") { DefaultValueFactory = _ => "xlsx" };
-        kind.AcceptOnlyFromAmong(StringComparer.Ordinal, "xlsx");
+        kind.AcceptOnlyFromAmong(StringComparer.Ordinal, "xlsx", "html", "test-spec");
         var json = new Option<bool>("--json") { Description = "Write diagnostics as JSON." };
-        var render = new Command("render", "Validate the specification and write an Excel workbook.")
-            { file, kind, workbook, catalog, version, strict, providers, includeIds, json };
+        var render = new Command("render", "Validate the specification and write an Excel workbook, HTML design or HTML test specification.")
+            { file, kind, destination, catalog, version, strict, providers, includeIds, json };
         render.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(json) ? "json" : "text",
             parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output,
-            parse.GetValue(providers), parse.GetValue(workbook), parse.GetValue(includeIds)));
+            parse.GetValue(providers), parse.GetValue(destination), parse.GetValue(includeIds), parse.GetValue(kind)!));
         var root = new RootCommand("InfraSpecKit") { validate, render };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
             ((parsed.GetValue(version) is not null || parsed.GetValue(strict)) && parsed.GetValue(catalog) is null))
         {
             error.WriteLine("Usage: infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
-            error.WriteLine("       infraspeckit render <file> --output <file.xlsx> [--format xlsx] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
+            error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
             return 2;
         }
         return parsed.Invoke(new InvocationConfiguration { Output = output, Error = error });
@@ -76,7 +77,8 @@ public static class Program
     }
 
     private static int Validate(string path, string format, string? catalog, string? version, bool strict,
-        TextWriter output, string? providers, string? workbook = null, bool includeScopeIds = false)
+        TextWriter output, string? providers, string? destination = null, bool includeScopeIds = false,
+        string kind = "xlsx")
     {
         string file = Path.GetFileName(path);
         string reading = file;
@@ -117,7 +119,7 @@ public static class Program
         Design? design = null;
         try
         {
-            result = workbook is null
+            result = destination is null
                 ? SpecificationValidator.Validate(yaml, file, sources, version, strict, displays)
                 : SpecificationValidator.ReadDesign(yaml, file, out design, sources, version, strict, displays, includeScopeIds);
         }
@@ -128,28 +130,29 @@ public static class Program
             return 2;
         }
 
-        if (result.Valid && workbook is not null)
+        if (result.Valid && destination is not null)
         {
             try
             {
-                SaveWorkbook(design!, workbook);
+                SaveReport(design!, destination, kind);
             }
             catch (Exception)
             {
-                Write(new([new("ISK003", Path.GetFileName(workbook),
-                    "Cannot create workbook. Use a new local .xlsx path and check Excel limits.")]), file, format, output);
+                Write(new([new("ISK003", Path.GetFileName(destination),
+                    kind == "xlsx" ? "Cannot create workbook. Use a new local .xlsx path and check Excel limits."
+                    : "Cannot create report. Use a new local .html path.")]), file, format, output);
                 return 2;
             }
         }
         Write(result, file, format, output);
-        if (result.Valid && workbook is not null && format == "text")
-            output.WriteLine($"Created {PlainText(Path.GetFileName(workbook))}");
+        if (result.Valid && destination is not null && format == "text")
+            output.WriteLine($"Created {PlainText(Path.GetFileName(destination))}");
         return result.Valid ? 0 : 1;
     }
 
-    private static void SaveWorkbook(Design design, string destination)
+    private static void SaveReport(Design design, string destination, string kind)
     {
-        if (!Path.GetExtension(destination).Equals(".xlsx", StringComparison.OrdinalIgnoreCase)
+        if (!Path.GetExtension(destination).Equals(kind == "xlsx" ? ".xlsx" : ".html", StringComparison.OrdinalIgnoreCase)
             || destination.Replace('\\', '/').StartsWith("//", StringComparison.Ordinal)
             || destination.Contains("://", StringComparison.Ordinal) || File.Exists(destination))
             throw new IOException();
@@ -162,7 +165,12 @@ public static class Program
         try
         {
             using (stream)
-                ExcelRenderer.Write(design, stream);
+            {
+                if (kind == "xlsx")
+                    ExcelRenderer.Write(design, stream);
+                else
+                    HtmlRenderer.Write(design, stream, testSpec: kind == "test-spec");
+            }
             File.Move(temp, path);
         }
         catch

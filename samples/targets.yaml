@@ -33,12 +33,19 @@ resources:
     apiVersion: "2025-08-01"
     design:
       purpose: 売上明細の保存
+      rationale: 障害時にも売上明細を読み出せるようにする
+      requirements: [AVL-001, SEC-001]
     expected:
       location: japaneast
       sku: {name: Standard_ZRS}
       properties:
         allowBlobPublicAccess: false
         supportsHttpsTrafficOnly: true
+    assertions:
+      - id: TAG-001
+        description: 管理担当者のタグが存在すること
+        path: $.tags.Owner
+        operator: exists
   - id: storage-logs
     target: audit
     name: stsamplelogs001
@@ -46,6 +53,8 @@ resources:
     apiVersion: "2025-08-01"
     design:
       purpose: 操作履歴と監査証跡の保管
+      rationale: 社内の収集経路に接続元を限定する
+      requirements: [SEC-001, AUD-001]
     expected:
       location: japaneast
       properties:
@@ -58,6 +67,7 @@ resources:
     apiVersion: "2099-01-01"
     design:
       purpose: ネットワーク監視（架空のリソース）
+      requirements: [MON-001]
     expected:
       properties:
         capacity: 10

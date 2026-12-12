@@ -12,7 +12,9 @@ internal static partial class Redaction
         return SensitiveKey().IsMatch(normalized);
     }
 
-    public static string Text(string text) => SensitiveText().IsMatch(text) ? Mask : text;
+    public static bool IsSensitive(string text) => SensitiveText().IsMatch(text);
+
+    public static string Text(string text) => IsSensitive(text) ? Mask : text;
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking;
 

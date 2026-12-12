@@ -1,6 +1,6 @@
 # InfraSpecKit
 
-設計 YAML の検証と Excel パラメーターシートの生成をローカルで行います。Excel やクラウドの認証情報は不要です。実環境の設定取得・変更は行いません。
+設計 YAML をローカルで検証し、Excel パラメーターシート、HTML 設計書とテスト仕様書を生成します。Excel やクラウドの認証情報は不要です。実環境の設定取得・変更やテスト実行は行いません。
 
 ## 実行方法
 
@@ -32,9 +32,11 @@ resources:
 ```sh
 infraspeckit validate design.yaml --format json
 infraspeckit render design.yaml --output design.xlsx
+infraspeckit render design.yaml --format html --output design.html
+infraspeckit render design.yaml --format test-spec --output tests.html
 ```
 
-検証成功は終了コード 0、設計エラーは 1、ファイルや実行上の失敗は 2 です。既存の Excel は上書きしません。外部定義を使う場合は `--catalog <path>` を指定します。マスキングは完全ではありません。秘密の実値を入力しないでください。
+検証成功は終了コード 0、設計エラーは 1、ファイルや実行上の失敗は 2 です。既存ファイルは上書きしません。外部定義を使う場合は `--catalog <path>` を指定します。マスキングは完全ではありません。秘密の実値を入力しないでください。
 
 [プロジェクトと使用例](https://github.com/yomacky95/infra-spec-kit) · [CLI](https://github.com/yomacky95/infra-spec-kit/blob/main/docs/cli-reference.md)
 

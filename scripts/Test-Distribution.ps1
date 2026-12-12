@@ -29,6 +29,10 @@ if ($hashes.Count -ne $names.Count -or $manifest.runtimes.Count -ne 6) { throw '
 
 function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     $cases = @(
+        @{ Arguments = @('render','widgets.yaml','--format','html','--json','--output',"$Name.html"); Exit = 0
+           Json = '{"valid":true,"diagnostics":[]}' }
+        @{ Arguments = @('render','widgets.yaml','--format','test-spec','--json','--output',"$Name-tests.html"); Exit = 0
+           Json = '{"valid":true,"diagnostics":[]}' }
         @{ Arguments = @('validate','widgets.yaml','--format','json'); Exit = 0
            Json = '{"valid":true,"diagnostics":[]}' }
         @{ Arguments = @('validate','invalid.yaml','--format','json'); Exit = 1
@@ -52,7 +56,13 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
         if ($sheets.Count -ne 6 -or $sheets[1].GetAttribute('name') -cne '変更履歴' -or
             $sheets[4].GetAttribute('name') -cne 'ストレージ アカウント') { throw "$Name workbook mismatch." }
     } finally { $zip.Dispose() }
-    Write-Host "$Name passed JSON, exit codes 0/1/2 and XLSX checks."
+    $design = Get-Content -LiteralPath "$work/$Name.html" -Raw -Encoding utf8
+    $tests = Get-Content -LiteralPath "$work/$Name-tests.html" -Raw -Encoding utf8
+    if (!$design.Contains('インフラ設計書') -or !$tests.Contains('テスト仕様書') -or
+        !$design.Contains('/properties/featureEnabled') -or !$tests.Contains('/properties/featureEnabled')) {
+        throw "$Name HTML documents mismatch."
+    }
+    Write-Host "$Name passed JSON, exit codes 0/1/2, XLSX and HTML checks."
 }
 
 $work = [IO.Directory]::CreateTempSubdirectory('infraspeckit-').FullName

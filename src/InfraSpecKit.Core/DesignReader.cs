@@ -13,10 +13,19 @@ public sealed record DesignChange(string Date, string Revision, string Author, s
 
 public sealed record DesignResource(string Id, string Name, string Type, string TypeLabel, string ApiVersion, string CatalogVersion,
     string Purpose, string Rationale, string Requirements, string Notes, IReadOnlyList<DesignParameter> Parameters,
-    DesignTarget? Target = null);
+    DesignTarget? Target = null)
+{
+    public IReadOnlyList<DesignAssertion> Assertions { get; init; } = [];
+    public IReadOnlyList<string> RequirementIds { get; init; } = [];
+}
+
+public sealed record DesignAssertion(string Id, string Path, string Operator, string Description);
 
 public sealed record DesignParameter(string Category, string Name, string Path, string Type, string Value,
-    string DisplayValue, string Description, double Order);
+    string DisplayValue, string Description, double Order)
+{
+    public bool IsMasked { get; init; }
+}
 
 // Only the protected projection crosses the reporting boundary.
 internal static class DesignReader
@@ -31,17 +40,24 @@ internal static class DesignReader
         {
             var catalog = catalogs[resources.Count];
             item.TryGetProperty("design", out var design);
-            string requirements = design.ValueKind == JsonValueKind.Object &&
+            string[] requirements = design.ValueKind == JsonValueKind.Object &&
                 design.TryGetProperty("requirements", out var ids)
-                ? string.Join(", ", ids.EnumerateArray().Select(id => Redaction.Text(id.GetString()!))) : "";
+                ? ids.EnumerateArray().Select(id => Redaction.Text(id.GetString()!)).ToArray() : [];
             var parameters = new List<DesignParameter>();
             Collect(item.GetProperty("expected"), "", false, catalog, parameters);
             string type = Text(item, "type");
             resources.Add(new(Text(item, "id"), Text(item, "name"), type,
                 Redaction.Text(catalog?.ResourceLabel ?? type), Text(item, "apiVersion"),
-                catalog?.Version ?? "", Text(design, "purpose"), Text(design, "rationale"), requirements,
+                Redaction.Text(catalog?.Version ?? ""), Text(design, "purpose"), Text(design, "rationale"), string.Join(", ", requirements),
                 Text(design, "notes"), parameters.OrderBy(p => p.Order).ToArray(),
-                item.TryGetProperty("target", out var reference) ? targets[reference.GetString()!] : null));
+                item.TryGetProperty("target", out var reference) ? targets[reference.GetString()!] : null)
+            {
+                RequirementIds = requirements,
+                Assertions = item.TryGetProperty("assertions", out var assertions)
+                    ? assertions.EnumerateArray().Select(a => new DesignAssertion(Text(a, "id"),
+                        Text(a, "path"), Text(a, "operator"), Text(a, "description"))).ToArray()
+                    : []
+            });
         }
         return new(Text(metadata, "project"), Text(metadata, "environment"), Text(metadata, "description"),
             Text(target, "provider"), Text(target, "resourceGroup"), resources)
@@ -78,12 +94,13 @@ internal static class DesignReader
             return;
         }
 
-        string label = path;
+        string label = Redaction.Text(path);
         string category = "一般";
         string description = "";
+        mask |= value.ValueKind == JsonValueKind.String && Redaction.IsSensitive(value.GetString()!);
         string text = mask ? Redaction.Mask : value.ValueKind switch
         {
-            JsonValueKind.String => value.GetString() is { Length: > 0 } s ? Redaction.Text(s) : "\"\"",
+            JsonValueKind.String => value.GetString() is { Length: > 0 } s ? s : "\"\"",
             JsonValueKind.Object => "{}",
             JsonValueKind.Array => "[]",
             _ => value.GetRawText()
@@ -92,7 +109,7 @@ internal static class DesignReader
         double order = double.MaxValue;
         if (catalog is not null && catalog.Display.TryGetValue(path, out var display))
         {
-            label = Text(display.GetProperty("name"), "ja", path);
+            label = Text(display.GetProperty("name"), "ja", label);
             category = Text(display, "category", category);
             description = Text(display, "description");
             // Never turn a masked value into a label, even when a catalog supplies one.
@@ -109,7 +126,10 @@ internal static class DesignReader
             if (display.TryGetProperty("order", out var position))
                 order = position.GetDouble();
         }
-        rows.Add(new(category, label, path, Catalog.ValueType(value), text, shown, description, order));
+        rows.Add(new(category, label, Redaction.Text(path), Catalog.ValueType(value), text, shown, description, order)
+        {
+            IsMasked = mask
+        });
     }
 
     private static bool Sensitive(IReadOnlyDictionary<string, JsonElement> rules, string path) =>
