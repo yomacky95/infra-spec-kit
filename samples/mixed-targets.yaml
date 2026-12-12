@@ -1,0 +1,42 @@
+version: "1.1"
+metadata:
+  project: 在庫管理システム
+  environment: 検証
+  description: Azure と架空の Example Cloud で管理項目の違いを確認する例
+targets:
+  - id: warehouse
+    provider: azure
+    name: 倉庫データ
+    scope:
+      subscriptionId: ${AZURE_SUBSCRIPTION_ID}
+      subscriptionName: 検証基盤
+      resourceGroup: rg-warehouse
+  - id: delivery
+    provider: example
+    name: 配送連携
+    scope:
+      accountId: ${EXAMPLE_ACCOUNT_ID}
+      accountName: 配送部門
+      region: east
+resources:
+  - id: orders
+    target: warehouse
+    name: stsampleorders001
+    type: Microsoft.Storage/storageAccounts
+    apiVersion: "2025-08-01"
+    design:
+      purpose: 出荷予定データの保存
+    expected:
+      properties:
+        supportsHttpsTrafficOnly: true
+        allowBlobPublicAccess: false
+  - id: integration
+    target: delivery
+    name: delivery-test
+    type: Example.Provider/widgets
+    apiVersion: "2099-01-01"
+    design:
+      purpose: 配送連携の接続試験（架空のリソース）
+    expected:
+      properties:
+        capacity: 10

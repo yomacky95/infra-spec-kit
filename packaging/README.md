@@ -1,0 +1,41 @@
+# InfraSpecKit
+
+設計 YAML の検証と Excel パラメーターシートの生成をローカルで行います。Excel やクラウドの認証情報は不要です。実環境の設定取得・変更は行いません。
+
+## 実行方法
+
+- .NET Tool 版は .NET 10 SDK を使います。取得した nupkg があるディレクトリで次を実行します。公開前のローカルフィードだけを参照します。
+
+```sh
+dnx infraspeckit@0.1.0 --source . -- --help
+dotnet tool install --global infraspeckit --version 0.1.0 --source .
+```
+
+- 単体版は OS と CPU に対応する ZIP の SHA-256 を照合し、空のフォルダーに展開します。Windows では以下のコマンド名を `.\infraspeckit.exe` に、Linux と macOS では `chmod +x ./infraspeckit` を実行したうえで `./infraspeckit` に読み替えます。実行時に同梱ライブラリをユーザー専用の書き込み可能な領域に展開します。OS のネイティブ依存が必要です。候補版には配布用のコード署名・公証を施していません。
+
+## 最小例
+
+以下を UTF-8 で `design.yaml` に保存します。識別子は架空です。
+
+```yaml
+version: "1.0"
+metadata: {project: Demo, environment: test}
+target: {provider: azure, subscriptionId: example, resourceGroup: rg-demo}
+resources:
+  - id: store
+    name: demo
+    type: Microsoft.Storage/storageAccounts
+    apiVersion: "2025-08-01"
+    expected: {location: japaneast}
+```
+
+```sh
+infraspeckit validate design.yaml --format json
+infraspeckit render design.yaml --output design.xlsx
+```
+
+検証成功は終了コード 0、設計エラーは 1、ファイルや実行上の失敗は 2 です。既存の Excel は上書きしません。外部定義を使う場合は `--catalog <path>` を指定します。マスキングは完全ではありません。秘密の実値を入力しないでください。
+
+[プロジェクトと使用例](https://github.com/yomacky95/infra-spec-kit) · [CLI](https://github.com/yomacky95/infra-spec-kit/blob/main/docs/cli-reference.md)
+
+本体の MIT ライセンスは LICENSE、依存ライブラリの告知は THIRD-PARTY-NOTICES.md を参照してください。単体版には DOTNET-LICENSE.txt と DOTNET-THIRD-PARTY-NOTICES.txt も同梱します。

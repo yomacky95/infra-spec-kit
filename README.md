@@ -4,7 +4,19 @@
 
 YAML を正本にインフラ設計を検証し、Excel パラメーターシートを生成する CLI。0.1.0 開発版では Azure のリソース種別を事前登録せずに、ローカルで YAML の基本構造とリソース ID の重複を検査できます。外部カタログを指定すると、設計値と組織ルールも検証できます。実環境との比較は今後の予定です。
 
-現在はソースから実行できます。[配布計画](docs/adr/0006-cli-distribution.md)では、.NET Tool による単発実行（`dnx`）とグローバルインストール、.NET 未導入環境向けの自己完結型単一ファイルを予定しています。正式なパッケージは未公開です。
+ソースからの実行に加え、[配布候補の作成と検査](docs/distribution.md)に対応しています。NuGet.org や GitHub Releases への正式公開はまだ行っていません。
+
+## 配布候補を使う
+
+.NET 10 SDK があれば、ローカルフィードから単発実行または継続利用できます。以下はリポジトリのルートで、検査済みの nupkg を `artifacts/candidates` に置いた場合の例です。
+
+```sh
+dnx infraspeckit@0.1.0 --source ./artifacts/candidates -- validate samples/storage.yaml --format json
+dotnet tool install --global infraspeckit --version 0.1.0 --source ./artifacts/candidates
+infraspeckit render samples/targets.yaml --catalog samples/catalogs --output reports/installed.xlsx
+```
+
+.NET を導入しない場合は、OS と CPU に合う ZIP の SHA-256 を照合して展開します。Windows では `.\infraspeckit.exe --help`、Linux と macOS では `chmod +x ./infraspeckit` の後に `./infraspeckit --help` を実行します。[同梱 README](packaging/README.md) に単体で試せる設計例を載せています。利用環境ごとの確認範囲と署名・展開の制約は[配布手順](docs/distribution.md)を参照してください。
 
 ## 動作確認
 
@@ -17,6 +29,8 @@ dotnet test
 dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage.yaml
 dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage.yaml --format json
 ```
+
+`dotnet test` には、空の作業ディレクトリで CLI を起動し、検証、診断 JSON、Excel の主要セルまで確認する[受け入れテスト](docs/mvp-acceptance.md)も含まれます。
 
 正常例では終了コード 0 と `{"valid":true,"diagnostics":[]}` が得られます。次の例は意図的に version を数値で指定しています。終了コード 1 と /version の型エラー ISK203 を確認できます。
 
@@ -37,7 +51,39 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/storage.y
 
 既存ファイルは上書きしないので、再実行時は別の出力名を指定してください。
 
+### 複数のサブスクリプションやリソースグループをまとめる
+
+[設計 1.1 の例](samples/targets.yaml)は、2つの Azure サブスクリプションにまたがる3つの管理対象を定義します。リソースごとに `target` で所属先を指定します。従来の 1.0 はそのまま使えます。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/targets.yaml --providers providers
+dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/targets.yaml --catalog samples/catalogs --output reports/targets.xlsx
+```
+
+「管理対象一覧」でサブスクリプション名とリソースグループを確認できます。「リソース一覧」で種別を選ぶと、各リソースの設定表へ移動します。実 ID は既定で非表示です。[管理対象の仕様](docs/specification-format.md)と[表示設定](docs/cli-reference.md#管理対象の表示)を参照してください。
+
 秘密の実値は YAML に記載しないでください。一般的な機密キーに加えて、独自の機密項目にはカタログで `sensitive: true` を指定できます。[マスキングの範囲と制限](docs/cli-reference.md#機密情報の扱い)を参照してください。
+
+### 変更履歴を残す
+
+設計 YAML のルートに任意の `changeHistory` を追加します。変更日と概要だけでも記録できます。詳しい経緯は `details` に複数行で書けます。
+
+```yaml
+changeHistory:
+  - date: 2026-12-13
+    revision: "1.3"
+    author: 基盤チーム
+    summary: 監査ログの通信要件を更新
+    details: |-
+      HTTPS を必須とし、最小 TLS バージョンを 1.2 に設定した。
+      移行時はログ収集と復旧用の読み出しを確認する。
+```
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/change-history.yaml --catalog samples/catalogs --output reports/change-history.xlsx
+```
+
+[サンプル](samples/change-history.yaml)の「変更履歴」シートでは新しい日付から順に表示します。「詳細へ」で長文を読み、「一覧へ」で元の行に戻れます。Git のコミットや実環境の差分は自動取得しません。
 
 ## 外部カタログを試す
 

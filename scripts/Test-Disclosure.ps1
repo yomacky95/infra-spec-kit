@@ -1,0 +1,58 @@
+#requires -Version 7.0
+# Owner-side read-only audit. Keep repository credentials out of build workflows.
+[CmdletBinding()]
+param(
+    [string]$Gitleaks = 'gitleaks',
+    [string]$Candidates,
+    [switch]$IncludeGitHub
+)
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
+$flags = @('--no-banner', '--redact', '--log-level', 'error')
+$failures = [Collections.Generic.List[string]]::new()
+
+function Test-PrivateText([string]$Name, [string[]]$Content) {
+    if (!$Content) { return }
+    $Content | & $Gitleaks stdin @flags
+    if ($LASTEXITCODE) { $failures.Add("$Name (scan code $LASTEXITCODE)") }
+}
+
+& $Gitleaks git --log-opts=--all @flags (Split-Path -Parent $PSScriptRoot)
+if ($LASTEXITCODE) { $failures.Add("Git history (scan code $LASTEXITCODE)") }
+$emails = git -C "$PSScriptRoot/.." log --all --format='%ae%n%ce'
+if ($LASTEXITCODE) { throw 'Could not inspect Git identities.' }
+if ($emails | Where-Object { $_ -ne 'noreply@github.com' -and $_ -notmatch '@users\.noreply\.github\.com$' }) {
+    $failures.Add('Review Git author/committer addresses outside GitHub noreply.')
+}
+if ($Candidates) {
+    if (!(Test-Path -LiteralPath $Candidates -PathType Container)) { throw 'Missing candidate directory.' }
+    & $Gitleaks dir --max-archive-depth 3 @flags $Candidates
+    if ($LASTEXITCODE) { $failures.Add("Candidate directory (scan code $LASTEXITCODE)") }
+}
+
+if ($IncludeGitHub) {
+    $repo = gh repo view --json nameWithOwner --jq .nameWithOwner
+    if ($LASTEXITCODE -or !$repo) { throw 'Cannot determine GitHub repository.' }
+    foreach ($endpoint in 'issues?state=all', 'issues/comments', 'pulls/comments', 'comments') {
+        $content = gh api --paginate "repos/$repo/$endpoint" --jq '.[] | [.title, .body] | .[] | select(. != null)'
+        if ($LASTEXITCODE) { throw "Could not read $endpoint." }
+        Test-PrivateText $endpoint $content
+    }
+    $pulls = @(gh api --paginate "repos/$repo/pulls?state=all" --jq '.[].number')
+    if ($LASTEXITCODE) { throw 'Could not list pull requests.' }
+    foreach ($number in $pulls) {
+        $reviews = gh api --paginate "repos/$repo/pulls/$number/reviews" --jq '.[].body'
+        if ($LASTEXITCODE) { throw "Could not read PR $number reviews." }
+        Test-PrivateText "PR $number reviews" $reviews
+    }
+    $runs = @(gh api --paginate "repos/$repo/actions/runs?status=completed" --jq '.workflow_runs[].id')
+    if ($LASTEXITCODE) { throw 'Could not list completed runs.' }
+    foreach ($id in $runs) {
+        $log = gh run view $id --repo $repo --log 2>$null
+        if ($LASTEXITCODE -or !$log) { $failures.Add("Unavailable Actions log $id"); continue }
+        Test-PrivateText "Actions $id" $log
+    }
+    Write-Host "Reviewed issue and PR text, $($pulls.Count) PR review threads and $($runs.Count) completed runs."
+}
+if ($failures.Count) { throw ($failures -join '; ') }
+Write-Host 'No Gitleaks findings in the selected inputs. Manual disclosure review is still required.'

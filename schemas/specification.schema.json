@@ -1,11 +1,41 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "InfraSpecKit specification 1.0",
+  "title": "InfraSpecKit specification 1.0 / 1.1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "metadata", "target", "resources"],
+  "required": ["version", "metadata", "resources"],
+  "if": { "required": ["version"], "properties": { "version": { "const": "1.1" } } },
+  "then": {
+    "required": ["targets"],
+    "properties": {
+      "target": false,
+      "resources": { "items": { "required": ["target"] } }
+    }
+  },
+  "else": {
+    "required": ["target"],
+    "properties": {
+      "targets": false,
+      "resources": { "items": { "properties": { "target": false } } }
+    }
+  },
   "properties": {
-    "version": { "type": "string", "const": "1.0" },
+    "version": { "type": "string", "enum": ["1.0", "1.1"] },
+    "changeHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "summary"],
+        "properties": {
+          "date": { "type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+          "revision": { "type": "string", "pattern": "^(?=.*\\S)[^\\r\\n]+$", "maxLength": 32 },
+          "author": { "type": "string", "pattern": "^(?=.*\\S)[^\\r\\n]+$", "maxLength": 64 },
+          "summary": { "$ref": "#/$defs/text" },
+          "details": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
     "metadata": {
       "type": "object",
       "additionalProperties": false,
@@ -26,6 +56,24 @@
         "resourceGroup": { "$ref": "#/$defs/text" }
       }
     },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "provider", "name", "scope"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/text" },
+          "provider": { "type": "string", "enum": ["azure", "example"] },
+          "name": { "$ref": "#/$defs/text" },
+          "scope": { "type": "object" }
+        },
+        "if": { "properties": { "provider": { "const": "azure" } } },
+        "then": { "properties": { "scope": { "$ref": "#/$defs/azureScope" } } },
+        "else": { "properties": { "scope": { "$ref": "#/$defs/exampleScope" } } }
+      }
+    },
     "resources": {
       "type": "array",
       "minItems": 1,
@@ -33,12 +81,31 @@
     }
   },
   "$defs": {
+    "azureScope": {
+      "required": ["subscriptionId"],
+      "additionalProperties": false,
+      "properties": {
+        "subscriptionId": { "$ref": "#/$defs/text" },
+        "subscriptionName": { "$ref": "#/$defs/text" },
+        "resourceGroup": { "$ref": "#/$defs/text" }
+      }
+    },
+    "exampleScope": {
+      "required": ["accountId"],
+      "additionalProperties": false,
+      "properties": {
+        "accountId": { "$ref": "#/$defs/text" },
+        "accountName": { "$ref": "#/$defs/text" },
+        "region": { "$ref": "#/$defs/text" }
+      }
+    },
     "text": { "type": "string", "pattern": "\\S" },
     "resource": {
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "name", "type", "apiVersion", "expected"],
       "properties": {
+        "target": { "$ref": "#/$defs/text" },
         "id": { "$ref": "#/$defs/text" },
         "name": { "$ref": "#/$defs/text" },
         "type": { "$ref": "#/$defs/text" },

@@ -2,6 +2,10 @@
 
 InfraSpecKit の [MIT ライセンス](LICENSE) は本体に適用されます。以下は、ソリューションで復元する NuGet パッケージの著作権表示とライセンスです。テスト専用の依存も含みます。用途、参照区分、各版の配布元は [依存ライブラリ一覧](docs/dependencies.md) を参照してください。
 
+## Self-contained distributions
+
+The standalone archives include Microsoft.NETCore.App for the target operating system and architecture. See DOTNET-LICENSE.txt and DOTNET-THIRD-PARTY-NOTICES.txt in each archive for the license and notices from that exact runtime pack. The distribution manifest records the runtime version per target. The framework-dependent .NET Tool does not bundle that runtime.
+
 ## Packages
 
 <!-- nuget:begin -->
