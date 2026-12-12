@@ -6,7 +6,7 @@
     <PackageReference Include="xunit.v3.mtp-v2" />
     <ProjectReference Include="../../src/InfraSpecKit.Core/InfraSpecKit.Core.csproj" />
     <ProjectReference Include="../../src/InfraSpecKit.Cli/InfraSpecKit.Cli.csproj" />
-    <None Include="../../samples/*.yaml" Link="samples/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../samples/**/*.yaml" Link="samples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/diagnostics.schema.json" Link="diagnostics.schema.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

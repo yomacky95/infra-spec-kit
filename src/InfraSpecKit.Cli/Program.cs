@@ -14,39 +14,79 @@ public static class Program
         var file = new Argument<string>("file");
         var format = new Option<string>("--format") { DefaultValueFactory = _ => "text" };
         format.AcceptOnlyFromAmong(StringComparer.Ordinal, "text", "json");
-        var validate = new Command("validate", "Validate a local YAML specification.") { file, format };
-        validate.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(format)!, output));
+        var catalog = new Option<string>("--catalog")
+        {
+            Description = "Resolve definitions from a local YAML file or directory. Values are not checked."
+        };
+        var version = new Option<string>("--catalog-version")
+        {
+            Description = "Select an exact catalog version. Requires --catalog."
+        };
+        var validate = new Command("validate", "Validate a local YAML specification.") { file, format, catalog, version };
+        validate.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(format)!,
+            parse.GetValue(catalog), parse.GetValue(version), output));
         var root = new RootCommand("InfraSpecKit") { validate };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
-        if (parsed.Errors.Count != 0 || args.Length == 0)
+        if (parsed.Errors.Count != 0 || args.Length == 0 ||
+            (parsed.GetValue(version) is not null && parsed.GetValue(catalog) is null))
         {
-            error.WriteLine("Usage: infraspeckit validate <file> [--format text|json]");
+            error.WriteLine("Usage: infraspeckit validate <file> [--catalog <path> [--catalog-version <version>]] [--format text|json]");
             return 2;
         }
         return parsed.Invoke(new InvocationConfiguration { Output = output, Error = error });
     }
 
-    private static int Validate(string path, string format, TextWriter output)
+    private static string ReadUtf8(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        var bom = Encoding.UTF8.Preamble;
+        return new UTF8Encoding(false, true).GetString(bytes.AsSpan().StartsWith(bom) ? bytes.AsSpan(bom.Length) : bytes);
+    }
+
+    private static IEnumerable<string> CatalogFiles(string path)
+    {
+        if (path.Replace('\\', '/').StartsWith("//", StringComparison.Ordinal) ||
+            path.Contains("://", StringComparison.Ordinal))
+            throw new ArgumentException("Use a local catalog path.");
+        if (!Directory.Exists(path))
+            return [path];
+
+        return Directory.EnumerateFiles(path)
+            .Where(p => Path.GetExtension(p).Equals(".yaml", StringComparison.OrdinalIgnoreCase)
+                || Path.GetExtension(p).Equals(".yml", StringComparison.OrdinalIgnoreCase))
+            .Order(StringComparer.Ordinal);
+    }
+
+    private static int Validate(string path, string format, string? catalog, string? version, TextWriter output)
     {
         string file = Path.GetFileName(path);
+        string reading = file;
         string yaml;
+        List<CatalogSource>? sources = null;
         try
         {
-            var bytes = File.ReadAllBytes(path);
-            var utf8 = new UTF8Encoding(false, true);
-            var bom = Encoding.UTF8.Preamble;
-            yaml = utf8.GetString(bytes.AsSpan().StartsWith(bom) ? bytes.AsSpan(bom.Length) : bytes);
+            yaml = ReadUtf8(path);
+            if (catalog is not null)
+            {
+                sources = [];
+                reading = Path.GetFileName(Path.TrimEndingDirectorySeparator(catalog));
+                foreach (var input in CatalogFiles(catalog))
+                {
+                    reading = Path.GetFileName(input);
+                    sources.Add(new(reading, ReadUtf8(input)));
+                }
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            Write(new([new("ISK001", file, "Cannot read file as UTF-8.")]), file, format, output);
+            Write(new([new("ISK001", reading, "Cannot read local UTF-8 input.")]), file, format, output);
             return 2;
         }
 
         ValidationResult result;
         try
         {
-            result = SpecificationValidator.Validate(yaml, file);
+            result = SpecificationValidator.Validate(yaml, file, sources, version);
         }
         catch (Exception)
         {
@@ -69,11 +109,18 @@ public static class Program
 
         if (result.Valid)
             output.WriteLine($"{PlainText(file)}: valid");
+        foreach (var match in result.Catalogs ?? [])
+        {
+            string source = match.File is null ? "" : $" {PlainText(match.File)} ({PlainText(match.CatalogVersion!)})";
+            output.WriteLine($"{match.Path}: catalog {match.Status}{source}. Values not checked.");
+            foreach (string path in match.UnregisteredPaths)
+                output.WriteLine($"  Unregistered: {PlainText(path)}");
+        }
         foreach (var d in result.Diagnostics)
         {
             string position = d.Line is null ? "" : $"({d.Line},{d.Column})";
             string hint = d.Suggestion ?? (d.Code == "ISK204" ? $"Expected {d.Expected}." : "");
-            output.WriteLine($"{PlainText(file)}{position}: {d.Code} {PlainText(d.Path)} {d.Message} {hint}".TrimEnd());
+            output.WriteLine($"{PlainText(d.File)}{position}: {d.Code} {PlainText(d.Path)} {d.Message} {hint}".TrimEnd());
         }
     }
 

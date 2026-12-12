@@ -24,7 +24,16 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage
 dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/invalid.yaml --format json
 ```
 
-[構想](docs/vision.md) · [要求](docs/requirements.md) · [仕様](docs/specification-format.md) · [CLI](docs/cli-reference.md) · [構成](docs/architecture.md) · [カタログ案](docs/catalog-format.md) · [計画](docs/roadmap.md) · [進捗](docs/development-status.md)
+## 外部カタログを試す
+
+任意のリソース型に対して YAML で部分定義を追加できます。カタログを指定すると、型と API 版に一致する定義と未登録のパスを確認できます。現時点では設計値の型や許容値は検査しません。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/widgets.yaml --catalog samples/catalogs --format json
+dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage.yaml --catalog samples/catalogs/storage.catalog.yaml --catalog-version 2026.12
+```
+
+[構想](docs/vision.md) · [要求](docs/requirements.md) · [仕様](docs/specification-format.md) · [CLI](docs/cli-reference.md) · [構成](docs/architecture.md) · [カタログ](docs/catalog-format.md) · [計画](docs/roadmap.md) · [進捗](docs/development-status.md)
 
 ## ライセンス
 

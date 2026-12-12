@@ -1,0 +1,133 @@
+using InfraSpecKit.Core;
+using Xunit;
+
+namespace InfraSpecKit.Tests;
+
+public class CatalogTests
+{
+    private static string Sample(string name) =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "samples", name));
+
+    private static readonly string Spec = Sample("widgets.yaml");
+    private static readonly string Widgets = Sample("catalogs/widgets.catalog.yaml");
+    private static readonly string Storage = Sample("catalogs/storage.catalog.yaml");
+
+    private static ValidationResult Validate(string yaml) =>
+        SpecificationValidator.Validate(Spec, "spec.yaml", [new("catalog.yaml", yaml)]);
+
+    [Fact]
+    public void ApiDisplayAndPolicyAreIndependent()
+    {
+        var errors = new List<Diagnostic>();
+        var catalog = Catalog.Read(new("widgets.yaml", Widgets), errors);
+        Assert.Empty(errors);
+        Assert.NotNull(catalog);
+        const string path = "/properties/capacity";
+        Assert.Equal("integer", catalog.Properties[path].GetProperty("type").GetString());
+        Assert.Equal(20, catalog.Properties[path].GetProperty("allowedValues")[2].GetInt32());
+        Assert.Equal("容量", catalog.Display[path].GetProperty("name").GetProperty("ja").GetString());
+        Assert.Equal("Capacity", catalog.Display[path].GetProperty("name").GetProperty("en").GetString());
+        Assert.True(catalog.Policy[path].GetProperty("required").GetBoolean());
+        Assert.Equal(20, catalog.Policy[path].GetProperty("forbiddenValues")[0].GetInt32());
+    }
+
+    [Theory]
+    [InlineData("formatVersion: \"1.0\"", "formatVersion: \"2.0\"", "/formatVersion", "ISK204")]
+    [InlineData("catalogVersion: \"2026.12\"", "catalogVersion: 2026.12", "/catalogVersion", "ISK203")]
+    [InlineData("provider: azure", "provider: aws", "/provider", "ISK204")]
+    [InlineData("apiVersion:", "apiVersion: old\napiVersion:", "/apiVersion", "ISK102")]
+    [InlineData("resourceType:", "resourceTypo:", "/resourceTypo", "ISK202")]
+    [InlineData("/properties/capacity", "capacity", "/properties/0/path", "ISK204")]
+    [InlineData("/properties/capacity", "/bad~2", "/properties/0/path", "ISK204")]
+    [InlineData("type: integer", "type: sensitive-value", "/properties/0/type", "ISK204")]
+    [InlineData("[0, 10, 20]", "[0, 0]", "/properties/0/allowedValues", "ISK204")]
+    [InlineData("[0, 10, 20]", "[0, sensitive-value]", "/properties/0/allowedValues/1", "ISK302")]
+    [InlineData("[0, 10, 20]", "[0, false]", "/properties/0/allowedValues/1", "ISK302")]
+    [InlineData("ja: 容量", "fr: Capacité", "/display/0/name/fr", "ISK202")]
+    [InlineData("required: true", "required: 1", "/policy/0/required", "ISK203")]
+    [InlineData("policy:", "  - {path: /properties/capacity, name: {ja: 例}}\npolicy:", "/display/1/path", "ISK301")]
+    public void RejectsInvalidDefinitionsAtTheSource(string before, string after, string path, string code)
+    {
+        var result = Validate(Widgets.Replace(before, after));
+        var error = Assert.Single(result.Diagnostics, d => d.Path == path && d.Code == code);
+        Assert.Equal("catalog.yaml", error.File);
+        Assert.True(error.Line >= 1);
+        Assert.True(error.Column >= 1);
+        Assert.DoesNotContain("sensitive-value", error.ToString());
+        Assert.Null(result.Catalogs);
+    }
+
+    [Theory]
+    [InlineData("properties: [", "ISK101")]
+    [InlineData("properties: &items []", "ISK103")]
+    [InlineData("{}", "ISK201")]
+    [InlineData("null", "ISK203")]
+    public void RejectsMalformedCatalogEvenWhenAnotherFileMatches(string yaml, string code)
+    {
+        var result = SpecificationValidator.Validate(Spec, "spec.yaml",
+            [new("valid.yaml", Widgets), new("bad.yaml", yaml)], "2026.12");
+        Assert.Contains(result.Diagnostics, d => d.File == "bad.yaml" && d.Code == code);
+        Assert.Null(result.Catalogs);
+    }
+
+    [Fact]
+    public void DisplayAndPolicyAloneDoNotRegisterAnApiPath()
+    {
+        string yaml = Widgets.ReplaceLineEndings("\n")
+            .Replace("properties:\n  - path: /properties/capacity", "properties:\n  - path: /other");
+        var match = Assert.Single(Validate(yaml).Catalogs!);
+        Assert.Equal(["/properties/capacity", "/properties/featureEnabled"], match.UnregisteredPaths);
+    }
+
+    [Fact]
+    public void RequiresExplicitEditionAndNeverChoosesByOrder()
+    {
+        var first = new CatalogSource("first.yaml", Widgets);
+        var other = new CatalogSource("other.yaml", Widgets.Replace("2026.12", "2027.01"));
+        foreach (var sources in new[] { new[] { first, other }, new[] { other, first } })
+        {
+            ValidationResult Run(string? version) =>
+                SpecificationValidator.Validate(Spec, "spec.yaml", sources, version);
+            Assert.Equal("ISK306", Assert.Single(Run(null).Diagnostics).Code);
+            Assert.Equal("ISK305", Assert.Single(Run("absent").Diagnostics).Code);
+            Assert.Equal("first.yaml", Assert.Single(Run("2026.12").Catalogs!).File);
+            Assert.Equal("other.yaml", Assert.Single(Run("2027.01").Catalogs!).File);
+        }
+        var unrelated = new CatalogSource("unrelated.yaml", Storage.Replace("2026.12", "2027.01"));
+        var missing = SpecificationValidator.Validate(Spec, "spec.yaml", [first, unrelated], "2027.01");
+        Assert.Equal("ISK305", Assert.Single(missing.Diagnostics).Code);
+    }
+
+    [Fact]
+    public void ResolvesMixedTypesWithoutApiFallbackOrValueDisclosure()
+    {
+        string yaml = Spec.TrimEnd() + "\n" + """
+              - id: second
+                type: Microsoft.Storage/storageAccounts
+                name: example
+                apiVersion: "2025-08-01"
+                expected: {properties: {allowBlobPublicAccess: false}}
+              - id: third
+                type: Example.Provider/widgets
+                name: different
+                apiVersion: "2099-01-02"
+                expected: {properties: {capacity: 0}}
+              - id: fourth
+                type: Unknown/type
+                name: unknown
+                apiVersion: "2099-01-01"
+                expected: {a/b~: [sensitive-value, {}, []]}
+            """;
+        var result = SpecificationValidator.Validate(yaml, "spec.yaml",
+            [new("one.yaml", Widgets), new("two.yaml", Storage)]);
+        Assert.Empty(result.Diagnostics);
+        var matches = result.Catalogs!;
+        Assert.Equal(["matched", "matched", "apiVersionMismatch", "notFound"], matches.Select(m => m.Status));
+        Assert.Equal(["/properties/featureEnabled"], matches[0].UnregisteredPaths);
+        Assert.Empty(matches[1].UnregisteredPaths);
+        Assert.Null(matches[2].File);
+        Assert.Null(matches[2].CatalogVersion);
+        Assert.Equal(["/properties/capacity"], matches[2].UnregisteredPaths);
+        Assert.Equal(["/a~1b~0/0", "/a~1b~0/1", "/a~1b~0/2"], matches[3].UnregisteredPaths);
+    }
+}

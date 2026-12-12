@@ -1,6 +1,6 @@
-# 外部リソースカタログの設計案
+# 外部リソースカタログ 1.0
 
-M2 で実装予定。現在の `validate` はカタログを読み込まない。[ADR 0005](adr/0005-external-catalogs.md) が設計上の決定を示す。以下のキー名は [#4](https://github.com/yomacky95/infra-spec-kit/issues/4) で JSON Schema とともに確定する。
+設計 YAML が値の正本。任意のカタログはリソース型と API 版ごとに1ファイルで記述する。[JSON Schema](../schemas/catalog.schema.json) と [ADR 0005](adr/0005-external-catalogs.md) を参照。現行の `validate` はカタログ自体を検査し、設計に対応する定義と未登録パスを示す。設計値への制約と組織ポリシーの適用は [#5](https://github.com/yomacky95/infra-spec-kit/issues/5) で追加予定。
 
 ## 部分カタログの例
 
@@ -23,17 +23,39 @@ display:
       en: Capacity
     category: Sizing
     order: 10
+policy:
+  - path: /properties/capacity
+    required: true
+    forbiddenValues: [20]
 ```
 
-| 情報 | 所有する定義 |
+| キー | 意味 |
 | --- | --- |
-| GET のパス、型、許容値、機密区分、取得方法 | API 定義。作成・更新仕様と分離する |
-| 必須設計項目、禁止値、追加の機密区分 | 任意の組織ポリシー。API の制約や保護を弱めない |
-| 名称、説明、分類、順序、表示値 | 表示情報。未翻訳時にはパスを表示する |
+| `formatVersion` | ファイル形式。文字列 `"1.0"` |
+| `catalogVersion` | 定義の版。空白を含まない文字列。数値に見える版は引用する。CLI の版とは独立 |
+| `provider`、`resourceType`、`apiVersion` | 設計の `target.provider`（現在は azure）、`resources[].type`、`resources[].apiVersion` と照合 |
+| `properties` | GET 応答の部分定義を1件以上。各項目に `path` と JSON Schema の型名 `type` を指定。任意の `allowedValues` はその型に合う値の配列 |
+| `display` | 任意。パス別に `name.ja` と `name.en` の一方または両方を指定。分類 `category` と順序 `order` は省略可 |
+| `policy` | 任意。パス別に組織の必須指定 `required` と禁止値配列 `forbiddenValues` の一方または両方を指定 |
+
+各セクション内で同じパスを2回指定するとエラー。別セクションで同じパスを記述できる。表示名や組織ルールだけを定義したパスは API の登録済み項目に含めない。パスは `/` で始め、キー内の `~` を `~0`、`/` を `~1` と書く。配列要素は 0 始まりの添字で指定する。ワイルドカード展開は行わない。
+
+## 読み込みと版の選択
+
+1. [CLI](cli-reference.md) の `--catalog` で UTF-8 のファイルかディレクトリを指定する。ディレクトリでは直下の拡張子 .yaml と .yml を大文字小文字を区別せずに拾い、ファイル名の序数順で検査する。未指定時の探索や外部取得は行わない。
+2. 全ファイルを[設計 YAML と同じ構文規則](specification-format.md)とカタログ専用スキーマで検査する。対象外の版も含め、破損や4項目（provider、型、API 版、カタログ版）の重複があれば失敗する。定義をマージしない。
+3. 設計ごとに provider、型、API 版を大文字小文字も含めて完全一致で照合する。同じ組み合わせに複数版があれば `--catalog-version` が必要。明示した版が全体に存在しない場合や、該当する組み合わせが別のカタログ版にしかない場合は失敗する。
+4. 該当版で型が未登録なら `notFound`、同じ型で別の API 版しかなければ `apiVersionMismatch` と示す。どちらも定義を流用せず、基本構造の検証は継続する。
+
+## サンプルと出典
+
+- [架空の設計](../samples/widgets.yaml)と[定義](../samples/catalogs/widgets.catalog.yaml)では、API 上の許容値に 20 を含め、組織ルールで 20 を禁止する。別の制約として保持する。
+- [Storage Account](../samples/catalogs/storage.catalog.yaml) は [Microsoft の GET 仕様 2025-08-01](https://learn.microsoft.com/en-us/rest/api/storagerp/storage-accounts/get-properties?view=rest-storagerp-2025-08-01) の 200 応答と照合した。`properties` 配下の `publicNetworkAccess` の列挙値、`allowBlobPublicAccess` と `supportsHttpsTrafficOnly` の真偽型だけが対象。
+- [異常例](../samples/invalid-catalog.yaml)は同じ API パスに異なる型を指定しており、ISK301 になる。
 
 ## 検証の範囲
 
-基本構造の検査は常に行う。以下の違いは `expected` 内に適用される。
+基本構造の検査は常に行う。以下は #5 で予定している `expected` 内の検証規則。
 
 | 条件 | 登録済み項目 | 未登録項目・型 |
 | --- | --- | --- |

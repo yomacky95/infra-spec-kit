@@ -1,0 +1,21 @@
+# Fictional GET response and example organization policy.
+formatVersion: "1.0"
+catalogVersion: "2026.12"
+provider: azure
+resourceType: Example.Provider/widgets
+apiVersion: "2099-01-01"
+properties:
+  - path: /properties/capacity
+    type: integer
+    allowedValues: [0, 10, 20]
+display:
+  - path: /properties/capacity
+    name:
+      ja: 容量
+      en: Capacity
+    category: Sizing
+    order: 10
+policy:
+  - path: /properties/capacity
+    required: true
+    forbiddenValues: [20]
