@@ -6,5 +6,7 @@
     <PackageReference Include="JsonPointer.Net" />
     <EmbeddedResource Include="../../schemas/specification.schema.json" LogicalName="specification.schema.json" />
     <EmbeddedResource Include="../../schemas/catalog.schema.json" LogicalName="catalog.schema.json" />
+    <EmbeddedResource Include="../../schemas/provider.schema.json" LogicalName="provider.schema.json" />
+    <EmbeddedResource Include="../../providers/*.yaml" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

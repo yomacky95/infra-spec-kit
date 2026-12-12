@@ -36,4 +36,4 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 
 - [0001 CLI と Core](adr/0001-scope.md) · [0002 YAML と JSON Schema](adr/0002-validation.md) · [0003 ライセンス](adr/0003-license.md)
 - [0004 汎用エンジン](adr/0004-resource-agnostic-engine.md) · [0005 外部カタログ](adr/0005-external-catalogs.md) · [0006 CLI 配布](adr/0006-cli-distribution.md)
-- [0007 Excel 出力と機密値保護](adr/0007-excel-rendering.md)
+- [0007 Excel 出力と機密値保護](adr/0007-excel-rendering.md) · [0008 管理対象と表示定義](adr/0008-management-targets.md)

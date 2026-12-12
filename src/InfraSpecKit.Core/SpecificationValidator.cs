@@ -10,27 +10,33 @@ public static class SpecificationValidator
         Validate(yaml, file, null);
 
     public static ValidationResult Validate(string yaml, string file,
-        IEnumerable<CatalogSource>? catalogs, string? catalogVersion = null, bool strict = false) =>
-        ValidateCore(yaml, file, catalogs, catalogVersion, strict, out _, null);
+        IEnumerable<CatalogSource>? catalogs, string? catalogVersion = null, bool strict = false,
+        IEnumerable<ProviderSource>? providers = null) =>
+        ValidateCore(yaml, file, catalogs, catalogVersion, strict, providers, false, out _, out _, null);
 
     public static ValidationResult ReadDesign(string yaml, string file, out Design? design,
-        IEnumerable<CatalogSource>? catalogs = null, string? catalogVersion = null, bool strict = false)
+        IEnumerable<CatalogSource>? catalogs = null, string? catalogVersion = null, bool strict = false,
+        IEnumerable<ProviderSource>? providers = null, bool includeScopeIds = false)
     {
         var resolved = new List<Catalog?>();
-        var result = ValidateCore(yaml, file, catalogs, catalogVersion, strict, out var root, resolved);
-        design = result.Valid ? DesignReader.Read(root, resolved) : null;
+        var result = ValidateCore(yaml, file, catalogs, catalogVersion, strict, providers, includeScopeIds,
+            out var root, out var targets, resolved);
+        design = result.Valid ? DesignReader.Read(root, resolved, targets!) : null;
         return result;
     }
 
     private static ValidationResult ValidateCore(string yaml, string file, IEnumerable<CatalogSource>? catalogs,
-        string? catalogVersion, bool strict, out JsonElement root, List<Catalog?>? resolved)
+        string? catalogVersion, bool strict, IEnumerable<ProviderSource>? providers, bool includeScopeIds,
+        out JsonElement root, out Dictionary<string, DesignTarget>? targets, List<Catalog?>? resolved)
     {
+        targets = null;
         var reader = new YamlReader(yaml);
         var result = Schema.Validate(reader, file, out root);
         if (!result.Valid)
             return result;
 
         var errors = new List<Diagnostic>();
+        targets = ManagementTargets.Read(root, reader, file, providers, includeScopeIds, errors);
         var definitions = new Dictionary<(CatalogKey Key, string Version), Catalog>();
         foreach (var source in catalogs ?? [])
         {
@@ -54,7 +60,8 @@ public static class SpecificationValidator
         var types = selected.Select(group => (group.Key.Provider, group.Key.ResourceType)).ToHashSet();
         var matches = new List<CatalogMatch>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        string provider = root.GetProperty("target").GetProperty("provider").GetString()!;
+        string? legacyProvider = root.TryGetProperty("target", out var legacy)
+            ? legacy.GetProperty("provider").GetString() : null;
         int index = 0;
         foreach (var resource in root.GetProperty("resources").EnumerateArray())
         {
@@ -63,6 +70,16 @@ public static class SpecificationValidator
             var validator = new ResourceValidator(reader, file, path, id, errors);
             if (!ids.Add(id))
                 validator.Error("ISK401", "Duplicate resource ID.", "/id");
+            string? provider = legacyProvider;
+            if (provider is null)
+            {
+                if (!targets.TryGetValue(resource.GetProperty("target").GetString()!, out var target))
+                {
+                    validator.Error("ISK502", "Unknown management target.", "/target");
+                    continue;
+                }
+                provider = target.Provider;
+            }
             if (catalogs is null)
             {
                 resolved?.Add(null);

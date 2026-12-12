@@ -27,25 +27,28 @@ public static class Program
         {
             Description = "Reject unregistered paths, unknown types and API version mismatches. Requires --catalog."
         };
-        var validate = new Command("validate", "Validate YAML structure and unique resource IDs.")
-            { file, format, catalog, version, strict };
+        var providers = new Option<string>("--providers") { Description = "Local provider display YAML file or directory (1.1)." };
+        var includeIds = new Option<bool>("--include-scope-ids") { Description = "Show scope identifiers in the workbook (1.1)." };
+        var validate = new Command("validate", "Validate YAML structure, target references and unique IDs.")
+            { file, format, catalog, version, strict, providers };
         validate.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(format)!,
-            parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output));
+            parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output, parse.GetValue(providers)));
         var workbook = new Option<string>("--output") { Required = true, Description = "New local .xlsx file." };
         var kind = new Option<string>("--format") { DefaultValueFactory = _ => "xlsx" };
         kind.AcceptOnlyFromAmong(StringComparer.Ordinal, "xlsx");
         var json = new Option<bool>("--json") { Description = "Write diagnostics as JSON." };
         var render = new Command("render", "Validate the specification and write an Excel workbook.")
-            { file, kind, workbook, catalog, version, strict, json };
+            { file, kind, workbook, catalog, version, strict, providers, includeIds, json };
         render.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(json) ? "json" : "text",
-            parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output, parse.GetValue(workbook)));
+            parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output,
+            parse.GetValue(providers), parse.GetValue(workbook), parse.GetValue(includeIds)));
         var root = new RootCommand("InfraSpecKit") { validate, render };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
             ((parsed.GetValue(version) is not null || parsed.GetValue(strict)) && parsed.GetValue(catalog) is null))
         {
-            error.WriteLine("Usage: infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--format text|json]");
-            error.WriteLine("       infraspeckit render <file> --output <file.xlsx> [--format xlsx] [--catalog <path> [--catalog-version <version>] [--strict]] [--json]");
+            error.WriteLine("Usage: infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
+            error.WriteLine("       infraspeckit render <file> --output <file.xlsx> [--format xlsx] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
             return 2;
         }
         return parsed.Invoke(new InvocationConfiguration { Output = output, Error = error });
@@ -58,11 +61,11 @@ public static class Program
         return new UTF8Encoding(false, true).GetString(bytes.AsSpan().StartsWith(bom) ? bytes.AsSpan(bom.Length) : bytes);
     }
 
-    private static IEnumerable<string> CatalogFiles(string path)
+    private static IEnumerable<string> DefinitionFiles(string path)
     {
         if (path.Replace('\\', '/').StartsWith("//", StringComparison.Ordinal) ||
             path.Contains("://", StringComparison.Ordinal))
-            throw new ArgumentException("Use a local catalog path.");
+            throw new ArgumentException("Use a local definition path.");
         if (!Directory.Exists(path))
             return [path];
 
@@ -73,12 +76,13 @@ public static class Program
     }
 
     private static int Validate(string path, string format, string? catalog, string? version, bool strict,
-        TextWriter output, string? workbook = null)
+        TextWriter output, string? providers, string? workbook = null, bool includeScopeIds = false)
     {
         string file = Path.GetFileName(path);
         string reading = file;
         string yaml;
         List<CatalogSource>? sources = null;
+        List<ProviderSource>? displays = null;
         try
         {
             yaml = ReadUtf8(path);
@@ -86,10 +90,20 @@ public static class Program
             {
                 sources = [];
                 reading = Path.GetFileName(Path.TrimEndingDirectorySeparator(catalog));
-                foreach (var input in CatalogFiles(catalog))
+                foreach (var input in DefinitionFiles(catalog))
                 {
                     reading = Path.GetFileName(input);
                     sources.Add(new(reading, ReadUtf8(input)));
+                }
+            }
+            if (providers is not null)
+            {
+                displays = [];
+                reading = Path.GetFileName(Path.TrimEndingDirectorySeparator(providers));
+                foreach (var input in DefinitionFiles(providers))
+                {
+                    reading = Path.GetFileName(input);
+                    displays.Add(new(reading, ReadUtf8(input)));
                 }
             }
         }
@@ -104,8 +118,8 @@ public static class Program
         try
         {
             result = workbook is null
-                ? SpecificationValidator.Validate(yaml, file, sources, version, strict)
-                : SpecificationValidator.ReadDesign(yaml, file, out design, sources, version, strict);
+                ? SpecificationValidator.Validate(yaml, file, sources, version, strict, displays)
+                : SpecificationValidator.ReadDesign(yaml, file, out design, sources, version, strict, displays, includeScopeIds);
         }
         catch (Exception)
         {

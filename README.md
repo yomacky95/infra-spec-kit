@@ -37,6 +37,17 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/storage.y
 
 既存ファイルは上書きしないので、再実行時は別の出力名を指定してください。
 
+### 複数のサブスクリプションやリソースグループをまとめる
+
+[設計 1.1 の例](samples/targets.yaml)は、2つの Azure サブスクリプションにまたがる3つの管理対象を定義します。リソースごとに `target` で所属先を指定します。従来の 1.0 はそのまま使えます。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/targets.yaml --providers providers
+dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/targets.yaml --catalog samples/catalogs --output reports/targets.xlsx
+```
+
+「管理対象一覧」でサブスクリプション名とリソースグループを確認できます。「リソース一覧」で種別を選ぶと、各リソースの設定表へ移動します。実 ID は既定で非表示です。[管理対象の仕様](docs/specification-format.md)と[表示設定](docs/cli-reference.md#管理対象の表示)を参照してください。
+
 秘密の実値は YAML に記載しないでください。一般的な機密キーに加えて、独自の機密項目にはカタログで `sensitive: true` を指定できます。[マスキングの範囲と制限](docs/cli-reference.md#機密情報の扱い)を参照してください。
 
 ## 外部カタログを試す

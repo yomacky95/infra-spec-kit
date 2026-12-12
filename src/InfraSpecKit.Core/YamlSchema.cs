@@ -67,7 +67,17 @@ internal sealed class YamlSchema
                 continue;
             }
 
-            var schema = ResolveSchema(failure.InstanceLocation);
+            // The same instance path can have different constraints under then/else.
+            // A failed predicate only selects a branch, it isn't an input error.
+            string evaluation = failure.EvaluationPath.ToString();
+            if (evaluation.Contains("/if/", StringComparison.Ordinal) || evaluation.EndsWith("/if", StringComparison.Ordinal))
+                continue;
+            var schema = ResolveSchema(failure.EvaluationPath);
+            if (schema.ValueKind == JsonValueKind.False)
+            {
+                errors.Add(Error("ISK202", "Property is not allowed for this version."));
+                continue;
+            }
             if (failure.Errors.ContainsKey("type"))
             {
                 string type = schema.GetProperty("type").GetString()!;
@@ -93,6 +103,7 @@ internal sealed class YamlSchema
                 string constraint = keyword switch
                 {
                     "const" => schema.GetProperty(keyword).GetString()!,
+                    "enum" => string.Join(", ", schema.GetProperty(keyword).EnumerateArray().Select(v => v.GetString())),
                     "minItems" => "at least one item",
                     "minProperties" => schema.GetProperty(keyword).GetInt32() == 1
                         ? "at least one property" : "at least two properties",
@@ -109,17 +120,18 @@ internal sealed class YamlSchema
             .ThenBy(d => d.Code, StringComparer.Ordinal).ToArray());
     }
 
-    // Both schemas use one definition per declared property or item, possibly a local $ref.
     private JsonElement ResolveSchema(JsonPointer path)
     {
         var node = definition;
         for (int i = 0; i < path.SegmentCount; i++)
         {
-            node = node.TryGetProperty("items", out var items)
-                ? items
-                : node.GetProperty("properties").GetProperty(path[i].ToString());
-            if (node.TryGetProperty("$ref", out var reference))
-                node = JsonPointer.Parse(reference.GetString()!).Evaluate(definition)!.Value;
+            string key = path[i].ToString();
+            // JsonSchema.Net reports /items/items for homogeneous array elements.
+            if (key == "items" && i > 0 && path[i - 1].ToString() == "items" && !node.TryGetProperty(key, out _))
+                continue;
+            node = node.GetProperty(key);
+            if (key == "$ref")
+                node = JsonPointer.Parse(node.GetString()!).Evaluate(definition)!.Value;
         }
         return node;
     }

@@ -1,0 +1,13 @@
+provider: azure
+displayName: Microsoft Azure
+scopeFields:
+  - key: subscriptionName
+    label: サブスクリプション
+    order: 10
+  - key: subscriptionId
+    label: サブスクリプション ID
+    order: 20
+    visibleByDefault: false
+  - key: resourceGroup
+    label: リソースグループ
+    order: 30
