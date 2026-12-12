@@ -1,5 +1,23 @@
 # 開発状況
 
+## 2026-12-13 — 機能 MVP の受け入れ検査
+
+- [#7](https://github.com/yomacky95/infra-spec-kit/issues/7) で空の作業フォルダーから実際の CLI を起動する11ケースを追加。カタログ有無、複数の管理対象、変更履歴、失敗時の診断と出力抑止を確認し、CI に README の実行例を追加した。
+- Windows の Debug・Release ともビルド警告・エラー0、全152テスト、書式検査、NuGet 台帳30件の照合が成功。[検査範囲と配布前の未確認事項](mvp-acceptance.md)を記録した。
+- 次は M4 の [#8 .NET Tool](https://github.com/yomacky95/infra-spec-kit/issues/8)。配布物の公開は別途判断する。
+
+## 2026-12-13 — 設計書の変更履歴
+
+- [#21](https://github.com/yomacky95/infra-spec-kit/issues/21) で設計 1.0・1.1 に任意の [changeHistory](specification-format.md#設計の変更履歴) を追加。履歴がある場合のみ Excel に専用シートを出力する。
+- Windows Release で全141テストが成功。日付検査、履歴がない場合の互換性、改行と絵文字を含む長文の復元、マスキング、文字列セルを検査。Excel で[見本](../samples/change-history.yaml)の印刷と内部リンクの宛先を確認した。履歴は設計者が記述し、自動差分は対象外。
+
+## 2026-12-13 — 複数の管理対象
+
+- [#19](https://github.com/yomacky95/infra-spec-kit/issues/19) で[設計 1.1](specification-format.md)の管理対象・プロバイダー別の所属情報・参照検査を追加。1.0 は従来の構成を維持する。[ADR 0008](adr/0008-management-targets.md) に判断を記録した。
+- Excel に管理対象一覧とリソース一覧を追加。管理対象名・所属情報とリンクを設定表にも表示し、対象の実 ID は明示指定時のみ出力する。クラウド接続は行わない。
+- Windows の Debug・Release とも警告・エラー0、全129テスト、書式検査、NuGet 台帳30件の照合が成功。Excel で [Azure](../samples/targets.yaml) と[架空プロバイダー併用](../samples/mixed-targets.yaml)の2例を開き、リンク先と印刷を確認。長い表の改ページは閲覧環境に依存する。
+- 次は [#7](https://github.com/yomacky95/infra-spec-kit/issues/7) で従来の2例に加えて両方の 1.1 サンプルを確認する。AWS や Google Cloud の正式対応、実測取得は未実装。
+
 ## 2026-12-13 — Excel の背景色と複数リソースの表示確認
 
 - [#6](https://github.com/yomacky95/infra-spec-kit/issues/6) の出力で、塗りつぶしの色が指定されても適用フラグが無効になる問題を確認。Excel 出力時に Open XML の `applyFill` を有効にし、見出し・分類・設計値の色と適用指定を検査するテストを追加した。

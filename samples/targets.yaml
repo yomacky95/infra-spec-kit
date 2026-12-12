@@ -1,0 +1,63 @@
+version: "1.1"
+metadata:
+  project: 販売管理システム
+  environment: 本番
+  description: 業務データと監査ログを別のサブスクリプションで管理する
+targets:
+  - id: business
+    provider: azure
+    name: 業務データ
+    scope:
+      subscriptionName: 業務システム
+      subscriptionId: ${AZURE_APP_SUBSCRIPTION_ID}
+      resourceGroup: rg-data
+  - id: audit
+    provider: azure
+    name: 監査ログ
+    scope:
+      subscriptionName: 共通基盤
+      subscriptionId: ${AZURE_SHARED_SUBSCRIPTION_ID}
+      resourceGroup: rg-monitoring
+  - id: network
+    provider: azure
+    name: 共通ネットワーク
+    scope:
+      subscriptionName: 共通基盤
+      subscriptionId: ${AZURE_SHARED_SUBSCRIPTION_ID}
+      resourceGroup: rg-network
+resources:
+  - id: storage-app
+    target: business
+    name: stsampleapp001
+    type: Microsoft.Storage/storageAccounts
+    apiVersion: "2025-08-01"
+    design:
+      purpose: 売上明細の保存
+    expected:
+      location: japaneast
+      sku: {name: Standard_ZRS}
+      properties:
+        allowBlobPublicAccess: false
+        supportsHttpsTrafficOnly: true
+  - id: storage-logs
+    target: audit
+    name: stsamplelogs001
+    type: Microsoft.Storage/storageAccounts
+    apiVersion: "2025-08-01"
+    design:
+      purpose: 操作履歴と監査証跡の保管
+    expected:
+      location: japaneast
+      properties:
+        publicNetworkAccess: Disabled
+        minimumTlsVersion: TLS1_2
+  - id: network-monitor
+    target: network
+    name: widget-network
+    type: Example.Provider/widgets
+    apiVersion: "2099-01-01"
+    design:
+      purpose: ネットワーク監視（架空のリソース）
+    expected:
+      properties:
+        capacity: 10

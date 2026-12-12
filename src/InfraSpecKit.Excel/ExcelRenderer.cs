@@ -5,7 +5,7 @@ using InfraSpecKit.Core;
 
 namespace InfraSpecKit.Excel;
 
-public static class ExcelRenderer
+public static partial class ExcelRenderer
 {
     // Keep every foreground legible when a previewer drops cell fills.
     private static readonly XLColor Ink = XLColor.FromHtml("#182F4A");
@@ -25,25 +25,60 @@ public static class ExcelRenderer
         book.Style.Font.FontColor = Ink;
         var overview = book.AddWorksheet("設計概要");
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "設計概要", "API参照", "History" };
+        IXLWorksheet? history = null;
+        if (design.ChangeHistory.Count > 0)
+        {
+            history = book.AddWorksheet("変更履歴");
+            used.Add(history.Name);
+            ChangeHistory(history, design, overview);
+        }
+        IXLWorksheet? management = null, inventory = null;
+        var locations = new Dictionary<DesignTarget, IXLCell>();
+        if (design.Targets.Count > 0)
+        {
+            management = book.AddWorksheet("管理対象一覧");
+            inventory = book.AddWorksheet("リソース一覧");
+            used.Add(management.Name);
+            used.Add(inventory.Name);
+            Management(management, design, locations, overview, inventory);
+        }
         var targets = new Dictionary<string, IXLCell>(StringComparer.Ordinal);
-        foreach (var group in design.Resources.GroupBy(r => r.Type, StringComparer.Ordinal))
+        foreach (var group in design.Resources.GroupBy(r => (r.Target?.Provider, r.Type)))
         {
             var label = group.Select(r => r.TypeLabel).Distinct(StringComparer.Ordinal).ToArray();
-            string title = label.Length == 1 ? label[0] : group.Key;
+            string title = label.Length == 1 ? label[0] : group.Key.Type;
             var sheet = book.AddWorksheet(UniqueName(title, used));
-            Details(sheet, title, design, group.ToArray(), targets);
+            Details(sheet, title, design, group.ToArray(), targets, locations);
+            Link(sheet.Cell("C1"), (inventory ?? overview).Cell("A1"));
         }
         var reference = book.AddWorksheet("API参照");
-        Overview(overview, design, targets, reference);
-        Reference(reference, design, targets, overview);
-        foreach (var sheet in book.Worksheets.Skip(1).SkipLast(1))
+        if (inventory is null || management is null)
+            Overview(overview, design, targets, reference);
+        else
         {
-            Link(sheet.Cell("C1"), overview.Cell("A1"));
+            Summary(overview, design, management, inventory, targets, reference);
+            Inventory(inventory, design, locations, targets, overview, reference);
+        }
+        if (history is not null)
+        {
+            if (inventory is null)
+                Link(overview.Cell("E1"), history.Cell("A1"));
+            else
+            {
+                Link(overview.Cell("A9"), history.Cell("A1"));
+                Cell(overview, 9, 2, "設計の改訂内容");
+                Cell(overview, 9, 3, "変更履歴");
+                Cell(overview, 9, 4, "", bold: true).Value = design.ChangeHistory.Count;
+            }
+        }
+        Reference(reference, design, targets, overview);
+        foreach (var sheet in targets.Values.Select(c => c.Worksheet).Distinct())
+        {
             if (sheet.LastColumnUsed()!.ColumnNumber() == 4)
                 Link(sheet.Cell("D1"), reference.Cell("A1"));
         }
-        if (design.Resources.Count == 1)
-            book.Worksheet(2).SetTabActive();
+        if (inventory is null && design.Resources.Count == 1)
+            targets.Values.First().Worksheet.SetTabActive();
         if (output.CanRead && output.CanSeek)
             SaveWorkbook(book, output);
         else
@@ -120,7 +155,7 @@ public static class ExcelRenderer
     }
 
     private static void Details(IXLWorksheet sheet, string title, Design design,
-        DesignResource[] resources, Dictionary<string, IXLCell> targets)
+        DesignResource[] resources, Dictionary<string, IXLCell> targets, Dictionary<DesignTarget, IXLCell> locations)
     {
         bool explain = resources.Any(r => r.Parameters.Any(p => p.Description.Length > 0));
         int last = explain ? 4 : 3;
@@ -146,6 +181,13 @@ public static class ExcelRenderer
             row++;
             if (!explain)
                 Field(sheet, row++, 1, "論理 ID", r.Id, last);
+            if (r.Target is { } target)
+            {
+                Field(sheet, row, 1, "管理対象", TargetLabel(target), last);
+                SetLink(sheet.Cell(row++, 2), locations[target]);
+                foreach (var field in target.Fields)
+                    Field(sheet, row++, 1, field.Label, field.Value, last);
+            }
             foreach (var (name, value) in new[] { ("用途", r.Purpose), ("設計理由", r.Rationale),
                          ("関連要件 ID", r.Requirements), ("備考", r.Notes) })
                 if (value.Length > 0)
@@ -175,6 +217,9 @@ public static class ExcelRenderer
                 row++;
             }
         }
+        // Keep short multi-target tables together on paper, without shrinking long lists.
+        if (design.Targets.Count > 0 && sheet.Rows(1, row - 1).Sum(r => r.Height) <= 760)
+            sheet.PageSetup.FitToPages(1, 1);
         sheet.SheetView.FreezeRows(1);
     }
 
@@ -235,12 +280,17 @@ public static class ExcelRenderer
     {
         for (int i = 0; i < labels.Length; i++)
             Cell(sheet, row, i + 1, labels[i], bold: true).Style.Fill.BackgroundColor = Header;
-        sheet.Row(row).Height = 29;
+        sheet.Row(row).Height = Math.Max(29, sheet.Row(row).Height);
     }
 
     private static void Link(IXLCell cell, IXLCell target, string? text = null)
     {
         Cell(cell.Worksheet, cell.Address.RowNumber, cell.Address.ColumnNumber, text ?? target.Worksheet.Name);
+        SetLink(cell, target);
+    }
+
+    private static void SetLink(IXLCell cell, IXLCell target)
+    {
         cell.SetHyperlink(new XLHyperlink(target));
         cell.Style.Font.FontColor = Accent;
         cell.Style.Font.Underline = XLFontUnderlineValues.Single;

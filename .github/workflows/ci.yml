@@ -22,7 +22,12 @@ jobs:
         shell: pwsh
         run: ./scripts/Sync-DependencyDocs.ps1
       - run: dotnet build --no-restore --configuration Release
-      - run: dotnet test --no-build --configuration Release
+      - name: Run tests including CLI and workbook acceptance
+        run: dotnet test --no-build --configuration Release
       - run: dotnet format --verify-no-changes --no-restore
-      - name: Validate sample
-        run: dotnet run --project src/InfraSpecKit.Cli --configuration Release --no-build -- validate samples/storage.yaml --format json
+      - name: Exercise documented commands from the repository root
+        run: |
+          dotnet run --project src/InfraSpecKit.Cli --configuration Release --no-build -- validate samples/storage.yaml --format json
+          dotnet run --project src/InfraSpecKit.Cli --configuration Release --no-build -- render samples/widgets.yaml --format xlsx --output reports/widgets.xlsx
+          dotnet run --project src/InfraSpecKit.Cli --configuration Release --no-build -- render samples/storage.yaml --catalog samples/catalogs --output reports/storage.xlsx
+          dotnet run --project src/InfraSpecKit.Cli --configuration Release --no-build -- render samples/change-history.yaml --catalog samples/catalogs --output reports/change-history.xlsx

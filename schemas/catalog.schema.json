@@ -7,7 +7,7 @@
   "properties": {
     "formatVersion": { "type": "string", "const": "1.0" },
     "catalogVersion": { "$ref": "#/$defs/token" },
-    "provider": { "type": "string", "const": "azure" },
+    "provider": { "type": "string", "enum": ["azure", "example"] },
     "resourceType": { "$ref": "#/$defs/token" },
     "resourceLabel": { "$ref": "#/$defs/text" },
     "apiVersion": { "$ref": "#/$defs/token" },
