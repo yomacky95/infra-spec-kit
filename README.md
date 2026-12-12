@@ -4,7 +4,19 @@
 
 YAML を正本にインフラ設計を検証し、Excel パラメーターシートを生成する CLI。0.1.0 開発版では Azure のリソース種別を事前登録せずに、ローカルで YAML の基本構造とリソース ID の重複を検査できます。外部カタログを指定すると、設計値と組織ルールも検証できます。実環境との比較は今後の予定です。
 
-現在はソースから実行できます。[配布計画](docs/adr/0006-cli-distribution.md)では、.NET Tool による単発実行（`dnx`）とグローバルインストール、.NET 未導入環境向けの自己完結型単一ファイルを予定しています。正式なパッケージは未公開です。
+ソースからの実行に加え、[配布候補の作成と検査](docs/distribution.md)に対応しています。NuGet.org や GitHub Releases への正式公開はまだ行っていません。
+
+## 配布候補を使う
+
+.NET 10 SDK があれば、ローカルフィードから単発実行または継続利用できます。以下はリポジトリのルートで、検査済みの nupkg を `artifacts/candidates` に置いた場合の例です。
+
+```sh
+dnx infraspeckit@0.1.0 --source ./artifacts/candidates -- validate samples/storage.yaml --format json
+dotnet tool install --global infraspeckit --version 0.1.0 --source ./artifacts/candidates
+infraspeckit render samples/targets.yaml --catalog samples/catalogs --output reports/installed.xlsx
+```
+
+.NET を導入しない場合は、OS と CPU に合う ZIP の SHA-256 を照合して展開します。Windows では `.\infraspeckit.exe --help`、Linux と macOS では `chmod +x ./infraspeckit` の後に `./infraspeckit --help` を実行します。[同梱 README](packaging/README.md) に単体で試せる設計例を載せています。利用環境ごとの確認範囲と署名・展開の制約は[配布手順](docs/distribution.md)を参照してください。
 
 ## 動作確認
 

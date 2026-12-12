@@ -1,5 +1,12 @@
 # 開発状況
 
+## 2026-12-13 — M4 非公開の配布候補
+
+- [#8](https://github.com/yomacky95/infra-spec-kit/issues/8)・[#9](https://github.com/yomacky95/infra-spec-kit/issues/9)・[#10](https://github.com/yomacky95/infra-spec-kit/issues/10) の[生成と検査](distribution.md)を追加。1つの CLI から .NET Tool、6 RID の単体版、マニフェスト、SHA-256 を生成する。公開操作は含めない。
+- Windows x64 で SDK 10.0.401、ランタイム 10.0.12 を使用。隔離した dnx・グローバルインストール・単体版で JSON、終了コード 0/1/2、変更履歴付き Excel が一致。全6 RID の生成とランタイムの版・MIT 表示・告知を確認した。
+- Debug と Release の各152テスト、書式検査、NuGet 台帳30件が成功。復元済みパッケージの脆弱性照会で該当なし。実行 OS ごとの結果は対象 PR の CI を参照。
+- Windows・macOS は .NET 未導入端末での確認、配布用署名・公証が残る。Private の間は GitHub の非公開報告フォームの開設を確認できない。公開判断前に [SECURITY.md](../SECURITY.md) と監査範囲を再確認する。
+
 ## 2026-12-13 — 機能 MVP の受け入れ検査
 
 - [#7](https://github.com/yomacky95/infra-spec-kit/issues/7) で空の作業フォルダーから実際の CLI を起動する11ケースを追加。カタログ有無、複数の管理対象、変更履歴、失敗時の診断と出力抑止を確認し、CI に README の実行例を追加した。

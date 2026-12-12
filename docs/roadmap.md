@@ -1,6 +1,6 @@
 # ロードマップ
 
-[GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で受け入れ条件と進捗を管理する。M3 の[受け入れ検査](mvp-acceptance.md)を CI に追加した。次は M4 の [#8 .NET Tool](https://github.com/yomacky95/infra-spec-kit/issues/8)。[開発記録](development-status.md)も参照。
+[GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で受け入れ条件と進捗を管理する。M4 の[非公開の配布候補生成・検査](distribution.md)を追加した。正式な対応範囲と公開判断は[開発記録](development-status.md)の未確認事項を含めて決定する。
 
 | Milestone | 到達点 | Issue |
 | --- | --- | --- |

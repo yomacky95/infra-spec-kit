@@ -1,6 +1,8 @@
 # セキュリティ
 
-脆弱性は公開 Issue に書かず、利用可能なら GitHub の非公開脆弱性報告、未開設時は組織内の非公開経路で管理者へ連絡してください。専用窓口は公開前に決定します。
+脆弱性の詳細を Issue・PR・Actions のログに書かないでください。Private 運用中は、アクセスを付与した管理者へ既存の非公開経路で連絡してください。報告には影響する版、OS、秘密を除いた再現手順を含めてください。
+
+公開後の窓口は GitHub の [Report a vulnerability](https://github.com/yomacky95/infra-spec-kit/security/advisories/new) を予定しています。現在は未開設です。一般公開の判断時に、管理者が[非公開報告の設定](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository)とフォームの利用可否を確認するまで配布を保留します。
 
 サンプルには架空の識別子を使い、認証情報や実測データを添付しないでください。ファイル名、論理 ID、プロパティ名は診断に含まれます。現段階ではファイル全体をメモリに読み込むため、信頼できるサイズの入力を使用してください。Azure への通信や変数展開はありません。
 
