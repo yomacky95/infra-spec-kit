@@ -26,14 +26,16 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/invalid
 
 ## Excel パラメーターシートを作る
 
-次のコマンドは検証に成功すると、表紙・リソース一覧・リソース種別ごとの詳細を含む Excel ファイルを生成します。Excel のインストールは不要です。
+検証に成功すると、設計概要・種別ごとの設定表・API 参照を含む Excel ファイルを生成します。Excel のインストールは不要です。
 
 ```sh
 dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/widgets.yaml --format xlsx --output reports/widgets.xlsx
 dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/storage.yaml --catalog samples/catalogs --output reports/storage.xlsx
 ```
 
-1つ目はカタログを使わず、設定項目名に API パスを表示します。2つ目はカタログに日本語名のある項目だけ表示名を置き換え、全7項目を残します。既存ファイルは上書きしないので、再実行時は別の出力名を指定してください。
+1つ目はカタログを使わず、設定項目名に API パスを表示します。2つ目は「ストレージ アカウント」で7項目の設計値と意味を確認できます。たとえば性能と冗長性は「標準・ゾーン冗長（ZRS）」と表示され、元の値 `Standard_ZRS` は「API参照」で確認できます。[表示名・表示値の定義](docs/catalog-format.md#設定表の表示)は YAML で変更できます。
+
+既存ファイルは上書きしないので、再実行時は別の出力名を指定してください。
 
 秘密の実値は YAML に記載しないでください。一般的な機密キーに加えて、独自の機密項目にはカタログで `sensitive: true` を指定できます。[マスキングの範囲と制限](docs/cli-reference.md#機密情報の扱い)を参照してください。
 

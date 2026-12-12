@@ -15,6 +15,40 @@ public class CatalogTests
     private static ValidationResult Validate(string yaml) =>
         SpecificationValidator.Validate(Spec, "spec.yaml", [new("catalog.yaml", yaml)]);
 
+    [Theory]
+    [InlineData("[{value: 1, label: a}, {value: 1.0, label: b}]", "ISK307")]
+    [InlineData("[{value: [a], label: invalid}]", "ISK307")]
+    [InlineData("[{value: 0, label: ''}]", "ISK204")]
+    [InlineData("[{value: 0}]", "ISK201")]
+    public void RejectsAmbiguousOrIncompleteValueLabels(string pairs, string code)
+    {
+        var result = Validate(Widgets.Replace("order: 10", $"order: 10\n    valueLabels: {pairs}"));
+        var error = Assert.Single(result.Diagnostics);
+        Assert.Equal(code, error.Code);
+        Assert.StartsWith("/display/0/valueLabels/", error.Path);
+    }
+
+    [Fact]
+    public void DisplayLabelsRespectJsonTypesAndDoNotChangeTheStoredValue()
+    {
+        var catalog = Widgets.Replace("order: 10", """
+            order: 10
+                description: fallback
+                valueLabels:
+                  - {value: '0', label: string}
+                  - {value: false, label: boolean}
+                  - {value: 0, label: zero}
+            """);
+        var result = SpecificationValidator.ReadDesign(Spec, "spec.yaml", out var design,
+            [new("catalog.yaml", catalog)]);
+        Assert.Empty(result.Diagnostics);
+        Assert.NotNull(design);
+        var parameter = design.Resources.Single().Parameters[0];
+        Assert.Equal("0", parameter.Value);
+        Assert.Equal("zero", parameter.DisplayValue);
+        Assert.Equal("fallback", parameter.Description);
+    }
+
     [Fact]
     public void ApiDisplayAndPolicyAreIndependent()
     {

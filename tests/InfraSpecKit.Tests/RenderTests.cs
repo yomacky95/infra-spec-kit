@@ -50,36 +50,61 @@ public sealed class RenderTests : IDisposable
                 .Select(e => e.Description));
 
         using var book = new XLWorkbook(Output);
-        Assert.Equal(["表紙", "リソース一覧", "storageAccounts"], book.Worksheets.Select(s => s.Name));
-        Assert.Equal("SampleApplication", book.Worksheet(1).Cell("C8").GetString());
-        Assert.Equal("production", book.Worksheet(1).Cell("C9").GetString());
-        Assert.Equal("7", book.Worksheet(1).Cell("E6").GetString());
-        Assert.Equal("storage-main", book.Worksheet(2).Cell("A5").GetString());
-        Assert.Equal("storageAccounts", book.Worksheet(2).Cell("E5").GetString());
-        var sheet = book.Worksheet(3);
-        Assert.Equal(11, sheet.LastRowUsed()!.RowNumber());
-        Assert.Equal("stsampleprod001", sheet.Cell("B5").GetString());
-        Assert.Equal("可用性とセキュリティの確保", sheet.Cell("H5").GetString());
-        Assert.Equal("SEC-001, AVL-001", sheet.Cell("I5").GetString());
-        Assert.Equal("公開範囲は運用開始前に再確認", sheet.Cell("J5").GetString());
-        Assert.Equal("/sku/name", sheet.Cell("D7").GetString());
-        Assert.Equal("Standard_ZRS", sheet.Cell("G7").GetString());
-        Assert.Equal(catalog ? "パブリック ネットワーク アクセス" : "/properties/publicNetworkAccess", sheet.Cell("D9").GetString());
-        Assert.Equal("false", sheet.Cell("G10").GetString());
+        string title = catalog ? "ストレージ アカウント" : "storageAccounts";
+        Assert.Equal(["設計概要", title, "API参照"], book.Worksheets.Select(s => s.Name));
+        var overview = book.Worksheet(1);
+        Assert.Equal("SampleApplication", overview.Cell("B2").GetString());
+        Assert.Equal("production", overview.Cell("E2").GetString());
+        Assert.Equal(7, overview.Cell("E8").GetDouble());
+        Assert.Equal("storage-main", overview.Cell("D8").GetString());
+        Assert.Equal(title, overview.Cell("B8").GetString());
+        Assert.True(overview.Cell("B8").HasHyperlink);
+        var sheet = book.Worksheet(2);
+        Assert.True(sheet.TabActive);
+        Assert.Equal("stsampleprod001", sheet.Cell("B3").GetString());
+        Assert.Single(sheet.CellsUsed(), c => c.GetString() == "可用性とセキュリティの確保");
+        Assert.Single(sheet.CellsUsed(), c => c.GetString() == "SEC-001, AVL-001");
+        Assert.Single(sheet.CellsUsed(), c => c.GetString() == "公開範囲は運用開始前に再確認");
+        Assert.Equal(catalog ? 4 : 3, sheet.LastColumnUsed()!.ColumnNumber());
+        var reference = book.Worksheet(3);
+        Assert.Equal(10, reference.LastRowUsed()!.RowNumber());
+        Assert.Equal("/sku/name", reference.Cell("B6").GetString());
+        Assert.Equal("Standard_ZRS", reference.Cell("C6").GetString());
+        if (catalog)
+        {
+            Assert.Equal(["分類", "設定項目", "設計値", "設定の意味"],
+                sheet.Row(9).Cells(1, 4).Select(c => c.GetString()));
+            Assert.Equal("東日本", sheet.Cell("C10").GetString());
+            Assert.Equal("標準・ゾーン冗長（ZRS）", sheet.Cell("C12").GetString());
+            Assert.Contains("可用性ゾーン", sheet.Cell("D12").GetString());
+            Assert.Equal("Blob の匿名アクセス", sheet.Cell("B14").GetString());
+            Assert.Equal("許可しない", sheet.Cell("C14").GetString());
+            Assert.Equal("false", reference.Cell("C8").GetString());
+            Assert.DoesNotContain(sheet.CellsUsed(), c => c.GetString().StartsWith("/properties/"));
+        }
+        else
+            Assert.Equal("/sku/name", sheet.Cell("B13").GetString());
+
+        // Some previews omit the background. Every populated cell must work on white.
+        foreach (var cell in book.Worksheets.SelectMany(s => s.CellsUsed()))
+        {
+            var color = cell.Style.Font.FontColor.Color;
+            Assert.True(color.R < 120 && color.G < 120 && color.B < 140, cell.Address.ToString());
+        }
     }
 
     [Fact]
-    public void PartialDisplayUsesOrderAndKeepsUnregisteredValues()
+    public void PartialDisplayKeepsUnregisteredValues()
     {
         Render(Sample("widgets.yaml"), 0, "--catalog", Sample("catalogs"));
         using var book = new XLWorkbook(Output);
         var sheet = book.Worksheet("widgets");
-        Assert.Equal("Sizing", sheet.Cell("C5").GetString());
-        Assert.Equal("容量", sheet.Cell("D5").GetString());
-        Assert.Equal("/properties/capacity", sheet.Cell("E5").GetString());
-        Assert.Equal("0", sheet.Cell("G5").GetString());
-        Assert.Equal("/properties/featureEnabled", sheet.Cell("D6").GetString());
-        Assert.Equal("false", sheet.Cell("G6").GetString());
+        Assert.Equal("基本設定", sheet.Cell("A7").GetString());
+        Assert.Equal("容量", sheet.Cell("B7").GetString());
+        Assert.Equal("/properties/capacity", book.Worksheet(3).Cell("B4").GetString());
+        Assert.Equal("0", sheet.Cell("C7").GetString());
+        Assert.Equal("/properties/featureEnabled", sheet.Cell("B8").GetString());
+        Assert.Equal("false", sheet.Cell("C8").GetString());
     }
 
     private const string Header = """
@@ -93,7 +118,7 @@ public sealed class RenderTests : IDisposable
     public void GroupsResourcesByFullTypeAndDisambiguatesSheetNames()
     {
         string yaml = Header;
-        string[] types = ["A/items", "B/ITEMS", "A/items", "A/a:b?*", "A/" + new string('x', 40), "A/表紙"];
+        string[] types = ["A/items", "B/ITEMS", "A/items", "A/a:b?*", "A/" + new string('x', 40), "A/設計概要"];
         for (int i = 0; i < types.Length; i++)
             yaml += $$"""
 
@@ -106,11 +131,11 @@ public sealed class RenderTests : IDisposable
         Render(Input("multi.yaml", yaml), 0);
         using var book = new XLWorkbook(Output);
         Assert.Equal(7, book.Worksheets.Count);
-        Assert.Equal("item-2", book.Worksheet("items").Cell("A6").GetString());
-        Assert.Equal("ITEMS (2)", book.Worksheet(2).Cell("E6").GetString());
-        Assert.Equal("a_b__", book.Worksheet(5).Name);
-        Assert.Equal(31, book.Worksheet(6).Name.Length);
-        Assert.Equal("表紙 (2)", book.Worksheet(7).Name);
+        Assert.Equal("item-2", book.Worksheet("items").Cell("B10").GetString());
+        Assert.Equal("ITEMS (2)", book.Worksheet(1).Cell("B9").GetString());
+        Assert.Equal("a_b__", book.Worksheet(4).Name);
+        Assert.Equal(31, book.Worksheet(5).Name.Length);
+        Assert.Equal("設計概要 (2)", book.Worksheet(6).Name);
     }
 
     [Theory]
@@ -147,23 +172,26 @@ public sealed class RenderTests : IDisposable
             policy:
               - {path: /internal, sensitive: true}
             display:
-              - {path: /custom, name: {en: Custom}, order: 1}
+              - path: /custom
+                name: {en: Custom}
+                order: 1
+                valueLabels: [{value: normal-text, label: secret-alias, description: private-alias}]
             """);
         var json = Render(path, 0, useCatalog ? ["--catalog", catalog] : []);
         Assert.DoesNotContain("private-sentinel", json.GetRawText());
         using (var book = new XLWorkbook(Output))
         {
             var sheet = book.Worksheet(3);
-            var values = sheet.RowsUsed().Skip(3).ToDictionary(r => r.Cell(5).GetString(), r => r.Cell(7).GetString());
+            var values = sheet.RowsUsed().Skip(3).ToDictionary(r => r.Cell(2).GetString(), r => r.Cell(3).GetString());
             string[] expected = ["null", "false", "0", "\"\"", "[]", "{}", "0", "=1+1", "+2", "-3", "@SUM(A1)", "'literal"];
             for (int i = 0; i < expected.Length; i++)
                 Assert.Equal(expected[i], values[$"/a~1b~0/{i}"]);
             Assert.Equal(useCatalog ? "[MASKED]" : "normal-text", values["/custom"]);
-            Assert.Equal(useCatalog ? "/custom" : "/a~1b~0/0", sheet.Cell("D5").GetString());
+            Assert.Equal(useCatalog ? "/custom" : "/a~1b~0/0", sheet.Cell("B4").GetString());
             Assert.Equal("[MASKED]", values["/adminPassword"]);
             Assert.Equal("[MASKED]", values["/config/0/value"]);
-            Assert.Equal("=2+2", sheet.Cell("B5").GetString());
-            Assert.Equal("[MASKED]", sheet.Cell("H5").GetString());
+            Assert.Equal("=2+2", book.Worksheet(2).Cell("B3").GetString());
+            Assert.Equal("[MASKED]", book.Worksheet(2).Cell("B6").GetString());
         }
         using var archive = ZipFile.OpenRead(Output);
         foreach (var part in archive.Entries.Where(e => e.FullName.EndsWith(".xml") || e.FullName.EndsWith(".rels")))
@@ -175,6 +203,8 @@ public sealed class RenderTests : IDisposable
             if (useCatalog)
             {
                 Assert.DoesNotContain("normal-text", xml.ToString());
+                Assert.DoesNotContain("secret-alias", xml.ToString());
+                Assert.DoesNotContain("private-alias", xml.ToString());
                 Assert.DoesNotContain("private-data", xml.ToString());
             }
         }

@@ -1,5 +1,15 @@
 # 開発状況
 
+## 2026-12-13 — Excel パラメーターシートの再設計
+
+- [#6](https://github.com/yomacky95/infra-spec-kit/issues/6) のレビューを受け、設計概要・種別ごとの設定表・API参照の構成に変更した。[ADR 0007](adr/0007-excel-rendering.md)に理由を記録。旧シート名・列位置に依存する参照は更新が必要。
+- [表示定義](catalog-format.md#設定表の表示)から日本語の設定名、値、意味を引けるようにした。サンプルの7項目に表示を追加。型の検査範囲は従来の3項目を維持した。
+- Excel で2例を読み戻し、初期表示と目次リンクを確認。Storage Account では印刷と背景色を除いたプレビューでも可読性を確認した。アプリ内プレビューごとの再現性は未確認。
+- Windows の Debug と Release で警告・エラー0、両構成で全107テストが成功。書式検査と依存台帳30件の照合も成功した。NuGet の脆弱性照会で該当なし。
+- 次は [#7 機能 MVP 受け入れ検証](https://github.com/yomacky95/infra-spec-kit/issues/7)。公開判断は引き続き [M4 の検証後](roadmap.md#oss-公開の目標)。
+
+以下は各作業の完了時点の記録。現在の公開条件と次の作業は上記を参照。
+
 ## 2026-12-13 — 汎用 Excel 出力
 
 - [#6](https://github.com/yomacky95/infra-spec-kit/issues/6) で [render](cli-reference.md#excel-出力) を追加。カタログなしでも表紙・一覧・種別ごとのシートを生成する。日本語名がない項目も API パスで追跡できる。
@@ -7,8 +17,6 @@
 - ClosedXML 0.105.1 と推移的依存7件を追加し、フォントの告知も更新した。依存台帳30件の照合に成功。NuGet の脆弱性照会で該当なし。配布物の実ファイルと告知は M4 で再確認する。
 - Windows で Debug・Release とも警告・エラー0、全102テストと書式検査が成功。README の2例を生成し、Excel で両サンプルのシートと主要セルを確認。Storage Account の印刷レイアウトも確認した。
 - 次は [#7 クリーンな環境での機能 MVP 受け入れ検証](https://github.com/yomacky95/infra-spec-kit/issues/7)。公開判断は [M4 の検証後](roadmap.md#oss-公開の目標)。
-
-以下は各作業の完了時点の記録。現在の公開条件と次の作業は上記を参照。
 
 ## 2026-12-13 — 設計値と組織ポリシーの検証
 

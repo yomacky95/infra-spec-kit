@@ -8,7 +8,7 @@ public sealed record CatalogSource(string File, string Yaml);
 internal sealed record CatalogKey(string Provider, string ResourceType, string ApiVersion);
 
 internal sealed record Catalog(
-    CatalogKey Key, string Version, string File,
+    CatalogKey Key, string Version, string File, string? ResourceLabel,
     IReadOnlyDictionary<string, JsonElement> Properties,
     IReadOnlyDictionary<string, JsonElement> Display,
     IReadOnlyDictionary<string, JsonElement> Policy)
@@ -54,6 +54,20 @@ internal sealed record Catalog(
                 if (!entries.TryAdd(item.GetProperty("path").GetString()!, item))
                     Error("ISK301", location + "/path", "Duplicate path in catalog section.");
 
+                if (item.TryGetProperty("valueLabels", out var labels))
+                {
+                    var seen = new List<JsonElement>();
+                    foreach (var pair in labels.EnumerateArray())
+                    {
+                        var value = pair.GetProperty("value");
+                        if (value.ValueKind is JsonValueKind.Object or JsonValueKind.Array ||
+                            seen.Any(v => JsonElement.DeepEquals(v, value)))
+                            Error("ISK307", $"{location}/valueLabels/{seen.Count}/value",
+                                "Each display value must be a distinct scalar.");
+                        seen.Add(value);
+                    }
+                }
+
                 if (item.TryGetProperty("allowedValues", out var values))
                 {
                     string type = item.GetProperty("type").GetString()!;
@@ -72,6 +86,7 @@ internal sealed record Catalog(
         var key = new CatalogKey(root.GetProperty("provider").GetString()!,
             root.GetProperty("resourceType").GetString()!, root.GetProperty("apiVersion").GetString()!);
         return new(key, root.GetProperty("catalogVersion").GetString()!, source.File,
+            root.TryGetProperty("resourceLabel", out var label) ? label.GetString() : null,
             Index("properties"), Index("display"), Index("policy"));
     }
 }

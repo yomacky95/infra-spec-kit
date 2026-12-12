@@ -9,6 +9,7 @@
     "catalogVersion": { "$ref": "#/$defs/token" },
     "provider": { "type": "string", "const": "azure" },
     "resourceType": { "$ref": "#/$defs/token" },
+    "resourceLabel": { "$ref": "#/$defs/text" },
     "apiVersion": { "$ref": "#/$defs/token" },
     "properties": {
       "type": "array",
@@ -44,6 +45,21 @@
             }
           },
           "category": { "$ref": "#/$defs/text" },
+          "description": { "$ref": "#/$defs/text" },
+          "valueLabels": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["value", "label"],
+              "properties": {
+                "value": {},
+                "label": { "$ref": "#/$defs/text" },
+                "description": { "$ref": "#/$defs/text" }
+              }
+            }
+          },
           "order": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
         }
       }

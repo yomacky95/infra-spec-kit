@@ -3,6 +3,7 @@ formatVersion: "1.0"
 catalogVersion: "2026.12"
 provider: azure
 resourceType: Microsoft.Storage/storageAccounts
+resourceLabel: ストレージ アカウント
 apiVersion: "2025-08-01"
 properties:
   - path: /properties/publicNetworkAccess
@@ -13,7 +14,56 @@ properties:
   - path: /properties/supportsHttpsTrafficOnly
     type: boolean
 display:
+  - path: /location
+    name: {ja: 配置リージョン, en: Region}
+    category: 基本設定
+    order: 10
+    description: データを保存する主なリージョン
+    valueLabels:
+      - {value: japaneast, label: 東日本}
+  - path: /kind
+    name: {ja: アカウントの種類, en: Account kind}
+    category: 基本設定
+    order: 20
+    description: 利用できるストレージサービスの種類を決める
+    valueLabels:
+      - {value: StorageV2, label: 汎用 v2, description: Blob・Files・Queue・Table に対応}
+  - path: /sku/name
+    name: {ja: 性能と冗長性, en: Performance and redundancy}
+    category: 可用性
+    order: 30
+    description: 性能レベルとデータの複製方式
+    valueLabels:
+      - {value: Standard_ZRS, label: 標準・ゾーン冗長（ZRS）, description: 同じリージョンの複数の可用性ゾーンに複製}
   - path: /properties/publicNetworkAccess
-    name:
-      ja: パブリック ネットワーク アクセス
-      en: Public network access
+    name: {ja: 公開ネットワークからの接続, en: Public network access}
+    category: ネットワーク
+    order: 40
+    description: 公開エンドポイントへの接続を許可するか
+    valueLabels:
+      - {value: Disabled, label: 無効, description: 公開エンドポイントからの接続を遮断}
+      - {value: Enabled, label: 有効}
+      - {value: SecuredByPerimeter, label: ネットワーク境界で制御}
+  - path: /properties/allowBlobPublicAccess
+    name: {ja: Blob の匿名アクセス, en: Allow anonymous blob access}
+    category: アクセス制御
+    order: 50
+    description: コンテナー単位で匿名読み取りを設定できるか
+    valueLabels:
+      - {value: false, label: 許可しない, description: 認証なしでの Blob の読み取りを禁止}
+      - {value: true, label: 許可する}
+  - path: /properties/supportsHttpsTrafficOnly
+    name: {ja: HTTPS の必須化, en: Require HTTPS}
+    category: 通信の保護
+    order: 60
+    description: 暗号化されていない HTTP 接続を拒否するか
+    valueLabels:
+      - {value: true, label: 必須, description: 暗号化されていない HTTP 接続を拒否}
+      - {value: false, label: 任意}
+  - path: /properties/minimumTlsVersion
+    name: {ja: 最小 TLS バージョン, en: Minimum TLS version}
+    category: 通信の保護
+    order: 70
+    description: クライアントの接続に必要な TLS の下限
+    valueLabels:
+      - {value: TLS1_2, label: TLS 1.2, description: TLS 1.2 未満の接続を拒否}

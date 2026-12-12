@@ -5,10 +5,11 @@ namespace InfraSpecKit.Core;
 public sealed record Design(string Project, string Environment, string Description, string Provider,
     string ResourceGroup, IReadOnlyList<DesignResource> Resources);
 
-public sealed record DesignResource(string Id, string Name, string Type, string ApiVersion, string CatalogVersion,
+public sealed record DesignResource(string Id, string Name, string Type, string TypeLabel, string ApiVersion, string CatalogVersion,
     string Purpose, string Rationale, string Requirements, string Notes, IReadOnlyList<DesignParameter> Parameters);
 
-public sealed record DesignParameter(string Category, string Name, string Path, string Type, string Value, double Order);
+public sealed record DesignParameter(string Category, string Name, string Path, string Type, string Value,
+    string DisplayValue, string Description, double Order);
 
 // Only the protected projection crosses the reporting boundary.
 internal static class DesignReader
@@ -27,7 +28,9 @@ internal static class DesignReader
                 ? string.Join(", ", ids.EnumerateArray().Select(id => Redaction.Text(id.GetString()!))) : "";
             var parameters = new List<DesignParameter>();
             Collect(item.GetProperty("expected"), "", false, catalog, parameters);
-            resources.Add(new(Text(item, "id"), Text(item, "name"), Text(item, "type"), Text(item, "apiVersion"),
+            string type = Text(item, "type");
+            resources.Add(new(Text(item, "id"), Text(item, "name"), type,
+                Redaction.Text(catalog?.ResourceLabel ?? type), Text(item, "apiVersion"),
                 catalog?.Version ?? "", Text(design, "purpose"), Text(design, "rationale"), requirements,
                 Text(design, "notes"), parameters.OrderBy(p => p.Order).ToArray()));
         }
@@ -60,14 +63,7 @@ internal static class DesignReader
 
         string label = path;
         string category = "一般";
-        double order = double.MaxValue;
-        if (catalog is not null && catalog.Display.TryGetValue(path, out var display))
-        {
-            label = Text(display.GetProperty("name"), "ja", path);
-            category = Text(display, "category", category);
-            if (display.TryGetProperty("order", out var position))
-                order = position.GetDouble();
-        }
+        string description = "";
         string text = mask ? Redaction.Mask : value.ValueKind switch
         {
             JsonValueKind.String => value.GetString() is { Length: > 0 } s ? Redaction.Text(s) : "\"\"",
@@ -75,7 +71,28 @@ internal static class DesignReader
             JsonValueKind.Array => "[]",
             _ => value.GetRawText()
         };
-        rows.Add(new(category, label, path, Catalog.ValueType(value), text, order));
+        string shown = text;
+        double order = double.MaxValue;
+        if (catalog is not null && catalog.Display.TryGetValue(path, out var display))
+        {
+            label = Text(display.GetProperty("name"), "ja", path);
+            category = Text(display, "category", category);
+            description = Text(display, "description");
+            // Never turn a masked value into a label, even when a catalog supplies one.
+            if (text != Redaction.Mask && display.TryGetProperty("valueLabels", out var labels))
+            {
+                foreach (var pair in labels.EnumerateArray())
+                    if (JsonElement.DeepEquals(pair.GetProperty("value"), value))
+                    {
+                        shown = Text(pair, "label");
+                        description = Text(pair, "description", description);
+                        break;
+                    }
+            }
+            if (display.TryGetProperty("order", out var position))
+                order = position.GetDouble();
+        }
+        rows.Add(new(category, label, path, Catalog.ValueType(value), text, shown, description, order));
     }
 
     private static bool Sensitive(IReadOnlyDictionary<string, JsonElement> rules, string path) =>

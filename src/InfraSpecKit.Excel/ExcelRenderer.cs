@@ -5,43 +5,43 @@ namespace InfraSpecKit.Excel;
 
 public static class ExcelRenderer
 {
-    private static readonly XLColor Navy = XLColor.FromHtml("#17324D");
-    private static readonly XLColor Teal = XLColor.FromHtml("#096B68");
-    private static readonly XLColor Mist = XLColor.FromHtml("#E4F4F0");
-    private static readonly XLColor Stripe = XLColor.FromHtml("#F1F5F9");
-    private static readonly XLColor Ink = XLColor.FromHtml("#203A50");
+    // Keep every foreground legible when a previewer drops cell fills.
+    private static readonly XLColor Ink = XLColor.FromHtml("#182F4A");
+    private static readonly XLColor Accent = XLColor.FromHtml("#12537D");
+    private static readonly XLColor Rule = XLColor.FromHtml("#C8D6E4");
+    private static readonly XLColor Header = XLColor.FromHtml("#DCEAF6");
+    private static readonly XLColor Subtle = XLColor.FromHtml("#F0F5F9");
+    private static readonly XLColor ValueFill = XLColor.FromHtml("#E6F5F0");
+    private static readonly XLColor ValueInk = XLColor.FromHtml("#075749");
 
     public static void Write(Design design, Stream output)
     {
         using var book = new XLWorkbook();
         book.Properties.Author = "InfraSpecKit";
         book.Style.Font.FontName = "Yu Gothic";
-        book.Style.Font.FontSize = 10;
+        book.Style.Font.FontSize = 11;
         book.Style.Font.FontColor = Ink;
-        var groups = design.Resources.GroupBy(r => r.Type, StringComparer.Ordinal).ToArray();
-        Cover(book.AddWorksheet("表紙"), design, groups.Length);
-        var index = book.AddWorksheet("リソース一覧");
-        var names = new Dictionary<string, string>(StringComparer.Ordinal);
-        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "表紙", "リソース一覧", "History" };
-        foreach (var group in groups)
+        var overview = book.AddWorksheet("設計概要");
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "設計概要", "API参照", "History" };
+        var targets = new Dictionary<string, IXLCell>(StringComparer.Ordinal);
+        foreach (var group in design.Resources.GroupBy(r => r.Type, StringComparer.Ordinal))
         {
-            string name = UniqueName(group.Key, used);
-            names.Add(group.Key, name);
-            var rows = group.SelectMany(r => r.Parameters.Select(p => new[]
-            {
-                r.Id, r.Name, p.Category, p.Name, p.Path, p.Type, p.Value, r.Rationale, r.Requirements, r.Notes
-            }));
-            Table(book.AddWorksheet(name), group.Key, $"{design.Project}   /   {design.Environment}   ·   設計パラメーター",
-                ["論理 ID", "リソース名", "設定分類", "設定項目", "API パス", "型", "設計値", "設計理由", "関連要件 ID", "備考"],
-                [20, 25, 17, 32, 45, 13, 27, 34, 22, 30], rows);
+            var label = group.Select(r => r.TypeLabel).Distinct(StringComparer.Ordinal).ToArray();
+            string title = label.Length == 1 ? label[0] : group.Key;
+            var sheet = book.AddWorksheet(UniqueName(title, used));
+            Details(sheet, title, design, group.ToArray(), targets);
         }
-        Table(index, "リソース一覧", $"{design.Project}   /   {design.Environment}   ·   {design.Resources.Count} resources",
-            ["論理 ID", "リソース名", "リソース種別", "API 版", "詳細シート", "用途", "カタログ版", "関連要件 ID"],
-            [20, 26, 43, 18, 30, 36, 18, 26],
-            design.Resources.Select(r => new[]
-            {
-                r.Id, r.Name, r.Type, r.ApiVersion, names[r.Type], r.Purpose, r.CatalogVersion, r.Requirements
-            }));
+        var reference = book.AddWorksheet("API参照");
+        Overview(overview, design, targets, reference);
+        Reference(reference, design, targets, overview);
+        foreach (var sheet in book.Worksheets.Skip(1).SkipLast(1))
+        {
+            Link(sheet.Cell("C1"), overview.Cell("A1"));
+            if (sheet.LastColumnUsed()!.ColumnNumber() == 4)
+                Link(sheet.Cell("D1"), reference.Cell("A1"));
+        }
+        if (design.Resources.Count == 1)
+            book.Worksheet(2).SetTabActive();
         book.SaveAs(output);
     }
 
@@ -63,109 +63,188 @@ public static class ExcelRenderer
         }
     }
 
-    private static void Cover(IXLWorksheet sheet, Design design, int types)
+    private static void Overview(IXLWorksheet sheet, Design design,
+        Dictionary<string, IXLCell> targets, IXLWorksheet reference)
     {
-        sheet.ShowGridLines = false;
-        sheet.TabColor = Navy;
-        sheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
-        sheet.PageSetup.FitToPages(1, 1);
-        sheet.Columns(1, 6).Width = 19;
-        Banner(sheet, 1, 1, 6, "InfraSpecKit     /     INFRASTRUCTURE DESIGN", Teal, XLColor.White, 11, 28);
-        Banner(sheet, 2, 1, 6, "インフラ設計パラメーターシート", Navy, XLColor.White, 21, 56);
-        Banner(sheet, 3, 1, 6, design.Project, Navy, XLColor.White, 14, 36);
-        string[] labels = ["リソース数", "リソース種別数", "設定項目数"];
-        int[] counts = [design.Resources.Count, types, design.Resources.Sum(r => r.Parameters.Count)];
-        for (int i = 0; i < labels.Length; i++)
-        {
-            int start = i * 2 + 1;
-            var color = i == 1 ? Stripe : Mist;
-            Banner(sheet, 5, start, start + 1, labels[i], color, Teal, 10, 24);
-            Banner(sheet, 6, start, start + 1, counts[i].ToString(), color, Navy, 18, 36);
-        }
-        (string Label, string Value)[] info =
-        [
-            ("プロジェクト", design.Project), ("環境", design.Environment), ("プロバイダー", design.Provider),
-            ("リソースグループ", design.ResourceGroup), ("説明", design.Description)
-        ];
-        for (int i = 0; i < info.Length; i++)
-        {
-            Banner(sheet, i + 8, 1, 2, info[i].Label, Teal, XLColor.White, 10, 32);
-            Banner(sheet, i + 8, 3, 6, info[i].Value, i % 2 == 0 ? Stripe : XLColor.White, Ink, 11, 32);
-        }
-        Banner(sheet, 14, 1, 6, "読み方", Navy, XLColor.White, 11, 26);
-        Banner(sheet, 15, 1, 6, "リソース一覧の「詳細シート」から種別別の設計値を参照できます。API パスは expected からの相対位置です。", Stripe, Ink, 10, 38);
-        Banner(sheet, 16, 1, 6, "設計の正本は YAML です。非表示の値は [MASKED]、空文字列は \"\" と表記しています。", Mist, Teal, 10, 32);
-    }
-
-    private static void Table(IXLWorksheet sheet, string title, string subtitle,
-        string[] headers, int[] widths, IEnumerable<string[]> rows)
-    {
-        sheet.ShowGridLines = false;
-        sheet.TabColor = Teal;
-        sheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
-        sheet.PageSetup.FitToPages(1, 0);
-        sheet.PageSetup.SetRowsToRepeatAtTop(1, 4);
-        Banner(sheet, 1, 1, headers.Length, title, Navy, XLColor.White, 15, 37);
-        Banner(sheet, 2, 1, headers.Length, subtitle, Mist, Teal, 10, 25);
-        sheet.Row(3).Height = 7;
-        for (int i = 0; i < headers.Length; i++)
-        {
-            sheet.Column(i + 1).Width = widths[i];
-            Put(sheet.Cell(4, i + 1), headers[i]);
-        }
-        var heading = sheet.Range(4, 1, 4, headers.Length).Style;
-        heading.Fill.BackgroundColor = Teal;
-        heading.Font.FontColor = XLColor.White;
-        heading.Font.Bold = true;
-        heading.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        sheet.Row(4).Height = 29;
-        int row = 4;
-        foreach (var fields in rows)
+        Setup(sheet, 28, 29, 40, 22, 19);
+        sheet.TabColor = Accent;
+        Title(sheet, "インフラ設計概要", 3);
+        Link(sheet.Cell("D1"), reference.Cell("A1"));
+        Field(sheet, 2, 1, "プロジェクト", design.Project, 3);
+        Field(sheet, 2, 4, "対象環境", design.Environment, 5);
+        Field(sheet, 3, 1, "リソースグループ", design.ResourceGroup, 3);
+        Field(sheet, 3, 4, "クラウド", design.Provider, 5);
+        if (design.Description.Length > 0)
+            Field(sheet, 4, 1, "説明", design.Description, 5);
+        sheet.Row(5).Height = 10;
+        Cell(sheet, 6, 1, "リソース一覧", bold: true).Style.Font.FontSize = 13;
+        Cell(sheet, 6, 2, "シート名を選んで設定を表示", last: 5);
+        Headings(sheet, 7, "リソース名", "詳細シート", "用途", "論理 ID", "設定項目数");
+        int row = 7;
+        foreach (var r in design.Resources)
         {
             row++;
-            int lines = 1;
-            for (int col = 0; col < fields.Length; col++)
-            {
-                string value = fields[col];
-                Put(sheet.Cell(row, col + 1), value);
-                int width = widths[col] - 3;
-                lines = Math.Max(lines, value.Split('\n').Sum(s =>
-                    1 + s.Sum(c => c > 127 ? 2 : 1) / width));
-            }
-            var style = sheet.Range(row, 1, row, headers.Length).Style;
-            style.Alignment.WrapText = true;
-            style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-            style.Alignment.Indent = 1;
-            if (row % 2 == 0)
-                style.Fill.BackgroundColor = Stripe;
-            sheet.Row(row).Height = Math.Min(400, 13 + lines * 17);
+            var target = targets[r.Id];
+            Cell(sheet, row, 1, r.Name, bold: true);
+            Link(sheet.Cell(row, 2), target);
+            Cell(sheet, row, 3, r.Purpose);
+            Cell(sheet, row, 4, r.Id);
+            Cell(sheet, row, 5, "").Value = r.Parameters.Count;
         }
-        sheet.Range(4, 1, row, headers.Length).SetAutoFilter();
-        sheet.SheetView.Freeze(4, 2);
+        sheet.Range(7, 1, row, 5).SetAutoFilter();
+        sheet.SheetView.FreezeRows(7);
     }
 
-    private static void Banner(IXLWorksheet sheet, int row, int first, int last, string text,
-        XLColor background, XLColor foreground, int size, int height)
+    private static void Details(IXLWorksheet sheet, string title, Design design,
+        DesignResource[] resources, Dictionary<string, IXLCell> targets)
     {
-        var range = sheet.Range(row, first, row, last).Merge();
-        Put(range.FirstCell(), text);
-        var style = range.Style;
-        style.Fill.BackgroundColor = background;
-        style.Font.FontColor = foreground;
-        style.Font.FontSize = size;
-        style.Font.Bold = true;
-        style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        style.Alignment.WrapText = true;
-        style.Alignment.Indent = 1;
-        sheet.Row(row).Height = height;
+        bool explain = resources.Any(r => r.Parameters.Any(p => p.Description.Length > 0));
+        int last = explain ? 4 : 3;
+        Setup(sheet, explain ? [21, 36, 32, 48] : [24, 50, 43]);
+        Title(sheet, title, 2);
+        if (explain)
+        {
+            Field(sheet, 2, 1, "プロジェクト", design.Project, 2);
+            Field(sheet, 2, 3, "対象環境", design.Environment, 4);
+        }
+        else
+            Field(sheet, 2, 1, "プロジェクト・環境", design.Project + "  /  " + design.Environment, last);
+        int row = 3;
+        foreach (var r in resources)
+        {
+            if (row > 3)
+                sheet.Row(row++).Height = 16;
+            targets.Add(r.Id, sheet.Cell(row, 1));
+            Field(sheet, row, 1, "リソース名", r.Name, explain ? 2 : 3);
+            sheet.Cell(row, 2).Style.Font.Bold = true;
+            if (explain)
+                Field(sheet, row, 3, "論理 ID", r.Id, 4);
+            row++;
+            if (!explain)
+                Field(sheet, row++, 1, "論理 ID", r.Id, last);
+            foreach (var (name, value) in new[] { ("用途", r.Purpose), ("設計理由", r.Rationale),
+                         ("関連要件 ID", r.Requirements), ("備考", r.Notes) })
+                if (value.Length > 0)
+                    Field(sheet, row++, 1, name, value, last);
+
+            sheet.Row(row++).Height = 9;
+            Headings(sheet, row++, explain ? ["分類", "設定項目", "設計値", "設定の意味"] : ["分類", "設定項目", "設計値"]);
+            string? category = null;
+            foreach (var p in r.Parameters)
+            {
+                var group = Cell(sheet, row, 1, p.Category, bold: true);
+                group.Style.Fill.BackgroundColor = Subtle;
+                group.Style.Font.FontColor = Accent;
+                Cell(sheet, row, 2, p.Name);
+                var value = Cell(sheet, row, 3, p.DisplayValue, bold: true);
+                value.Style.Fill.BackgroundColor = ValueFill;
+                value.Style.Font.FontColor = ValueInk;
+                if (explain)
+                    Cell(sheet, row, 4, p.Description);
+                if (category is not null && category != p.Category)
+                {
+                    var border = sheet.Range(row, 1, row, last).Style.Border;
+                    border.TopBorder = XLBorderStyleValues.Thin;
+                    border.TopBorderColor = Rule;
+                }
+                category = p.Category;
+                row++;
+            }
+        }
+        sheet.SheetView.FreezeRows(1);
     }
 
-    private static void Put(IXLCell cell, string text)
+    private static void Reference(IXLWorksheet sheet, Design design, Dictionary<string, IXLCell> targets,
+        IXLWorksheet overview)
+    {
+        Setup(sheet, 22, 46, 30, 14, 38, 18, 18);
+        sheet.TabColor = XLColor.FromHtml("#63758A");
+        Title(sheet, "API 参照", 2);
+        Link(sheet.Cell("C1"), overview.Cell("A1"));
+        Cell(sheet, 2, 1, "API パスは expected を起点とします。機密値は [MASKED]、空文字列は \"\" で表示します。", last: 7);
+        Headings(sheet, 3, "論理 ID", "API パス", "設計値（原文）", "型", "リソース種別", "API 版", "カタログ版");
+        int row = 3;
+        foreach (var r in design.Resources)
+        {
+            foreach (var p in r.Parameters)
+            {
+                row++;
+                Link(sheet.Cell(row, 1), targets[r.Id], r.Id);
+                Cell(sheet, row, 2, p.Path);
+                Cell(sheet, row, 3, p.Value, bold: true);
+                Cell(sheet, row, 4, p.Type);
+                Cell(sheet, row, 5, r.Type);
+                Cell(sheet, row, 6, r.ApiVersion);
+                Cell(sheet, row, 7, r.CatalogVersion);
+            }
+        }
+        sheet.Range(3, 1, row, 7).SetAutoFilter();
+        sheet.SheetView.FreezeRows(3);
+    }
+
+    private static void Setup(IXLWorksheet sheet, params int[] widths)
+    {
+        sheet.ShowGridLines = false;
+        sheet.TabColor = ValueInk;
+        sheet.SheetView.ZoomScale = 90;
+        sheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
+        sheet.PageSetup.FitToPages(1, 0);
+        sheet.PageSetup.SetRowsToRepeatAtTop(1, 1);
+        for (int i = 0; i < widths.Length; i++)
+            sheet.Column(i + 1).Width = widths[i];
+    }
+
+    private static void Title(IXLWorksheet sheet, string text, int last)
+    {
+        var cell = Cell(sheet, 1, 1, text, last, true);
+        cell.Style.Font.FontSize = 16;
+        sheet.Row(1).Height = Math.Max(sheet.Row(1).Height, 39);
+    }
+
+    private static void Field(IXLWorksheet sheet, int row, int start, string label, string text, int end)
+    {
+        Cell(sheet, row, start, label, bold: true).Style.Fill.BackgroundColor = Subtle;
+        Cell(sheet, row, start + 1, text, end);
+    }
+
+    private static void Headings(IXLWorksheet sheet, int row, params string[] labels)
+    {
+        for (int i = 0; i < labels.Length; i++)
+            Cell(sheet, row, i + 1, labels[i], bold: true).Style.Fill.BackgroundColor = Header;
+        sheet.Row(row).Height = 29;
+    }
+
+    private static void Link(IXLCell cell, IXLCell target, string? text = null)
+    {
+        Cell(cell.Worksheet, cell.Address.RowNumber, cell.Address.ColumnNumber, text ?? target.Worksheet.Name);
+        cell.SetHyperlink(new XLHyperlink(target));
+        cell.Style.Font.FontColor = Accent;
+        cell.Style.Font.Underline = XLFontUnderlineValues.Single;
+    }
+
+    private static IXLCell Cell(IXLWorksheet sheet, int row, int column, string text, int last = 0, bool bold = false)
     {
         if (text.Length > 32767)
             throw new InvalidDataException("Excel cell length exceeded.");
+        last = Math.Max(column, last);
+        var range = sheet.Range(row, column, row, last);
+        if (last != column)
+            range.Merge();
+        var cell = range.FirstCell();
         // ClosedXML consumes a leading apostrophe as a quote prefix. Preserve literal data.
-        cell.Style.NumberFormat.Format = "@";
         cell.SetValue(text.StartsWith('\'') ? "'" + text : text);
+        var style = range.Style;
+        style.Alignment.WrapText = true;
+        style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        style.Alignment.Indent = 1;
+        style.Font.Bold = bold;
+        style.Font.FontColor = Ink;
+        style.Border.BottomBorder = XLBorderStyleValues.Thin;
+        style.Border.BottomBorderColor = XLColor.FromHtml("#DCE5ED");
+        int width = (int)sheet.Columns(column, last).Sum(c => c.Width) - 4;
+        int lines = text.Split('\n').Sum(s => 1 + s.Sum(c => c > 127 ? 2 : 1) / width);
+        sheet.Row(row).Height = Math.Max(sheet.Row(row).Height, Math.Min(400, 10 + lines * 18));
+        return cell;
     }
 }

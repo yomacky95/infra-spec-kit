@@ -13,7 +13,7 @@ display:
     name:
       ja: 容量
       en: Capacity
-    category: Sizing
+    category: 基本設定
     order: 10
 policy:
   - path: /properties/capacity
