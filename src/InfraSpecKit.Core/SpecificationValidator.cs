@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace InfraSpecKit.Core;
 
 public static class SpecificationValidator
@@ -10,10 +8,11 @@ public static class SpecificationValidator
         Validate(yaml, file, null);
 
     public static ValidationResult Validate(string yaml, string file,
-        IEnumerable<CatalogSource>? catalogs, string? catalogVersion = null)
+        IEnumerable<CatalogSource>? catalogs, string? catalogVersion = null, bool strict = false)
     {
-        var result = Schema.Validate(new YamlReader(yaml), file, out var root);
-        if (!result.Valid || (catalogs is null && catalogVersion is null))
+        var reader = new YamlReader(yaml);
+        var result = Schema.Validate(reader, file, out var root);
+        if (!result.Valid)
             return result;
 
         var errors = new List<Diagnostic>();
@@ -28,62 +27,64 @@ public static class SpecificationValidator
         }
         if (errors.Count > 0)
             return new(errors);
-        if (definitions.Count == 0)
+        if (definitions.Count == 0 && (catalogs is not null || catalogVersion is not null || strict))
             return new([new("ISK304", file, "No catalog definitions supplied.")]);
 
         var selected = definitions.Values.Where(c => catalogVersion is null || c.Version == catalogVersion)
             .ToLookup(c => c.Key);
-        if (selected.Count == 0)
+        if (catalogVersion is not null && selected.Count == 0)
             return new([new("ISK305", file, "Requested catalog version is unavailable.")]);
 
         var available = definitions.Keys.Select(k => k.Key).ToHashSet();
         var types = selected.Select(group => (group.Key.Provider, group.Key.ResourceType)).ToHashSet();
         var matches = new List<CatalogMatch>();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
         string provider = root.GetProperty("target").GetProperty("provider").GetString()!;
         int index = 0;
         foreach (var resource in root.GetProperty("resources").EnumerateArray())
         {
             string path = $"/resources/{index++}";
+            string id = resource.GetProperty("id").GetString()!;
+            var validator = new ResourceValidator(reader, file, path, id, errors);
+            if (!ids.Add(id))
+                validator.Error("ISK401", "Duplicate resource ID.", "/id");
+            if (catalogs is null)
+                continue;
+
             var key = new CatalogKey(provider, resource.GetProperty("type").GetString()!,
                 resource.GetProperty("apiVersion").GetString()!);
             var candidates = selected[key];
             if (candidates.Count() > 1)
             {
-                errors.Add(new("ISK306", file, "Multiple catalog versions match. Specify a catalog version.", path));
+                validator.Error("ISK306", "Multiple catalog versions match. Specify a catalog version.", "");
                 continue;
             }
 
             var match = candidates.SingleOrDefault();
             if (match is null && available.Contains(key))
             {
-                errors.Add(new("ISK305", file, "Requested catalog version is unavailable for this resource API.", path));
+                validator.Error("ISK305", "Requested catalog version is unavailable for this resource API.", "");
                 continue;
             }
-            string status = match is not null ? "matched"
-                : types.Contains((provider, key.ResourceType)) ? "apiVersionMismatch" : "notFound";
-            var paths = LeafPaths(resource.GetProperty("expected"), "")
-                .Where(p => match is null || !match.Properties.ContainsKey(p)).ToArray();
+
+            bool knownType = types.Contains((provider, key.ResourceType));
+            string status = match is not null ? "matched" : knownType ? "apiVersionMismatch" : "notFound";
+            if (strict && match is null)
+            {
+                if (knownType)
+                    validator.Error("ISK408", "No catalog matches the API version.", "/apiVersion");
+                else
+                    validator.Error("ISK407", "Resource type is not registered in the catalog.", "/type");
+            }
+            var paths = validator.ValidateExpected(resource.GetProperty("expected"), match, strict);
             matches.Add(new(path, status, match?.File, match?.Version, paths));
         }
-        return errors.Count == 0 ? new([]) { Catalogs = matches } : new(errors);
-    }
 
-    private static IEnumerable<string> LeafPaths(JsonElement value, string path)
-    {
-        if (value.ValueKind == JsonValueKind.Object && value.EnumerateObject().Any())
+        return new(errors.OrderBy(d => d.Path, StringComparer.Ordinal)
+            .ThenBy(d => d.Code, StringComparer.Ordinal).ToArray())
         {
-            foreach (var property in value.EnumerateObject())
-                foreach (var child in LeafPaths(property.Value, YamlReader.Child(path, property.Name)))
-                    yield return child;
-        }
-        else if (value.ValueKind == JsonValueKind.Array && value.GetArrayLength() > 0)
-        {
-            int index = 0;
-            foreach (var item in value.EnumerateArray())
-                foreach (var child in LeafPaths(item, $"{path}/{index++}"))
-                    yield return child;
-        }
-        else
-            yield return path;
+            Catalogs = matches.Count == index ? matches : null,
+            CatalogMode = catalogs is null ? null : strict ? "strict" : "partial"
+        };
     }
 }

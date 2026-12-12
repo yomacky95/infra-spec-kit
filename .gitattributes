@@ -1,0 +1,2 @@
+# Match .editorconfig and dotnet format on Windows checkouts.
+*.cs text eol=lf

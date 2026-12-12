@@ -14,6 +14,16 @@ internal sealed record Catalog(
     IReadOnlyDictionary<string, JsonElement> Policy)
 {
     private static readonly YamlSchema Schema = new("catalog.schema.json");
+    private static readonly JsonSchema Integer = JsonSchema.FromText("""{"type":"integer"}""");
+
+    internal static string ValueType(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.True or JsonValueKind.False => "boolean",
+        _ => value.ValueKind.ToString().ToLowerInvariant()
+    };
+
+    internal static bool MatchesType(JsonElement value, string type) =>
+        type == "integer" ? Integer.Evaluate(value).IsValid : ValueType(value) == type;
 
     public static Catalog? Read(CatalogSource source, List<Diagnostic> errors)
     {
@@ -46,13 +56,11 @@ internal sealed record Catalog(
 
                 if (item.TryGetProperty("allowedValues", out var values))
                 {
-                    // Only the schema-checked type name is used, never a user-provided schema.
-                    var type = item.GetProperty("type");
-                    var constraint = JsonSchema.Build(JsonSerializer.SerializeToElement(new { type }));
+                    string type = item.GetProperty("type").GetString()!;
                     int i = 0;
                     foreach (var value in values.EnumerateArray())
                     {
-                        if (!constraint.Evaluate(value).IsValid)
+                        if (!MatchesType(value, type))
                             Error("ISK302", $"{location}/allowedValues/{i}", "Allowed value conflicts with declared type.");
                         i++;
                     }

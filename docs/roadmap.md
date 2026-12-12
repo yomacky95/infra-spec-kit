@@ -1,6 +1,6 @@
 # ロードマップ
 
-[GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で受け入れ条件と進捗を管理する。M1 は完了。M2 では [#4 外部 YAML カタログの読み込み](https://github.com/yomacky95/infra-spec-kit/issues/4) を実装した。次は [#5 設計値と組織ポリシーの検証](https://github.com/yomacky95/infra-spec-kit/issues/5)。[開発記録](development-status.md)も参照。
+[GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で受け入れ条件と進捗を管理する。M2 までの機能を実装した。次は M3 の [#6 汎用 Excel 出力](https://github.com/yomacky95/infra-spec-kit/issues/6)。[開発記録](development-status.md)も参照。
 
 | Milestone | 到達点 | Issue |
 | --- | --- | --- |

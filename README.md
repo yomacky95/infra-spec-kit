@@ -2,7 +2,7 @@
 
 **Define once. Validate, document, and verify.**
 
-YAML を正本にインフラ設計を検証する CLI。0.1.0 開発版では Azure のリソース種別を事前登録せずに、ローカルで YAML の基本構造を検証できます。Storage Account はサンプルの一つです。API 固有の値の検証、Excel 生成、実環境との比較は今後の予定です。
+YAML を正本にインフラ設計を検証する CLI。0.1.0 開発版では Azure のリソース種別を事前登録せずに、ローカルで YAML の基本構造とリソース ID の重複を検査できます。外部カタログを指定すると、設計値と組織ルールも検証できます。Excel 生成と実環境との比較は今後の予定です。
 
 現在はソースから実行できます。[配布計画](docs/adr/0006-cli-distribution.md)では、.NET Tool による単発実行（`dnx`）とグローバルインストール、.NET 未導入環境向けの自己完結型単一ファイルを予定しています。正式なパッケージは未公開です。
 
@@ -26,11 +26,18 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/invalid
 
 ## 外部カタログを試す
 
-任意のリソース型に対して YAML で部分定義を追加できます。カタログを指定すると、型と API 版に一致する定義と未登録のパスを確認できます。現時点では設計値の型や許容値は検査しません。
+任意のリソース型に対して YAML で部分定義を追加できます。`--catalog` を指定すると、型・許容値・必須項目・禁止値を検査します。未登録パスは一覧に示し、`--strict` の指定時にエラーとします。
 
 ```sh
 dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/widgets.yaml --catalog samples/catalogs --format json
 dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage.yaml --catalog samples/catalogs/storage.catalog.yaml --catalog-version 2026.12
+dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/widgets-strict.yaml --catalog samples/catalogs --strict
+```
+
+最初の例の `featureEnabled` は未登録です。同じ例に `--strict` を追加すると ISK406 で終了します。次の例は API が許可した値を組織のポリシーが禁止しているため、部分検証でも ISK405（終了コード 1）になります。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/invalid-policy.yaml --catalog samples/catalogs
 ```
 
 [構想](docs/vision.md) · [要求](docs/requirements.md) · [仕様](docs/specification-format.md) · [CLI](docs/cli-reference.md) · [構成](docs/architecture.md) · [カタログ](docs/catalog-format.md) · [計画](docs/roadmap.md) · [進捗](docs/development-status.md)
