@@ -129,7 +129,15 @@ try {
         $bin = if ($Rid.StartsWith('win-')) { 'infraspeckit.exe' } else { 'infraspeckit' }
         [IO.Compression.ZipFile]::ExtractToDirectory("$feed/infraspeckit-$version-$Rid.zip", "$work/package")
         foreach ($item in $bin, 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'DOTNET-LICENSE.txt', 'DOTNET-THIRD-PARTY-NOTICES.txt') {
-            if (!(Test-Path -LiteralPath "$work/package/$item" -PathType Leaf)) { throw "Missing $item." }
+            if (!(Test-Path -LiteralPath "$work/package/$item" -PathType Leaf) -or
+                !(Get-Item -LiteralPath "$work/package/$item").Length) { throw "Missing or empty $item." }
+        }
+        foreach ($doc in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'packaging/README.md') {
+            $leaf = Split-Path $doc -Leaf
+            $source = [IO.File]::ReadAllText("$root/$doc").ReplaceLineEndings()
+            if ([IO.File]::ReadAllText("$work/package/$leaf").ReplaceLineEndings() -cne $source) {
+                throw "Unexpected $leaf in the standalone package."
+            }
         }
         # Execute a copy of the binary alone, away from the package and SDK build folders.
         Copy-Item -LiteralPath "$work/package/$bin" -Destination $work
