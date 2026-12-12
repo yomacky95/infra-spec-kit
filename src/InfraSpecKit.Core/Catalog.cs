@@ -16,14 +16,15 @@ internal sealed record Catalog(
     private static readonly YamlSchema Schema = new("catalog.schema.json");
     private static readonly JsonSchema Integer = JsonSchema.FromText("""{"type":"integer"}""");
 
-    internal static string ValueType(JsonElement value) => value.ValueKind switch
-    {
-        JsonValueKind.True or JsonValueKind.False => "boolean",
-        _ => value.ValueKind.ToString().ToLowerInvariant()
-    };
-
     internal static bool MatchesType(JsonElement value, string type) =>
-        type == "integer" ? Integer.Evaluate(value).IsValid : ValueType(value) == type;
+        type == "integer" ? Integer.Evaluate(value).IsValid : StrictJson.TypeName(value) == type;
+
+    public bool IsSensitive(string path)
+    {
+        bool Marked(IReadOnlyDictionary<string, JsonElement> rules) =>
+            rules.TryGetValue(path, out var rule) && rule.TryGetProperty("sensitive", out var flag) && flag.GetBoolean();
+        return Marked(Properties) || Marked(Policy);
+    }
 
     public static Catalog? Read(CatalogSource source, List<Diagnostic> errors)
     {

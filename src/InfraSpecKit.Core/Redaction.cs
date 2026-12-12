@@ -22,6 +22,23 @@ internal static partial class Redaction
     public static string AssertionPath(string path) =>
         path.Split(['.', '[', ']', '\'', '"'], StringSplitOptions.RemoveEmptyEntries).Any(Key) ? Mask : Text(path);
 
+    // Preserve JSON Pointer syntax without disclosing child names below a protected field.
+    public static string Pointer(string path, Func<string, bool>? marked = null)
+    {
+        if (IsSensitive(path))
+            return "/" + Mask;
+        for (int start = 1; start < path.Length;)
+        {
+            int end = path.IndexOf('/', start);
+            if (end < 0)
+                break;
+            if (Key(path[start..end]) || marked?.Invoke(path[..end]) == true)
+                return path[..end];
+            start = end + 1;
+        }
+        return path;
+    }
+
     public static string Text(string text) => IsSensitive(text) ? Mask : text;
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking;

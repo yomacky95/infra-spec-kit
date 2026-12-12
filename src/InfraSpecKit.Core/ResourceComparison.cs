@@ -27,7 +27,7 @@ internal sealed class ResourceComparison(string resourceId, List<ConfigurationCh
             Record(CheckStatus.FAIL, "missingProperty");
             return;
         }
-        if (Catalog.ValueType(expected) != Catalog.ValueType(actual))
+        if (StrictJson.TypeName(expected) != StrictJson.TypeName(actual))
         {
             Record(CheckStatus.FAIL, "typeMismatch");
             return;

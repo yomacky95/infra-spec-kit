@@ -1,10 +1,10 @@
 using System.CommandLine;
-using System.Text;
 using System.Text.Json;
 using InfraSpecKit.Cli.Azure;
 using InfraSpecKit.Cli.Html;
 using InfraSpecKit.Core;
 using InfraSpecKit.Excel;
+using static InfraSpecKit.Cli.LocalFiles;
 
 namespace InfraSpecKit.Cli;
 
@@ -93,8 +93,6 @@ public static class Program
     {
         try
         {
-            EnsureLocal(before);
-            EnsureLocal(after);
             var design = ReviewPlan.Prepare(ReadUtf8(after), ReadUtf8(before));
             if (design is null)
             {
@@ -120,14 +118,10 @@ public static class Program
         ReviewPlan? design = null;
         try
         {
-            EnsureLocal(file);
             string source = snapshot ?? azure!;
-            EnsureLocal(source);
             string yaml = ReadUtf8(file);
             if (report is not null || evidence is not null)
             {
-                if (baseline is not null)
-                    EnsureLocal(baseline);
                 design = ReviewPlan.Prepare(yaml, baseline is null ? null : ReadUtf8(baseline));
                 if (design is null)
                     return WriteResult(ComparisonResult.Error("invalidReviewDesign"), format, output);
@@ -170,32 +164,6 @@ public static class Program
             output.WriteLine($"Result {result.Status} | PASS {counts.Pass} FAIL {counts.Fail} ERROR {counts.Error} SKIP {counts.Skip}");
         }
         return result.Status switch { CheckStatus.PASS => 0, CheckStatus.ERROR => 2, _ => 1 };
-    }
-
-    private static string ReadUtf8(string path)
-    {
-        var bytes = File.ReadAllBytes(path);
-        var bom = Encoding.UTF8.Preamble;
-        return new UTF8Encoding(false, true).GetString(bytes.AsSpan().StartsWith(bom) ? bytes.AsSpan(bom.Length) : bytes);
-    }
-
-    private static void EnsureLocal(string path)
-    {
-        if (path.Replace('\\', '/').StartsWith("//", StringComparison.Ordinal) ||
-            path.Contains("://", StringComparison.Ordinal))
-            throw new ArgumentException("Use a local path.");
-    }
-
-    private static IEnumerable<string> DefinitionFiles(string path)
-    {
-        EnsureLocal(path);
-        if (!Directory.Exists(path))
-            return [path];
-
-        return Directory.EnumerateFiles(path)
-            .Where(p => Path.GetExtension(p).Equals(".yaml", StringComparison.OrdinalIgnoreCase)
-                || Path.GetExtension(p).Equals(".yml", StringComparison.OrdinalIgnoreCase))
-            .Order(StringComparer.Ordinal);
     }
 
     private static int Validate(string path, string format, string? catalog, string? version, bool strict,
@@ -292,40 +260,12 @@ public static class Program
             CheckDestination(evidence, ".json");
     }
 
-    private static void CheckDestination(string destination, string extension)
-    {
-        EnsureLocal(destination);
-        if (!Path.GetExtension(destination).Equals(extension, StringComparison.OrdinalIgnoreCase)
-            || File.Exists(destination) || Directory.Exists(destination))
-            throw new IOException();
-    }
-
     private static void SaveReview(ReviewDocument review, string? report, string? evidence)
     {
         if (report is not null)
             Save(report, stream => ReviewRenderer.Write(review, stream));
         if (evidence is not null)
             Save(evidence, stream => JsonSerializer.Serialize(stream, review, JsonSerializerOptions.Web));
-    }
-
-    private static void Save(string destination, Action<Stream> write)
-    {
-        string path = Path.GetFullPath(destination);
-        string directory = Path.GetDirectoryName(path)!;
-        Directory.CreateDirectory(directory);
-        string temp = Path.Combine(directory, Path.GetRandomFileName());
-        var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
-        try
-        {
-            using (stream)
-                write(stream);
-            File.Move(temp, path);
-        }
-        catch
-        {
-            File.Delete(temp);
-            throw;
-        }
     }
 
     private static void Write(ValidationResult result, string file, string format, TextWriter output)

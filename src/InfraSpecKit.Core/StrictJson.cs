@@ -4,6 +4,12 @@ namespace InfraSpecKit.Core;
 
 public static class StrictJson
 {
+    internal static string TypeName(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.True or JsonValueKind.False => "boolean",
+        _ => value.ValueKind.ToString().ToLowerInvariant()
+    };
+
     public static JsonDocument Parse(string text)
     {
         var document = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = false });
