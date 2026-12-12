@@ -33,7 +33,7 @@ policy:
 | --- | --- |
 | `formatVersion` | ファイル形式。文字列 `"1.0"` |
 | `catalogVersion` | 定義の版。空白を含まない文字列。数値に見える版は引用する。CLI の版とは独立 |
-| `provider`、`resourceType`、`apiVersion` | 設計の `target.provider`（現在は azure）、`resources[].type`、`resources[].apiVersion` と照合 |
+| `provider`、`resourceType`、`apiVersion` | 1.0 では `target.provider`、1.1 では参照先の provider（azure または架空の example）と、各リソースの type、apiVersion を照合 |
 | `properties` | GET 応答の部分定義を1件以上。各項目に `path` と JSON Schema の型名 `type` を指定。任意の `allowedValues` はその型に合う値の配列 |
 | `display` | 任意。パス別に `name.ja` と `name.en` の一方または両方を指定。分類 `category` と順序 `order` は省略可 |
 | `policy` | 任意。パス別に組織の必須指定 `required`、禁止値配列 `forbiddenValues`、保護対象 `sensitive` のうち1つ以上を指定 |

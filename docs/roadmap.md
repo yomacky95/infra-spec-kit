@@ -1,12 +1,12 @@
 # ロードマップ
 
-[GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で受け入れ条件と進捗を管理する。M3 の [#6 汎用 Excel 出力](https://github.com/yomacky95/infra-spec-kit/issues/6) を実装した。次は [#7 機能 MVP の受け入れ検証](https://github.com/yomacky95/infra-spec-kit/issues/7)。[開発記録](development-status.md)も参照。
+[GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で受け入れ条件と進捗を管理する。M3 で汎用 Excel 出力と[複数の管理対象](https://github.com/yomacky95/infra-spec-kit/issues/19)を実装した。次は [#7 機能 MVP の受け入れ検証](https://github.com/yomacky95/infra-spec-kit/issues/7)。[開発記録](development-status.md)も参照。
 
 | Milestone | 到達点 | Issue |
 | --- | --- | --- |
 | [M1](https://github.com/yomacky95/infra-spec-kit/milestone/1) | YAML 構造検証と CI | [#1 開発基盤](https://github.com/yomacky95/infra-spec-kit/issues/1)、[#2 YAML](https://github.com/yomacky95/infra-spec-kit/issues/2)、[#3 validate](https://github.com/yomacky95/infra-spec-kit/issues/3) |
 | [M2](https://github.com/yomacky95/infra-spec-kit/milestone/2) | 任意の外部カタログと検証 | [#4 カタログ読み込み](https://github.com/yomacky95/infra-spec-kit/issues/4)、[#5 検証範囲とポリシー](https://github.com/yomacky95/infra-spec-kit/issues/5) |
-| [M3](https://github.com/yomacky95/infra-spec-kit/milestone/3) | 汎用 Excel 出力と機能 MVP | [#6 Excel](https://github.com/yomacky95/infra-spec-kit/issues/6)、[#7 受け入れ検証](https://github.com/yomacky95/infra-spec-kit/issues/7) |
+| [M3](https://github.com/yomacky95/infra-spec-kit/milestone/3) | 汎用 Excel 出力と機能 MVP | [#6 Excel](https://github.com/yomacky95/infra-spec-kit/issues/6)、[#19 管理対象](https://github.com/yomacky95/infra-spec-kit/issues/19)、[#7 受け入れ検証](https://github.com/yomacky95/infra-spec-kit/issues/7) |
 | [M4](https://github.com/yomacky95/infra-spec-kit/milestone/4) | CLI 配布と 0.1.0 公開準備 | [#8 .NET Tool](https://github.com/yomacky95/infra-spec-kit/issues/8)、[#9 単体実行](https://github.com/yomacky95/infra-spec-kit/issues/9)、[#10 配布候補生成](https://github.com/yomacky95/infra-spec-kit/issues/10) |
 | [M5](https://github.com/yomacky95/infra-spec-kit/milestone/5) | HTML 設計書とテスト仕様書 | [#11 HTML とテスト仕様書](https://github.com/yomacky95/infra-spec-kit/issues/11) |
 | [M6](https://github.com/yomacky95/infra-spec-kit/milestone/6) | 汎用 JSON 比較とオフライン構成テスト | [#12 保存 JSON 比較](https://github.com/yomacky95/infra-spec-kit/issues/12) |

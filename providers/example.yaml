@@ -1,0 +1,13 @@
+provider: example
+displayName: Example Cloud
+scopeFields:
+  - key: accountName
+    label: アカウント
+    order: 10
+  - key: accountId
+    label: アカウント ID
+    order: 20
+    visibleByDefault: false
+  - key: region
+    label: リージョン
+    order: 30

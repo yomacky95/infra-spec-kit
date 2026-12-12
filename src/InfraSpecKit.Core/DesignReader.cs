@@ -3,10 +3,14 @@ using System.Text.Json;
 namespace InfraSpecKit.Core;
 
 public sealed record Design(string Project, string Environment, string Description, string Provider,
-    string ResourceGroup, IReadOnlyList<DesignResource> Resources);
+    string ResourceGroup, IReadOnlyList<DesignResource> Resources)
+{
+    public IReadOnlyList<DesignTarget> Targets { get; init; } = [];
+}
 
 public sealed record DesignResource(string Id, string Name, string Type, string TypeLabel, string ApiVersion, string CatalogVersion,
-    string Purpose, string Rationale, string Requirements, string Notes, IReadOnlyList<DesignParameter> Parameters);
+    string Purpose, string Rationale, string Requirements, string Notes, IReadOnlyList<DesignParameter> Parameters,
+    DesignTarget? Target = null);
 
 public sealed record DesignParameter(string Category, string Name, string Path, string Type, string Value,
     string DisplayValue, string Description, double Order);
@@ -14,10 +18,11 @@ public sealed record DesignParameter(string Category, string Name, string Path, 
 // Only the protected projection crosses the reporting boundary.
 internal static class DesignReader
 {
-    public static Design Read(JsonElement root, IReadOnlyList<Catalog?> catalogs)
+    public static Design Read(JsonElement root, IReadOnlyList<Catalog?> catalogs,
+        IReadOnlyDictionary<string, DesignTarget> targets)
     {
         var metadata = root.GetProperty("metadata");
-        var target = root.GetProperty("target");
+        root.TryGetProperty("target", out var target);
         var resources = new List<DesignResource>();
         foreach (var item in root.GetProperty("resources").EnumerateArray())
         {
@@ -32,10 +37,14 @@ internal static class DesignReader
             resources.Add(new(Text(item, "id"), Text(item, "name"), type,
                 Redaction.Text(catalog?.ResourceLabel ?? type), Text(item, "apiVersion"),
                 catalog?.Version ?? "", Text(design, "purpose"), Text(design, "rationale"), requirements,
-                Text(design, "notes"), parameters.OrderBy(p => p.Order).ToArray()));
+                Text(design, "notes"), parameters.OrderBy(p => p.Order).ToArray(),
+                item.TryGetProperty("target", out var reference) ? targets[reference.GetString()!] : null));
         }
         return new(Text(metadata, "project"), Text(metadata, "environment"), Text(metadata, "description"),
-            Text(target, "provider"), Text(target, "resourceGroup"), resources);
+            Text(target, "provider"), Text(target, "resourceGroup"), resources)
+        {
+            Targets = targets.Values.ToArray()
+        };
     }
 
     private static void Collect(JsonElement value, string path, bool mask, Catalog? catalog, List<DesignParameter> rows)
