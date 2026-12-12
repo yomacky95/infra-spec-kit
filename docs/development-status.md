@@ -1,12 +1,21 @@
 # 開発状況
 
+## 2026-12-12 — 汎用エンジンと配布方針
+
+- [ADR 0004](adr/0004-resource-agnostic-engine.md)、[0005](adr/0005-external-catalogs.md)、[0006](adr/0006-cli-distribution.md) を採用し、開発規約に反映。Storage Account を共通処理のサンプルと位置付けた。今回は設計と計画のみを変更し、CLI の仕様と実装は維持した。
+- [ロードマップ](roadmap.md)を GitHub の8 Milestone・14 Issue に対応付けた。M1 と #1〜#3 は完了。次は [#4 外部カタログの読み込み](https://github.com/yomacky95/infra-spec-kit/issues/4)。外部定義の正式なスキーマ、追加検証、Excel、汎用比較は未実装。
+- M3 で機能 MVP、M4 で配布の検証を完了してから初公開を判断する。現時点では非公開。ローカルフィードでの dnx 実行と win-x64 単体 EXE は試作で確認済み。別の .NET 未導入環境、他の OS・CPU、正式配布手順は未検証。
+- Windows で依存台帳22件の照合、Release ビルド（警告・エラー0）、全37件のテスト、書式検査、正常サンプルの JSON 検証が成功した。
+
+以下は各作業の完了時点の記録。現在の公開条件と次の作業は上記を参照。
+
 ## 2026-12-12 — GitHub での非公開開発開始
 
 - Private リポジトリを作成し、既定ブランチを main とした。Issues と GitHub Actions が有効であることを確認した。
 - 47ファイルを初回コミット `3602889` として push した。Gitleaks でステージ内容と初回コミットを検査し、秘密情報の検出はなかった。
 - Windows と [GitHub Actions の Ubuntu 環境](https://github.com/yomacky95/infra-spec-kit/actions/runs/48984903158)で、依存台帳22件の照合、Release ビルド、全37件のテスト、書式検査、サンプル YAML 検証が成功した。
 - Dependabot のアラートとセキュリティ更新を有効化。通常のバージョン更新は NuGet と GitHub Actions を週次で確認する設定とした。
-- [MVP 完成時の公開判断](roadmap.md#oss-公開の目標)まで非公開を維持する。公開前に Git の全履歴と GitHub 上の記録を再確認する。
+- 当初は機能 MVP 完成時に公開可否を判断する計画とした。現在は[配布検証後の公開判断](roadmap.md#oss-公開の目標)に更新した。
 
 ## 2026-12-12 — 依存ライブラリと第三者告知の管理
 

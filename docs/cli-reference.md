@@ -14,4 +14,4 @@ infraspeckit validate <file> [--format text|json]
 
 [実行手順](../README.md)・[診断コード](validation-rules.md)
 
-今後は catalog list/describe、render を優先する。init、lint、scaffold、coverage、inspect、paths、snapshot、test、diff、report は候補であり、現行 CLI では使用できない。
+次は任意の外部カタログによる追加検証、続いてカタログなしでも使える render を予定している。catalog list/describe、init、lint、scaffold、coverage、inspect、paths、snapshot、test、diff、report は候補であり、現行 CLI では使用できない。
