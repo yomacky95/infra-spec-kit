@@ -7,7 +7,7 @@
     <ToolCommandName>infraspeckit</ToolCommandName>
     <PackageId>infraspeckit</PackageId>
     <Authors>InfraSpecKit contributors</Authors>
-    <Description>Validate infrastructure design YAML and generate Excel parameter sheets offline.</Description>
+    <Description>Validate infrastructure YAML and generate Excel parameter sheets, HTML designs and test specifications offline.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/yomacky95/infra-spec-kit</RepositoryUrl>
@@ -17,6 +17,7 @@
   <ItemGroup>
     <None Include="../../packaging/README.md;../../LICENSE;../../THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" />
     <PackageReference Include="System.CommandLine" />
+    <EmbeddedResource Include="Html/Report.css" LogicalName="Report.css" />
     <ProjectReference Include="../InfraSpecKit.Core/InfraSpecKit.Core.csproj" />
     <ProjectReference Include="../InfraSpecKit.Excel/InfraSpecKit.Excel.csproj" />
   </ItemGroup>

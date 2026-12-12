@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-13 — M5 HTML 設計書とテスト仕様書
+
+- [#11](https://github.com/yomacky95/infra-spec-kit/issues/11) で [HTML の2形式](cli-reference.md#html-設計書とテスト仕様書)を追加。Excel と共通のマスク済み情報から、論理 ID・設定パス・要件対応表・追加確認・管理対象・変更履歴を出力する。[ADR 0009](adr/0009-html-reports.md) を参照。
+- Windows で Debug・Release とも警告・エラー0、各166テスト成功。書式と依存台帳30件の検査に成功。カタログ有無、部分定義、再生成のバイト一致、HTML エスケープ、機密値除外、複数リソースの要件対応を検査した。Chrome で PC 幅とモバイル幅の表示を確認。配布候補の検査にも両形式を追加した。
+- JSONPath の評価と合否判定は未実装。次は [#12 保存済み JSON との比較](https://github.com/yomacky95/infra-spec-kit/issues/12)。公開判断は M4 の未確認事項と合わせて別途行う。
+
 ## 2026-12-13 — M4 非公開の配布候補
 
 - [#8](https://github.com/yomacky95/infra-spec-kit/issues/8)・[#9](https://github.com/yomacky95/infra-spec-kit/issues/9)・[#10](https://github.com/yomacky95/infra-spec-kit/issues/10) の[生成と検査](distribution.md)を追加。1つの CLI から .NET Tool、6 RID の単体版、マニフェスト、SHA-256 を生成する。公開操作は含めない。

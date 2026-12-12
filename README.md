@@ -2,7 +2,7 @@
 
 **Define once. Validate, document, and verify.**
 
-YAML を正本にインフラ設計を検証し、Excel パラメーターシートを生成する CLI。0.1.0 開発版では Azure のリソース種別を事前登録せずに、ローカルで YAML の基本構造とリソース ID の重複を検査できます。外部カタログを指定すると、設計値と組織ルールも検証できます。実環境との比較は今後の予定です。
+YAML を正本にインフラ設計を検証し、Excel パラメーターシート、HTML 設計書とテスト仕様書を生成する CLI。0.1.0 開発版では Azure のリソース種別を事前登録せずに、ローカルで YAML の基本構造とリソース ID の重複を検査できます。外部カタログを指定すると、設計値と組織ルールも検証できます。実環境との比較は今後の予定です。
 
 ソースからの実行に加え、[配布候補の作成と検査](docs/distribution.md)に対応しています。NuGet.org や GitHub Releases への正式公開はまだ行っていません。
 
@@ -37,6 +37,19 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage
 ```sh
 dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/invalid.yaml --format json
 ```
+
+## HTML 設計書とテスト仕様書を作る
+
+[販売管理システムの例](samples/targets.yaml)から、ブラウザーでオフライン閲覧できる文書を作ります。出力先には新しいファイル名を指定してください。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/targets.yaml --format html --catalog samples/catalogs --output reports/design.html
+dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/targets.yaml --format test-spec --catalog samples/catalogs --output reports/tests.html
+```
+
+「要件対応表」の `SEC-001` から業務データと監査ログの各リソースへ移動できます。設計書では設定の意味と理由、テスト仕様書では同じパスの期待値・型・確認条件と、管理担当者タグの存在確認を読めます。テストは実行しません。
+
+`--catalog samples/catalogs` を省いても生成できます。表示名がない項目はパスで識別します。[出力内容と制限](docs/cli-reference.md#html-設計書とテスト仕様書)も参照してください。
 
 ## Excel パラメーターシートを作る
 
