@@ -36,9 +36,21 @@ policy:
 | `provider`、`resourceType`、`apiVersion` | 設計の `target.provider`（現在は azure）、`resources[].type`、`resources[].apiVersion` と照合 |
 | `properties` | GET 応答の部分定義を1件以上。各項目に `path` と JSON Schema の型名 `type` を指定。任意の `allowedValues` はその型に合う値の配列 |
 | `display` | 任意。パス別に `name.ja` と `name.en` の一方または両方を指定。分類 `category` と順序 `order` は省略可 |
-| `policy` | 任意。パス別に組織の必須指定 `required` と禁止値配列 `forbiddenValues` の一方または両方を指定 |
+| `policy` | 任意。パス別に組織の必須指定 `required`、禁止値配列 `forbiddenValues`、保護対象 `sensitive` のうち1つ以上を指定 |
 
 各セクション内で同じパスを2回指定するとエラー。別セクションで同じパスを記述できる。表示名や組織ルールだけを定義したパスは API の登録済み項目に含めない。パスは `/` で始め、キー内の `~` を `~0`、`/` を `~1` と書く。配列要素は 0 始まりの添字で指定する。ワイルドカード展開は行わない。
+
+## 出力時のマスキング
+
+`properties` と `policy` に任意の真偽値 `sensitive` を指定できる。どちらかで true を指定すると、対応するパスとその配下を出力時にマスクする。false や省略で本体の保護や他方の true は解除できない。検証は元の値に対して行う。次の例は API 定義に含まれない組織固有の項目を追加で保護する。
+
+```yaml
+policy:
+  - path: /properties/internalReference
+    sensitive: true
+```
+
+[出力時の制限](cli-reference.md#機密情報の扱い)も参照。
 
 ## 読み込みと版の選択
 

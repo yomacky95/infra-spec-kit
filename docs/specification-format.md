@@ -8,7 +8,7 @@
 | metadata | project、environment | description |
 | target | provider（azure）、subscriptionId、resourceGroup | — |
 | 各 resource | id、name、type、apiVersion、expected（空でないマップ） | design、assertions |
-| design | purpose | rationale、requirements（要件 ID の配列） |
+| design | purpose | rationale、requirements（要件 ID の配列）、notes（リソース全体の備考） |
 | assertions の各要素 | id、path、operator（exists） | description |
 
 文字列項目は空白だけの値を認めない。assertions は指定時に1件以上。path は $ で始まる式とし、構文解析と評価は後続。expected の外では列挙外のキーを拒否する。

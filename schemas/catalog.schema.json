@@ -20,7 +20,8 @@
         "properties": {
           "path": { "$ref": "#/$defs/path" },
           "type": { "type": "string", "enum": ["string", "integer", "number", "boolean", "object", "array", "null"] },
-          "allowedValues": { "$ref": "#/$defs/values" }
+          "allowedValues": { "$ref": "#/$defs/values" },
+          "sensitive": { "type": "boolean" }
         }
       }
     },
@@ -58,6 +59,7 @@
         "properties": {
           "path": { "$ref": "#/$defs/path" },
           "required": { "type": "boolean" },
+          "sensitive": { "type": "boolean" },
           "forbiddenValues": { "$ref": "#/$defs/values" }
         }
       }

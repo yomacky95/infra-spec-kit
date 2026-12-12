@@ -51,6 +51,7 @@
           "properties": {
             "purpose": { "$ref": "#/$defs/text" },
             "rationale": { "$ref": "#/$defs/text" },
+            "notes": { "$ref": "#/$defs/text" },
             "requirements": { "type": "array", "items": { "$ref": "#/$defs/text" } }
           }
         },

@@ -1,0 +1,87 @@
+using System.Text.Json;
+
+namespace InfraSpecKit.Core;
+
+public sealed record Design(string Project, string Environment, string Description, string Provider,
+    string ResourceGroup, IReadOnlyList<DesignResource> Resources);
+
+public sealed record DesignResource(string Id, string Name, string Type, string ApiVersion, string CatalogVersion,
+    string Purpose, string Rationale, string Requirements, string Notes, IReadOnlyList<DesignParameter> Parameters);
+
+public sealed record DesignParameter(string Category, string Name, string Path, string Type, string Value, double Order);
+
+// Only the protected projection crosses the reporting boundary.
+internal static class DesignReader
+{
+    public static Design Read(JsonElement root, IReadOnlyList<Catalog?> catalogs)
+    {
+        var metadata = root.GetProperty("metadata");
+        var target = root.GetProperty("target");
+        var resources = new List<DesignResource>();
+        foreach (var item in root.GetProperty("resources").EnumerateArray())
+        {
+            var catalog = catalogs[resources.Count];
+            item.TryGetProperty("design", out var design);
+            string requirements = design.ValueKind == JsonValueKind.Object &&
+                design.TryGetProperty("requirements", out var ids)
+                ? string.Join(", ", ids.EnumerateArray().Select(id => Redaction.Text(id.GetString()!))) : "";
+            var parameters = new List<DesignParameter>();
+            Collect(item.GetProperty("expected"), "", false, catalog, parameters);
+            resources.Add(new(Text(item, "id"), Text(item, "name"), Text(item, "type"), Text(item, "apiVersion"),
+                catalog?.Version ?? "", Text(design, "purpose"), Text(design, "rationale"), requirements,
+                Text(design, "notes"), parameters.OrderBy(p => p.Order).ToArray()));
+        }
+        return new(Text(metadata, "project"), Text(metadata, "environment"), Text(metadata, "description"),
+            Text(target, "provider"), Text(target, "resourceGroup"), resources);
+    }
+
+    private static void Collect(JsonElement value, string path, bool mask, Catalog? catalog, List<DesignParameter> rows)
+    {
+        mask |= catalog is not null && (Sensitive(catalog.Properties, path) || Sensitive(catalog.Policy, path));
+        if (!mask && value.ValueKind == JsonValueKind.Object && value.EnumerateObject().Any())
+        {
+            bool namedSecret = value.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String
+                && Redaction.Key(name.GetString()!);
+            foreach (var field in value.EnumerateObject())
+            {
+                bool hide = Redaction.Key(field.Name) ||
+                    (namedSecret && field.Name.Equals("value", StringComparison.OrdinalIgnoreCase));
+                Collect(field.Value, YamlReader.Child(path, field.Name), hide, catalog, rows);
+            }
+            return;
+        }
+        if (!mask && value.ValueKind == JsonValueKind.Array && value.GetArrayLength() > 0)
+        {
+            int index = 0;
+            foreach (var item in value.EnumerateArray())
+                Collect(item, $"{path}/{index++}", false, catalog, rows);
+            return;
+        }
+
+        string label = path;
+        string category = "一般";
+        double order = double.MaxValue;
+        if (catalog is not null && catalog.Display.TryGetValue(path, out var display))
+        {
+            label = Text(display.GetProperty("name"), "ja", path);
+            category = Text(display, "category", category);
+            if (display.TryGetProperty("order", out var position))
+                order = position.GetDouble();
+        }
+        string text = mask ? Redaction.Mask : value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString() is { Length: > 0 } s ? Redaction.Text(s) : "\"\"",
+            JsonValueKind.Object => "{}",
+            JsonValueKind.Array => "[]",
+            _ => value.GetRawText()
+        };
+        rows.Add(new(category, label, path, Catalog.ValueType(value), text, order));
+    }
+
+    private static bool Sensitive(IReadOnlyDictionary<string, JsonElement> rules, string path) =>
+        rules.TryGetValue(path, out var rule) && rule.TryGetProperty("sensitive", out var flag) && flag.GetBoolean();
+
+    private static string Text(JsonElement obj, string key, string fallback = "") =>
+        obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(key, out var value)
+            ? Redaction.Text(value.GetString()!) : fallback;
+}

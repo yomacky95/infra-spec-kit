@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/InfraSpecKit.Excel/InfraSpecKit.Excel.csproj" />
     <Project Path="src/InfraSpecKit.Core/InfraSpecKit.Core.csproj" />
     <Project Path="src/InfraSpecKit.Cli/InfraSpecKit.Cli.csproj" />
   </Folder>

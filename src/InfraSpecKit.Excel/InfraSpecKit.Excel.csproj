@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" />
+    <ProjectReference Include="../InfraSpecKit.Core/InfraSpecKit.Core.csproj" />
+  </ItemGroup>
+</Project>

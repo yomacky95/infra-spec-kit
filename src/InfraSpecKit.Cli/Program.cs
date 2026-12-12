@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Text;
 using System.Text.Json;
 using InfraSpecKit.Core;
+using InfraSpecKit.Excel;
 
 namespace InfraSpecKit.Cli;
 
@@ -30,12 +31,21 @@ public static class Program
             { file, format, catalog, version, strict };
         validate.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(format)!,
             parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output));
-        var root = new RootCommand("InfraSpecKit") { validate };
+        var workbook = new Option<string>("--output") { Required = true, Description = "New local .xlsx file." };
+        var kind = new Option<string>("--format") { DefaultValueFactory = _ => "xlsx" };
+        kind.AcceptOnlyFromAmong(StringComparer.Ordinal, "xlsx");
+        var json = new Option<bool>("--json") { Description = "Write diagnostics as JSON." };
+        var render = new Command("render", "Validate the specification and write an Excel workbook.")
+            { file, kind, workbook, catalog, version, strict, json };
+        render.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(json) ? "json" : "text",
+            parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output, parse.GetValue(workbook)));
+        var root = new RootCommand("InfraSpecKit") { validate, render };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
             ((parsed.GetValue(version) is not null || parsed.GetValue(strict)) && parsed.GetValue(catalog) is null))
         {
             error.WriteLine("Usage: infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--format text|json]");
+            error.WriteLine("       infraspeckit render <file> --output <file.xlsx> [--format xlsx] [--catalog <path> [--catalog-version <version>] [--strict]] [--json]");
             return 2;
         }
         return parsed.Invoke(new InvocationConfiguration { Output = output, Error = error });
@@ -62,7 +72,8 @@ public static class Program
             .Order(StringComparer.Ordinal);
     }
 
-    private static int Validate(string path, string format, string? catalog, string? version, bool strict, TextWriter output)
+    private static int Validate(string path, string format, string? catalog, string? version, bool strict,
+        TextWriter output, string? workbook = null)
     {
         string file = Path.GetFileName(path);
         string reading = file;
@@ -89,9 +100,12 @@ public static class Program
         }
 
         ValidationResult result;
+        Design? design = null;
         try
         {
-            result = SpecificationValidator.Validate(yaml, file, sources, version, strict);
+            result = workbook is null
+                ? SpecificationValidator.Validate(yaml, file, sources, version, strict)
+                : SpecificationValidator.ReadDesign(yaml, file, out design, sources, version, strict);
         }
         catch (Exception)
         {
@@ -100,8 +114,48 @@ public static class Program
             return 2;
         }
 
+        if (result.Valid && workbook is not null)
+        {
+            try
+            {
+                SaveWorkbook(design!, workbook);
+            }
+            catch (Exception)
+            {
+                Write(new([new("ISK003", Path.GetFileName(workbook),
+                    "Cannot create workbook. Use a new local .xlsx path and check Excel limits.")]), file, format, output);
+                return 2;
+            }
+        }
         Write(result, file, format, output);
+        if (result.Valid && workbook is not null && format == "text")
+            output.WriteLine($"Created {PlainText(Path.GetFileName(workbook))}");
         return result.Valid ? 0 : 1;
+    }
+
+    private static void SaveWorkbook(Design design, string destination)
+    {
+        if (!Path.GetExtension(destination).Equals(".xlsx", StringComparison.OrdinalIgnoreCase)
+            || destination.Replace('\\', '/').StartsWith("//", StringComparison.Ordinal)
+            || destination.Contains("://", StringComparison.Ordinal) || File.Exists(destination))
+            throw new IOException();
+
+        string path = Path.GetFullPath(destination);
+        string directory = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(directory);
+        string temp = Path.Combine(directory, Path.GetRandomFileName());
+        var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+        try
+        {
+            using (stream)
+                ExcelRenderer.Write(design, stream);
+            File.Move(temp, path);
+        }
+        catch
+        {
+            File.Delete(temp);
+            throw;
+        }
     }
 
     private static void Write(ValidationResult result, string file, string format, TextWriter output)
