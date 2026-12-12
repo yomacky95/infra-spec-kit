@@ -61,6 +61,13 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
             throw "$Name offline comparison failed ($($case.Status))."
         }
     }
+    # A snapshot is not a valid binding. This must fail before requesting any credentials.
+    $invalid = & $Program @Prefix test storage.yaml --azure storage.json --format json
+    $code = $LASTEXITCODE
+    $report = ($invalid -join "`n") | ConvertFrom-Json
+    if ($code -ne 2 -or $report.status -cne 'ERROR' -or $report.checks[0].reason -cne 'invalidBindings') {
+        throw "$Name failed Azure input validation."
+    }
     $zip = [IO.Compression.ZipFile]::OpenRead("$work/$Name.xlsx")
     try {
         $reader = [IO.StreamReader]::new($zip.GetEntry('xl/workbook.xml').Open())

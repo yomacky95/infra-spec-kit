@@ -32,4 +32,7 @@ public sealed class ComparisonResult
 
     public static ComparisonResult Error(string reason) =>
         new([new(null, "", null, CheckStatus.ERROR, reason)]);
+
+    public static ComparisonResult Combine(IEnumerable<ComparisonResult> results) =>
+        new(results.SelectMany(r => r.Checks).ToList());
 }

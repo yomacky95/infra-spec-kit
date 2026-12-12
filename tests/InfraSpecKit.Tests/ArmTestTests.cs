@@ -1,0 +1,303 @@
+using System.Net;
+using System.Text.Json;
+using Azure.Core;
+using InfraSpecKit.Cli;
+using InfraSpecKit.Cli.Azure;
+using InfraSpecKit.Core;
+using Json.Schema;
+using Xunit;
+
+namespace InfraSpecKit.Tests;
+
+public sealed class ArmTestTests
+{
+    private const string Subscription = "11111111-1111-1111-1111-111111111111";
+    private const string Prefix = "/subscriptions/" + Subscription + "/resourceGroups/rg-sample-prod/providers/";
+    private const string StorageId = Prefix + "Microsoft.Storage/storageAccounts/stsampleprod001";
+    private const string NetworkId = Prefix + "Microsoft.Network/virtualNetworks/vnet-sample";
+    private const string Version = "2025-08-01";
+    private const string Bad = "hidden-detail";
+    private static string Sample(string file) => Path.Combine(AppContext.BaseDirectory, "samples", file);
+    private static string Storage => File.ReadAllText(Sample("storage.yaml"));
+    private static string Snapshot => File.ReadAllText(Sample("offline/storage.json"));
+    private static string Response => JsonSerializer.Deserialize<JsonElement>(Snapshot)
+        .GetProperty("resources").GetProperty("storage-main").GetRawText();
+
+    private static string Bind(string id = StorageId, string version = Version) =>
+        JsonSerializer.Serialize(new
+        {
+            resources = new Dictionary<string, object>
+            {
+                ["storage-main"] = new { resourceId = id, apiVersion = version }
+            }
+        });
+
+    private sealed class FakeCredential(bool fail = false) : TokenCredential
+    {
+        public List<string> Scopes { get; } = [];
+
+        public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public override ValueTask<AccessToken> GetTokenAsync(TokenRequestContext requestContext, CancellationToken cancellationToken)
+        {
+            Scopes.AddRange(requestContext.Scopes);
+            if (fail)
+                throw new InvalidOperationException(Bad);
+            return ValueTask.FromResult(new AccessToken(Bad, DateTimeOffset.UtcNow.AddMinutes(5)));
+        }
+    }
+
+    private sealed class FakeHandler(Func<int, HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        public List<(HttpMethod Method, string Url, string? Authorization, bool HasBody)> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add((request.Method, request.RequestUri!.AbsoluteUri,
+                request.Headers.Authorization?.ToString(), request.Content is not null));
+            return Task.FromResult(respond(Requests.Count));
+        }
+    }
+
+    private static HttpResponseMessage Ok(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body) };
+
+    private static void CheckSchema(string name, string json)
+    {
+        var schema = JsonSchema.FromText(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, name + ".schema.json")));
+        Assert.True(schema.Evaluate(JsonSerializer.Deserialize<JsonElement>(json)).IsValid);
+    }
+
+    [Fact]
+    public async Task UsesOnlyExplicitGetAndMatchesOfflineOutput()
+    {
+        var auth = new FakeCredential();
+        using var handler = new FakeHandler(_ => Ok(Response));
+        CheckSchema("azure-bindings", Bind());
+        var result = await ArmTest.RunAsync(Storage, Bind(), auth, handler);
+        Assert.Equal(CheckStatus.PASS, result.Status);
+        Assert.Equal(OfflineTest.Run(Storage, Snapshot).Checks, result.Checks);
+        Assert.Equal(["https://management.azure.com/.default"], auth.Scopes);
+        Assert.Equal((HttpMethod.Get, $"https://management.azure.com{StorageId}?api-version={Version}",
+            "Bearer " + Bad, false), Assert.Single(handler.Requests));
+    }
+
+    private const string Mixed = """
+        version: "1.1"
+        metadata: {project: Demo, environment: test}
+        targets:
+          - id: main
+            name: example
+            provider: azure
+            scope: {subscriptionId: "11111111-1111-1111-1111-111111111111", resourceGroup: rg-sample-prod}
+        resources:
+          - id: storage-main
+            name: stsampleprod001
+            target: main
+            type: Microsoft.Storage/storageAccounts
+            apiVersion: "2025-08-01"
+            expected: {location: japaneast}
+          - id: network
+            name: vnet-sample
+            target: main
+            type: Microsoft.Network/virtualNetworks
+            apiVersion: "2026-03-01"
+            expected: {properties: {addressSpace: {addressPrefixes: ["10.0.0.0/16"]}}}
+        """;
+
+    private static string Both => JsonSerializer.Serialize(new
+    {
+        resources = new Dictionary<string, object>
+        {
+            ["network"] = new { resourceId = NetworkId, apiVersion = "2026-03-01" },
+            ["storage-main"] = new { resourceId = StorageId, apiVersion = Version }
+        }
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DifferentTypesUseDesignOrderAndContinueAfterFailure(bool fail)
+    {
+        using var handler = new FakeHandler(i => i == 1
+            ? fail ? new HttpResponseMessage(HttpStatusCode.Forbidden) : Ok(Response)
+            : Ok("""{"properties":{"addressSpace":{"addressPrefixes":["10.0.0.0/16"]}}}"""));
+        var result = await ArmTest.RunAsync(Mixed, Both, new FakeCredential(), handler);
+        Assert.Equal(fail ? CheckStatus.ERROR : CheckStatus.PASS, result.Status);
+        Assert.Equal(["storage-main", "network"], result.Checks.Select(c => c.ResourceId));
+        Assert.Equal(CheckStatus.PASS, result.Checks.Last().Status);
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.All(handler.Requests, r => Assert.Equal(HttpMethod.Get, r.Method));
+        Assert.EndsWith(StorageId + "?api-version=2025-08-01", handler.Requests[0].Url);
+        Assert.EndsWith(NetworkId + "?api-version=2026-03-01", handler.Requests[1].Url);
+    }
+
+    [Theory]
+    [InlineData("https://example.invalid/")]
+    [InlineData("//other.invalid")]
+    [InlineData(StorageId + "/listKeys")]
+    [InlineData(StorageId + "/secrets/private")]
+    [InlineData(StorageId + "/../listKeys")]
+    [InlineData(StorageId + "%2FlistKeys")]
+    [InlineData(StorageId + "#fragment")]
+    [InlineData(StorageId + "?api-version=other")]
+    [InlineData(StorageId + "\\bad")]
+    [InlineData(Prefix + "Microsoft.Storage/storageAccounts/wrong")]
+    [InlineData(Prefix + "Microsoft.Web/sites/stsampleprod001")]
+    public async Task UnsafeAndMismatchedAddressesAreRejectedBeforeAuthentication(string id) =>
+        await Rejected(Storage, Bind(id));
+
+    [Fact]
+    public async Task MultipleSubscriptionsAndUnregisteredTypesUseTheSameTransport()
+    {
+        const string second = "22222222-2222-2222-2222-222222222222";
+        string yaml = Mixed.Replace(Subscription, "${SUBSCRIPTION_A}")
+            .Replace("resources:", """
+                  - id: second
+                    name: second
+                    provider: azure
+                    scope: {subscriptionId: "${SUBSCRIPTION_B}", resourceGroup: rg-sample-prod}
+                resources:
+                """)
+            .Replace("name: vnet-sample\n    target: main", "name: vnet-sample\n    target: second")
+            .Replace("Microsoft.Network/virtualNetworks", "Microsoft.Fiction/widgets");
+        string alternate = NetworkId.Replace(Subscription, second).Replace("Microsoft.Network/virtualNetworks", "Microsoft.Fiction/widgets");
+        string map = Both.Replace(NetworkId, alternate);
+        using var handler = new FakeHandler(i => i == 1 ? Ok(Response) :
+            Ok("""{"properties":{"addressSpace":{"addressPrefixes":["10.0.0.0/16"]}}}"""));
+        var result = await ArmTest.RunAsync(yaml, map, new FakeCredential(), handler);
+        Assert.Equal(CheckStatus.PASS, result.Status);
+        Assert.Contains(alternate, handler.Requests[1].Url);
+        await Rejected(yaml.Replace("SUBSCRIPTION_B", "SUBSCRIPTION_A"), map);
+    }
+
+    [Fact]
+    public async Task EntirePlanMustBeValidBeforeTheFirstRequest()
+    {
+        await Rejected(Storage, "{}");
+        await Rejected(Storage, "not json");
+        await Rejected(Storage, Bind(version: "2025-08-02"));
+        await Rejected(Storage, Bind().Replace("rg-sample-prod", "wrong-group"));
+        await Rejected(Storage, Bind().Replace(Subscription, Guid.Empty.ToString()));
+        await Rejected(Storage, Bind().Replace("\"resources\":", "\"resources\":{},\"resources\":"));
+        await Rejected(Storage, Both);
+        await Rejected(Mixed, Bind());
+        await Rejected(Mixed, Both.Replace(NetworkId, NetworkId + "/subnets/example"));
+        await Rejected(Mixed, Both.Replace(Subscription, "22222222-2222-2222-2222-222222222222"));
+        await Rejected(Mixed, Both.Replace("2026-03-01", "2026-03-01&extra=true"));
+        await Rejected(Storage.Replace(Version, "2025-02-30"), Bind(version: "2025-02-30"));
+        await Rejected(Storage.Replace("storageAccounts", "secrets"), Bind(StorageId.Replace("storageAccounts", "secrets")));
+        await Rejected(File.ReadAllText(Sample("mixed-targets.yaml")), Both);
+        await Rejected(File.ReadAllText(Sample("invalid.yaml")), Bind(), "invalidDesign");
+    }
+
+    private static async Task Rejected(string yaml, string map, string reason = "invalidBindings")
+    {
+        var auth = new FakeCredential();
+        using var handler = new FakeHandler(_ => Ok(Response));
+        var report = await ArmTest.RunAsync(yaml, map, auth, handler);
+        Assert.Equal(CheckStatus.ERROR, report.Status);
+        Assert.Equal(reason, Assert.Single(report.Checks).Reason);
+        Assert.Empty(auth.Scopes);
+        Assert.Empty(handler.Requests);
+    }
+
+    [Theory]
+    [InlineData(200, "invalidResponse")]
+    [InlineData(204, "collectionFailed")]
+    [InlineData(302, "collectionFailed")]
+    [InlineData(401, "accessDenied")]
+    [InlineData(403, "accessDenied")]
+    [InlineData(404, "resourceNotFound")]
+    [InlineData(429, "throttled")]
+    [InlineData(500, "collectionFailed")]
+    public async Task NeverTreatsAcquisitionErrorsAsConfigurationDrift(int code, string reason)
+    {
+        using var handler = new FakeHandler(_ => new HttpResponseMessage((HttpStatusCode)code)
+        {
+            Content = new StringContent(Bad),
+            Headers = { Location = new Uri("https://example.invalid/" + Bad) }
+        });
+        var result = await ArmTest.RunAsync(Storage, Bind(), new FakeCredential(), handler);
+        Assert.Single(handler.Requests);
+        Assert.Equal(CheckStatus.ERROR, result.Status);
+        Assert.Equal(reason, Assert.Single(result.Checks).Reason);
+        Assert.DoesNotContain(Bad, JsonSerializer.Serialize(result));
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("""{"id":"unexpected"}""")]
+    [InlineData("""{"error":{"message":"hidden-detail"}}""")]
+    [InlineData("""{"location":null,"location":"japaneast"}""")]
+    [InlineData("""{"x":"\uD800"}""")]
+    public async Task MalformedOrUnrelatedResponsesCannotPass(string body)
+    {
+        using var handler = new FakeHandler(_ => Ok(body));
+        var result = await ArmTest.RunAsync(Storage, Bind(), new FakeCredential(), handler);
+        Assert.Equal("invalidResponse", Assert.Single(result.Checks).Reason);
+    }
+
+    [Theory]
+    [InlineData("authenticationFailed", 2)]
+    [InlineData("collectionTimeout", 2)]
+    [InlineData("collectionFailed", 2)]
+    [InlineData("valueMismatch", 1)]
+    [InlineData("exists", 0)]
+    public void CliReturnsSafeTextAndSchemaConformantJson(string reason, int exit)
+    {
+        string file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, Bind());
+            foreach (string format in new[] { "json", "text" })
+            {
+                var auth = new FakeCredential(reason == "authenticationFailed");
+                using var handler = new FakeHandler(_ => reason switch
+                {
+                    "collectionTimeout" => throw new TaskCanceledException(Bad),
+                    "collectionFailed" => throw new HttpRequestException(StorageId + Bad),
+                    "valueMismatch" => Ok(Response.Replace("japaneast", Bad)),
+                    _ => Ok(Response)
+                });
+                using var output = new StringWriter();
+                using var error = new StringWriter();
+                int code = Program.Run(["test", Sample("storage.yaml"), "--azure", file, "--format", format],
+                    output, error, (yaml, data) => ArmTest.RunAsync(yaml, data, auth, handler));
+                Assert.Equal(exit, code);
+                Assert.Empty(error.ToString());
+                string text = output.ToString();
+                Assert.Contains(reason, text);
+                Assert.DoesNotContain(Subscription, text);
+                Assert.DoesNotContain(Bad, text);
+                Assert.DoesNotContain("japaneast", text);
+                if (format == "json")
+                    CheckSchema("test-result", text);
+                if (reason == "authenticationFailed")
+                    Assert.Empty(handler.Requests);
+            }
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public void OfflineModeNeverInvokesAzureAndSourcesAreExclusive()
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        int calls = 0;
+        Task<ComparisonResult> Unexpected(string yaml, string bindings)
+        {
+            calls++;
+            throw new InvalidOperationException();
+        }
+        string[] args = ["test", Sample("storage.yaml"), "--snapshot", Sample("offline/storage.json")];
+        Assert.Equal(0, Program.Run(args, output, error, Unexpected));
+        Assert.Equal(2, Program.Run([.. args, "--azure", "unread.local.json"], output, error, Unexpected));
+        Assert.Equal(0, calls);
+    }
+}

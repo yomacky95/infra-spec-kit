@@ -2,7 +2,7 @@
 
 **Define once. Validate, document, and verify.**
 
-YAML を正本にインフラ設計を検証し、Excel パラメーターシート、HTML 設計書とテスト仕様書を生成する CLI。0.1.0 開発版では、リソース種別の事前登録なしで YAML の基本構造とリソース ID の重複を検査し、保存済み JSON と設計値を比較できます。外部カタログを指定すると、設計値と組織ルールも検証できます。実環境からの取得は今後の予定です。
+YAML を正本にインフラ設計を検証し、Excel パラメーターシート、HTML 設計書とテスト仕様書を生成する CLI。0.1.0 開発版では、リソース種別の事前登録なしで YAML の基本構造とリソース ID の重複を検査し、保存済み JSON と設計値を比較できます。外部カタログを指定すると、設計値と組織ルールも検証できます。`test --azure` を明示すると、指定した Azure リソースを読み取り専用で確認できます。
 
 ソースからの実行に加え、[配布候補の作成と検査](docs/distribution.md)に対応しています。NuGet.org や GitHub Releases への正式公開はまだ行っていません。
 
@@ -53,6 +53,16 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- test samples/targets.yam
 ```
 
 保存データの `resources` は、設計の論理 ID をキー、応答オブジェクトを値とします。自分のデータには Git の対象外の `snapshots/` を利用し、機密情報を含めないでください。[入力形式と判定規則](docs/offline-test.md)を参照してください。
+
+## Azure から読み取って比較する
+
+実測時だけ Azure CLI のログインが必要です。[Azure 構成テストの手順](docs/azure-test.md)に従い、各論理 ID に対する完全な ARM リソース ID と承認した API 版を `azure.local.json` に記入します。対象 API の GET が秘密を返さないことを事前に確認してください。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli --no-build -- test design.local.yaml --azure azure.local.json --format json
+```
+
+パブリッククラウドのリソースグループ直下にあるリソースが対象です。取得失敗は ERROR（終了コード 2）です。応答は保存しません。`--snapshot` との同時指定はできません。
 
 ## HTML 設計書とテスト仕様書を作る
 

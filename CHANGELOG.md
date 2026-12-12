@@ -2,6 +2,8 @@
 
 ## 0.1.0（未リリース）
 
+- `test --azure` による明示的な ARM GET と設計値の比較を追加。Azure CLI のログインを使用し、取得失敗を ERROR として報告。
+
 - `test --snapshot` による保存 JSON との比較、JSONPath の存在確認、PASS・FAIL・ERROR・SKIP のテキストおよび JSON 出力を追加。
 
 - `render --format html` で設計書、`render --format test-spec` で未実行のテスト仕様書を生成。要件対応表、管理対象、変更履歴を含むオフライン HTML に対応。

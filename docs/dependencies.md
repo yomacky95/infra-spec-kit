@@ -11,6 +11,8 @@
 <!-- nuget:begin -->
 | NuGet パッケージ | バージョン | 範囲 | 参照 | ライセンス | 用途 |
 | --- | --- | --- | --- | --- | --- |
+| [Azure.Core](https://www.nuget.org/packages/Azure.Core/1.53.0) | 1.53.0 | 製品 | 推移 | MIT | Azure 認証と SDK の共通機能 |
+| [Azure.Identity](https://www.nuget.org/packages/Azure.Identity/1.21.0) | 1.21.0 | 製品 | 直接 | MIT | Azure CLI による明示的な認証 |
 | [ClosedXML.Parser](https://www.nuget.org/packages/ClosedXML.Parser/2.0.0) | 2.0.0 | 製品 | 推移 | MIT | Excel 数式の解析基盤 |
 | [ClosedXML](https://www.nuget.org/packages/ClosedXML/0.105.1) | 0.105.1 | 製品 | 直接 | MIT | Excel パラメータシートの生成 |
 | [DocumentFormat.OpenXml.Framework](https://www.nuget.org/packages/DocumentFormat.OpenXml.Framework/3.1.1) | 3.1.1 | 製品 | 推移 | MIT | Open XML SDK の共通基盤 |
@@ -22,7 +24,18 @@
 | [JsonPointer.Net](https://www.nuget.org/packages/JsonPointer.Net/6.0.1) | 6.0.1 | 製品 | 直接 | MIT | JSON Pointer による参照解決 |
 | [JsonSchema.Net](https://www.nuget.org/packages/JsonSchema.Net/8.0.5) | 8.0.5 | 製品 | 直接 | MIT | 仕様と診断のスキーマ検証 |
 | [Microsoft.ApplicationInsights](https://www.nuget.org/packages/Microsoft.ApplicationInsights/2.23.0) | 2.23.0 | テスト専用 | 推移 | MIT | テスト基盤のテレメトリ用 SDK |
-| [Microsoft.Bcl.AsyncInterfaces](https://www.nuget.org/packages/Microsoft.Bcl.AsyncInterfaces/6.0.0) | 6.0.0 | テスト専用 | 推移 | MIT | 非同期処理のインターフェイス |
+| [Microsoft.Bcl.AsyncInterfaces](https://www.nuget.org/packages/Microsoft.Bcl.AsyncInterfaces/10.0.3) | 10.0.3 | 製品 | 推移 | MIT | 非同期処理のインターフェイス |
+| [Microsoft.Extensions.Configuration.Abstractions](https://www.nuget.org/packages/Microsoft.Extensions.Configuration.Abstractions/10.0.3) | 10.0.3 | 製品 | 推移 | MIT | 構成の抽象化 |
+| [Microsoft.Extensions.DependencyInjection.Abstractions](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection.Abstractions/10.0.3) | 10.0.3 | 製品 | 推移 | MIT | 依存性注入の抽象化 |
+| [Microsoft.Extensions.Diagnostics.Abstractions](https://www.nuget.org/packages/Microsoft.Extensions.Diagnostics.Abstractions/10.0.3) | 10.0.3 | 製品 | 推移 | MIT | 診断の抽象化 |
+| [Microsoft.Extensions.FileProviders.Abstractions](https://www.nuget.org/packages/Microsoft.Extensions.FileProviders.Abstractions/10.0.3) | 10.0.3 | 製品 | 推移 | MIT | ファイル参照の抽象化 |
+| [Microsoft.Extensions.Hosting.Abstractions](https://www.nuget.org/packages/Microsoft.Extensions.Hosting.Abstractions/10.0.3) | 10.0.3 | 製品 | 推移 | MIT | ホストの抽象化 |
+| [Microsoft.Extensions.Logging.Abstractions](https://www.nuget.org/packages/Microsoft.Extensions.Logging.Abstractions/10.0.3) | 10.0.3 | 製品 | 推移 | MIT | ログの抽象化 |
+| [Microsoft.Extensions.Options](https://www.nuget.org/packages/Microsoft.Extensions.Options/10.0.3) | 10.0.3 | 製品 | 推移 | MIT | オプションの管理 |
+| [Microsoft.Extensions.Primitives](https://www.nuget.org/packages/Microsoft.Extensions.Primitives/10.0.3) | 10.0.3 | 製品 | 推移 | MIT | 変更通知などの共通型 |
+| [Microsoft.Identity.Client.Extensions.Msal](https://www.nuget.org/packages/Microsoft.Identity.Client.Extensions.Msal/4.83.1) | 4.83.1 | 製品 | 推移 | MIT | 認証キャッシュの連携 |
+| [Microsoft.Identity.Client](https://www.nuget.org/packages/Microsoft.Identity.Client/4.83.1) | 4.83.1 | 製品 | 推移 | MIT | Microsoft ID プラットフォーム認証 |
+| [Microsoft.IdentityModel.Abstractions](https://www.nuget.org/packages/Microsoft.IdentityModel.Abstractions/8.14.0) | 8.14.0 | 製品 | 推移 | MIT | 認証ライブラリの共通インターフェイス |
 | [Microsoft.Testing.Extensions.Telemetry](https://www.nuget.org/packages/Microsoft.Testing.Extensions.Telemetry/2.5.3) | 2.5.3 | テスト専用 | 推移 | MIT | テスト基盤のテレメトリ拡張 |
 | [Microsoft.Testing.Extensions.TrxReport.Abstractions](https://www.nuget.org/packages/Microsoft.Testing.Extensions.TrxReport.Abstractions/2.5.3) | 2.5.3 | テスト専用 | 推移 | MIT | TRX レポート用の型 |
 | [Microsoft.Testing.Platform.MSBuild](https://www.nuget.org/packages/Microsoft.Testing.Platform.MSBuild/2.5.3) | 2.5.3 | テスト専用 | 推移 | MIT | テスト実行基盤と MSBuild の連携 |
@@ -30,9 +43,12 @@
 | [Microsoft.Win32.Registry](https://www.nuget.org/packages/Microsoft.Win32.Registry/5.0.0) | 5.0.0 | テスト専用 | 推移 | MIT | Windows レジストリ API |
 | [RBush.Signed](https://www.nuget.org/packages/RBush.Signed/4.0.0) | 4.0.0 | 製品 | 推移 | MIT | セル範囲の空間索引 |
 | [SixLabors.Fonts](https://www.nuget.org/packages/SixLabors.Fonts/1.0.0) | 1.0.0 | 製品 | 推移 | Apache-2.0 | フォントの読み込みと文字の計測 |
+| [System.ClientModel](https://www.nuget.org/packages/System.ClientModel/1.10.0) | 1.10.0 | 製品 | 推移 | MIT | クライアントの共通基盤 |
 | [System.CommandLine](https://www.nuget.org/packages/System.CommandLine/3.0.1) | 3.0.1 | 製品 | 直接 | MIT | CLI の引数解析 |
 | [System.IO.Packaging](https://www.nuget.org/packages/System.IO.Packaging/8.0.1) | 8.0.1 | 製品 | 推移 | MIT | Office Open XML パッケージの処理 |
+| [System.Memory.Data](https://www.nuget.org/packages/System.Memory.Data/10.0.3) | 10.0.3 | 製品 | 推移 | MIT | バイナリデータ型 |
 | [System.Security.AccessControl](https://www.nuget.org/packages/System.Security.AccessControl/6.0.1) | 6.0.1 | テスト専用 | 推移 | MIT | アクセス制御用の型 |
+| [System.Security.Cryptography.ProtectedData](https://www.nuget.org/packages/System.Security.Cryptography.ProtectedData/4.5.0) | 4.5.0 | 製品 | 推移 | MIT | 認証キャッシュのデータ保護 |
 | [YamlDotNet](https://www.nuget.org/packages/YamlDotNet/18.1.1) | 18.1.1 | 製品 | 直接 | MIT | YAML のイベント解析 |
 | [xunit.analyzers](https://www.nuget.org/packages/xunit.analyzers/2.4.0) | 2.4.0 | テスト専用 | 推移 | Apache-2.0 | テストコードの静的解析 |
 | [xunit.v3.assert](https://www.nuget.org/packages/xunit.v3.assert/4.0.4) | 4.0.4 | テスト専用 | 推移 | Apache-2.0 | アサーション |
@@ -45,6 +61,8 @@
 <!-- nuget:end -->
 
 ## 更新と検証
+
+Azure.Identity 1.21.0 の推移依存に含まれる System.Security.Cryptography.ProtectedData 4.5.0 は、旧形式の nuspec にライセンス URL が記載されている。この版は同梱の LICENSE.TXT（MIT）と THIRD-PARTY-NOTICES.TXT を確認し、両ファイルの SHA-256 が一致する場合のみ台帳に反映する。別の版への変更時は再確認する。
 
 追加・更新・削除のたびに、リポジトリのルートで次の手順を実施する。依存管理用スクリプトには PowerShell 7 を使う。
 

@@ -1,6 +1,8 @@
 # InfraSpecKit
 
-設計 YAML をローカルで検証し、Excel パラメーターシート、HTML 設計書とテスト仕様書を生成します。保存済み JSON との比較にも対応します。Excel やクラウドの認証情報は不要です。実環境の設定取得・変更は行いません。
+設計 YAML をローカルで検証し、Excel パラメーターシート、HTML 設計書とテスト仕様書を生成します。保存済み JSON との比較にも対応します。これらの操作には Excel やクラウドの認証情報は不要です。
+
+[Azure 実測](https://github.com/yomacky95/infra-spec-kit/blob/main/docs/azure-test.md)は `test --azure` でローカル対応ファイルを明示した場合に限ります。この機能には Azure CLI のログインが必要です。実環境の変更は行いません。
 
 ## 実行方法
 
