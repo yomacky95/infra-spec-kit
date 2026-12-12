@@ -14,4 +14,10 @@ public sealed record ValidationResult(IReadOnlyList<Diagnostic> Diagnostics)
 {
     [JsonPropertyOrder(-1)]
     public bool Valid => Diagnostics.Count == 0;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<CatalogMatch>? Catalogs { get; init; }
 }
+
+public sealed record CatalogMatch(string Path, string Status, string? File,
+    string? CatalogVersion, IReadOnlyList<string> UnregisteredPaths);

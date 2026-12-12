@@ -1,13 +1,20 @@
 # 開発状況
 
+## 2026-12-12 — 外部 YAML カタログの読み込み
+
+- [#4](https://github.com/yomacky95/infra-spec-kit/issues/4) で [カタログ形式 1.0](catalog-format.md) と専用スキーマを追加。`validate` でローカルファイルまたはディレクトリと、任意のカタログ版を指定できる。未指定時の JSON は維持した。
+- 架空の型と Storage Account の部分定義を同じ処理で照合し、未登録パスと API 版の不一致を報告する。定義の破損、重複、版の競合はエラーとする。Azure 接続は不要。
+- Windows で依存台帳22件の照合、Release ビルド（警告・エラー0）、全66件のテスト、書式検査、カタログ有無のサンプル実行が成功した。
+- 次は [#5](https://github.com/yomacky95/infra-spec-kit/issues/5)。設計値の型・許容値、組織ルール、論理 ID の重複、厳密検証は未実装。公開判断は引き続き [M4 の検証後](roadmap.md#oss-公開の目標)。
+
+以下は各作業の完了時点の記録。現在の公開条件と次の作業は上記を参照。
+
 ## 2026-12-12 — 汎用エンジンと配布方針
 
 - [ADR 0004](adr/0004-resource-agnostic-engine.md)、[0005](adr/0005-external-catalogs.md)、[0006](adr/0006-cli-distribution.md) を採用し、開発規約に反映。Storage Account を共通処理のサンプルと位置付けた。今回は設計と計画のみを変更し、CLI の仕様と実装は維持した。
 - [ロードマップ](roadmap.md)を GitHub の8 Milestone・14 Issue に対応付けた。M1 と #1〜#3 は完了。次は [#4 外部カタログの読み込み](https://github.com/yomacky95/infra-spec-kit/issues/4)。外部定義の正式なスキーマ、追加検証、Excel、汎用比較は未実装。
 - M3 で機能 MVP、M4 で配布の検証を完了してから初公開を判断する。現時点では非公開。ローカルフィードでの dnx 実行と win-x64 単体 EXE は試作で確認済み。別の .NET 未導入環境、他の OS・CPU、正式配布手順は未検証。
 - Windows で依存台帳22件の照合、Release ビルド（警告・エラー0）、全37件のテスト、書式検査、正常サンプルの JSON 検証が成功した。
-
-以下は各作業の完了時点の記録。現在の公開条件と次の作業は上記を参照。
 
 ## 2026-12-12 — GitHub での非公開開発開始
 

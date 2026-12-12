@@ -1,0 +1,69 @@
+using System.Text.Json;
+using Json.Schema;
+
+namespace InfraSpecKit.Core;
+
+public sealed record CatalogSource(string File, string Yaml);
+
+internal sealed record CatalogKey(string Provider, string ResourceType, string ApiVersion);
+
+internal sealed record Catalog(
+    CatalogKey Key, string Version, string File,
+    IReadOnlyDictionary<string, JsonElement> Properties,
+    IReadOnlyDictionary<string, JsonElement> Display,
+    IReadOnlyDictionary<string, JsonElement> Policy)
+{
+    private static readonly YamlSchema Schema = new("catalog.schema.json");
+
+    public static Catalog? Read(CatalogSource source, List<Diagnostic> errors)
+    {
+        var reader = new YamlReader(source.Yaml);
+        var result = Schema.Validate(reader, source.File, out var root);
+        if (!result.Valid)
+        {
+            errors.AddRange(result.Diagnostics);
+            return null;
+        }
+
+        void Error(string code, string path, string message)
+        {
+            var mark = reader.Position(path);
+            errors.Add(new(code, source.File, message, path, mark?.Line, mark?.Column));
+        }
+
+        Dictionary<string, JsonElement> Index(string section)
+        {
+            var entries = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            if (!root.TryGetProperty(section, out var items))
+                return entries;
+
+            int index = 0;
+            foreach (var item in items.EnumerateArray())
+            {
+                string location = $"/{section}/{index++}";
+                if (!entries.TryAdd(item.GetProperty("path").GetString()!, item))
+                    Error("ISK301", location + "/path", "Duplicate path in catalog section.");
+
+                if (item.TryGetProperty("allowedValues", out var values))
+                {
+                    // Only the schema-checked type name is used, never a user-provided schema.
+                    var type = item.GetProperty("type");
+                    var constraint = JsonSchema.Build(JsonSerializer.SerializeToElement(new { type }));
+                    int i = 0;
+                    foreach (var value in values.EnumerateArray())
+                    {
+                        if (!constraint.Evaluate(value).IsValid)
+                            Error("ISK302", $"{location}/allowedValues/{i}", "Allowed value conflicts with declared type.");
+                        i++;
+                    }
+                }
+            }
+            return entries;
+        }
+
+        var key = new CatalogKey(root.GetProperty("provider").GetString()!,
+            root.GetProperty("resourceType").GetString()!, root.GetProperty("apiVersion").GetString()!);
+        return new(key, root.GetProperty("catalogVersion").GetString()!, source.File,
+            Index("properties"), Index("display"), Index("policy"));
+    }
+}

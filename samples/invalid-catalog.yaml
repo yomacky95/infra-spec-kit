@@ -1,0 +1,10 @@
+formatVersion: "1.0"
+catalogVersion: "2026.12"
+provider: azure
+resourceType: Example.Provider/widgets
+apiVersion: "2099-01-01"
+properties:
+  - path: /properties/capacity
+    type: integer
+  - path: /properties/capacity
+    type: string

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InfraSpecKit resource catalog 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "catalogVersion", "provider", "resourceType", "apiVersion", "properties"],
+  "properties": {
+    "formatVersion": { "type": "string", "const": "1.0" },
+    "catalogVersion": { "$ref": "#/$defs/token" },
+    "provider": { "type": "string", "const": "azure" },
+    "resourceType": { "$ref": "#/$defs/token" },
+    "apiVersion": { "$ref": "#/$defs/token" },
+    "properties": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "type"],
+        "properties": {
+          "path": { "$ref": "#/$defs/path" },
+          "type": { "type": "string", "enum": ["string", "integer", "number", "boolean", "object", "array", "null"] },
+          "allowedValues": { "$ref": "#/$defs/values" }
+        }
+      }
+    },
+    "display": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "name"],
+        "properties": {
+          "path": { "$ref": "#/$defs/path" },
+          "name": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "ja": { "$ref": "#/$defs/text" },
+              "en": { "$ref": "#/$defs/text" }
+            }
+          },
+          "category": { "$ref": "#/$defs/text" },
+          "order": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
+        }
+      }
+    },
+    "policy": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "minProperties": 2,
+        "properties": {
+          "path": { "$ref": "#/$defs/path" },
+          "required": { "type": "boolean" },
+          "forbiddenValues": { "$ref": "#/$defs/values" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "token": { "type": "string", "pattern": "^\\S+$" },
+    "text": { "type": "string", "pattern": "\\S" },
+    "path": { "type": "string", "pattern": "^/(?:[^~]|~[01])*$" },
+    "values": { "type": "array", "minItems": 1, "uniqueItems": true }
+  }
+}

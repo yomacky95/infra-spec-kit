@@ -1,132 +1,89 @@
 using System.Text.Json;
-using Json.Pointer;
-using Json.Schema;
-using YamlDotNet.Core;
 
 namespace InfraSpecKit.Core;
 
 public static class SpecificationValidator
 {
-    private static readonly JsonElement Definition = LoadDefinition();
-    private static readonly JsonSchema Schema = JsonSchema.Build(Definition);
+    private static readonly YamlSchema Schema = new("specification.schema.json");
 
-    private static JsonElement LoadDefinition()
+    public static ValidationResult Validate(string yaml, string file) =>
+        Validate(yaml, file, null);
+
+    public static ValidationResult Validate(string yaml, string file,
+        IEnumerable<CatalogSource>? catalogs, string? catalogVersion = null)
     {
-        using var stream = typeof(SpecificationValidator).Assembly
-            .GetManifestResourceStream("specification.schema.json")!;
-        return JsonSerializer.Deserialize<JsonElement>(stream);
-    }
-
-    public static ValidationResult Validate(string yaml, string file)
-    {
-        var reader = new YamlReader(yaml);
-        JsonElement root;
-        try
-        {
-            root = JsonSerializer.SerializeToElement(reader.Read());
-        }
-        catch (InputError error)
-        {
-            return new([error.ToDiagnostic(file)]);
-        }
-        catch (YamlException error)
-        {
-            return new([new("ISK101", file, "Invalid YAML syntax.",
-                Line: error.Start.Line, Column: error.Start.Column)]);
-        }
-
-        var result = Schema.Evaluate(root, new EvaluationOptions { OutputFormat = OutputFormat.List });
-        if (result.IsValid)
-            return new([]);
+        var result = Schema.Validate(new YamlReader(yaml), file, out var root);
+        if (!result.Valid || (catalogs is null && catalogVersion is null))
+            return result;
 
         var errors = new List<Diagnostic>();
-        foreach (var failure in result.Details ?? [])
+        var definitions = new Dictionary<(CatalogKey Key, string Version), Catalog>();
+        foreach (var source in catalogs ?? [])
         {
-            if (failure.IsValid || failure.Errors is not { Count: > 0 })
+            var catalog = Catalog.Read(source, errors);
+            if (catalog is null)
                 continue;
-
-            string path = failure.InstanceLocation.ToString();
-            var mark = reader.Position(path);
-            var value = failure.InstanceLocation.Evaluate(root)!.Value;
-            string actual = value.ValueKind switch
-            {
-                JsonValueKind.True or JsonValueKind.False => "boolean",
-                _ => value.ValueKind.ToString().ToLowerInvariant()
-            };
-
-            Diagnostic Error(string code, string message, string? expected = null, string? suggestion = null) =>
-                new(code, file, message, path, mark?.Line, mark?.Column, ResourceId(root, path),
-                    expected, actual, suggestion);
-
-            if (failure.EvaluationPath.ToString().EndsWith("/additionalProperties", StringComparison.Ordinal))
-            {
-                errors.Add(Error("ISK202", "Unknown property.", suggestion: "Remove or rename this key."));
-                continue;
-            }
-
-            var schema = ResolveSchema(failure.InstanceLocation);
-            if (failure.Errors.ContainsKey("type"))
-            {
-                string type = schema.GetProperty("type").GetString()!;
-                errors.Add(Error("ISK203", $"Expected {type}, found {actual}.", type));
-                continue;
-            }
-
-            foreach (string keyword in failure.Errors.Keys)
-            {
-                if (keyword == "required")
-                {
-                    foreach (var property in schema.GetProperty("required").EnumerateArray())
-                    {
-                        string name = property.GetString()!;
-                        if (!value.TryGetProperty(name, out _))
-                            errors.Add(Error("ISK201", "Required property is missing.", "present",
-                                $"Add {name}.") with
-                            { Path = YamlReader.Child(path, name), Actual = "missing" });
-                    }
-                    continue;
-                }
-
-                string constraint = keyword switch
-                {
-                    "const" => schema.GetProperty(keyword).GetString()!,
-                    "minItems" => "at least one item",
-                    "minProperties" => "at least one property",
-                    "pattern" => schema.GetProperty(keyword).GetString()!,
-                    _ => keyword
-                };
-                errors.Add(Error("ISK204", $"Constraint failed ({keyword}).", constraint));
-            }
+            if (!definitions.TryAdd((catalog.Key, catalog.Version), catalog))
+                errors.Add(new("ISK303", source.File, "Duplicate catalog for the same resource, API and catalog version."));
         }
+        if (errors.Count > 0)
+            return new(errors);
+        if (definitions.Count == 0)
+            return new([new("ISK304", file, "No catalog definitions supplied.")]);
 
-        if (errors.Count == 0)
-            errors.Add(new("ISK204", file, "Document failed schema validation."));
-        return new(errors.OrderBy(d => d.Path, StringComparer.Ordinal)
-            .ThenBy(d => d.Code, StringComparer.Ordinal).ToArray());
+        var selected = definitions.Values.Where(c => catalogVersion is null || c.Version == catalogVersion)
+            .ToLookup(c => c.Key);
+        if (selected.Count == 0)
+            return new([new("ISK305", file, "Requested catalog version is unavailable.")]);
+
+        var available = definitions.Keys.Select(k => k.Key).ToHashSet();
+        var types = selected.Select(group => (group.Key.Provider, group.Key.ResourceType)).ToHashSet();
+        var matches = new List<CatalogMatch>();
+        string provider = root.GetProperty("target").GetProperty("provider").GetString()!;
+        int index = 0;
+        foreach (var resource in root.GetProperty("resources").EnumerateArray())
+        {
+            string path = $"/resources/{index++}";
+            var key = new CatalogKey(provider, resource.GetProperty("type").GetString()!,
+                resource.GetProperty("apiVersion").GetString()!);
+            var candidates = selected[key];
+            if (candidates.Count() > 1)
+            {
+                errors.Add(new("ISK306", file, "Multiple catalog versions match. Specify a catalog version.", path));
+                continue;
+            }
+
+            var match = candidates.SingleOrDefault();
+            if (match is null && available.Contains(key))
+            {
+                errors.Add(new("ISK305", file, "Requested catalog version is unavailable for this resource API.", path));
+                continue;
+            }
+            string status = match is not null ? "matched"
+                : types.Contains((provider, key.ResourceType)) ? "apiVersionMismatch" : "notFound";
+            var paths = LeafPaths(resource.GetProperty("expected"), "")
+                .Where(p => match is null || !match.Properties.ContainsKey(p)).ToArray();
+            matches.Add(new(path, status, match?.File, match?.Version, paths));
+        }
+        return errors.Count == 0 ? new([]) { Catalogs = matches } : new(errors);
     }
 
-    // In this schema every declared property or array item has one schema, possibly a local $ref.
-    private static JsonElement ResolveSchema(JsonPointer path)
+    private static IEnumerable<string> LeafPaths(JsonElement value, string path)
     {
-        var node = Definition;
-        for (int i = 0; i < path.SegmentCount; i++)
+        if (value.ValueKind == JsonValueKind.Object && value.EnumerateObject().Any())
         {
-            node = node.TryGetProperty("items", out var items)
-                ? items
-                : node.GetProperty("properties").GetProperty(path[i].ToString());
-            if (node.TryGetProperty("$ref", out var reference))
-                node = JsonPointer.Parse(reference.GetString()!).Evaluate(Definition)!.Value;
+            foreach (var property in value.EnumerateObject())
+                foreach (var child in LeafPaths(property.Value, YamlReader.Child(path, property.Name)))
+                    yield return child;
         }
-        return node;
-    }
-
-    private static string? ResourceId(JsonElement root, string path)
-    {
-        var parts = path.Split('/');
-        if (parts.Length < 3 || parts[1] != "resources" || !int.TryParse(parts[2], out int index))
-            return null;
-        var resource = root.GetProperty("resources")[index];
-        return resource.ValueKind == JsonValueKind.Object && resource.TryGetProperty("id", out var id)
-            && id.ValueKind == JsonValueKind.String ? id.GetString() : null;
+        else if (value.ValueKind == JsonValueKind.Array && value.GetArrayLength() > 0)
+        {
+            int index = 0;
+            foreach (var item in value.EnumerateArray())
+                foreach (var child in LeafPaths(item, $"{path}/{index++}"))
+                    yield return child;
+        }
+        else
+            yield return path;
     }
 }

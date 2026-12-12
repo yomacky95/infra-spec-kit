@@ -1,0 +1,19 @@
+# https://learn.microsoft.com/en-us/rest/api/storagerp/storage-accounts/get-properties?view=rest-storagerp-2025-08-01
+formatVersion: "1.0"
+catalogVersion: "2026.12"
+provider: azure
+resourceType: Microsoft.Storage/storageAccounts
+apiVersion: "2025-08-01"
+properties:
+  - path: /properties/publicNetworkAccess
+    type: string
+    allowedValues: [Enabled, Disabled, SecuredByPerimeter]
+  - path: /properties/allowBlobPublicAccess
+    type: boolean
+  - path: /properties/supportsHttpsTrafficOnly
+    type: boolean
+display:
+  - path: /properties/publicNetworkAccess
+    name:
+      ja: パブリック ネットワーク アクセス
+      en: Public network access
