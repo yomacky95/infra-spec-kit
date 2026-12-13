@@ -22,6 +22,13 @@
     <EmbeddedResource Include="Html/Report.css" LogicalName="Report.css" />
     <EmbeddedResource Include="../../samples/starter.yaml" LogicalName="design.yaml" />
     <EmbeddedResource Include="../../samples/offline/starter.json" LogicalName="snapshot.json" />
+    <EmbeddedResource Include="../../.agents/skills/use-infraspeckit/SKILL.md" LogicalName="skill/SKILL.md" />
+    <EmbeddedResource Include="../../.agents/skills/use-infraspeckit/agents/openai.yaml" LogicalName="skill/agents/openai.yaml" />
+    <EmbeddedResource Include="../../.agents/skills/use-infraspeckit/references/azure.md" LogicalName="skill/references/azure.md" />
+    <EmbeddedResource Include="../../samples/storage.yaml" LogicalName="skill/references/samples/storage.yaml" />
+    <EmbeddedResource Include="../../samples/offline/storage.json" LogicalName="skill/references/samples/offline/storage.json" />
+    <EmbeddedResource Include="../../samples/catalogs/storage.catalog.yaml" LogicalName="skill/references/samples/catalogs/storage.catalog.yaml" />
+    <EmbeddedResource Include="../../schemas/specification.schema.json" LogicalName="skill/references/schemas/specification.schema.json" />
     <ProjectReference Include="../InfraSpecKit.Core/InfraSpecKit.Core.csproj" />
     <ProjectReference Include="../InfraSpecKit.Excel/InfraSpecKit.Excel.csproj" />
   </ItemGroup>

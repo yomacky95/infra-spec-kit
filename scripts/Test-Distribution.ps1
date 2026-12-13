@@ -27,6 +27,19 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     $code = $LASTEXITCODE
     $again = (Get-FileHash -LiteralPath "$work/$demo/design.yaml","$work/$demo/snapshot.json").Hash
     if ($code -ne 2 -or $initial[0] -cne $again[0] -or $initial[1] -cne $again[1]) { throw "$Name failed init overwrite protection." }
+    foreach ($agent in 'codex','claude','copilot') {
+        $folder = @{ codex = '.agents'; claude = '.claude'; copilot = '.github' }[$agent]
+        $skill = "$demo/$folder/skills/use-infraspeckit"
+        $null = & $Program @Prefix skill install --agent $agent --output $demo
+        if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$skill/SKILL.md") -or
+            !(Test-Path -LiteralPath "$skill/references/azure.md") -or
+            (Test-Path -LiteralPath "$skill/agents/openai.yaml") -ne ($agent -eq 'codex')) {
+            throw "$Name failed skill installation for $agent."
+        }
+        $samples = "$skill/references/samples"
+        $null = & $Program @Prefix test "$samples/storage.yaml" --snapshot "$samples/offline/storage.json"
+        if ($LASTEXITCODE) { throw "$Name failed bundled sample for $agent." }
+    }
     Test-CatalogReports $Name $Program $Prefix $demo
     Test-OfflineDemo $Name $Program $Prefix $demo
 }

@@ -27,6 +27,22 @@ public static class Program
             { directory };
         init.SetAction(parse => StarterFiles.Create(parse.GetValue(directory)!, output, error));
 
+        var agent = new Option<string>("--agent")
+        {
+            Description = "codex, claude (Claude Code), or copilot (GitHub Copilot). Omit to choose in a terminal."
+        };
+        agent.AcceptOnlyFromAmong(StringComparer.Ordinal, "codex", "claude", "copilot");
+        var project = new Option<string>("--output")
+        {
+            Description = "Local project root (default: current directory).",
+            DefaultValueFactory = _ => "."
+        };
+        var install = new Command("install", "Install the bundled use-infraspeckit skill in a project without overwriting files.")
+            { agent, project };
+        install.SetAction(parse => SkillInstaller.Install(parse.GetValue(project)!, parse.GetValue(agent),
+            Console.IsInputRedirected ? null : Console.In, output, error));
+        var skill = new Command("skill", "Set up AI agent skills for this project.") { install };
+
         var file = new Argument<string>("file");
         var catalogDirectory = new Option<string>("--output") { Required = true, Description = "New or empty local directory." };
         var scaffold = new Command("scaffold", "Create editable display catalogs from a local design without copying values.")
@@ -99,12 +115,13 @@ public static class Program
         });
         diff.SetAction(parse => Diff(parse.GetValue(before)!, parse.GetValue(after)!, parse.GetValue(report),
             parse.GetValue(evidence), output, error));
-        var root = new RootCommand("InfraSpecKit") { init, catalogs, validate, render, test, diff };
+        var root = new RootCommand("InfraSpecKit") { init, skill, catalogs, validate, render, test, diff };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
             ((parsed.GetValue(version) is not null || parsed.GetValue(strict)) && parsed.GetValue(catalog) is null))
         {
             error.WriteLine("Usage: infraspeckit init [--output <directory>]");
+            error.WriteLine("       infraspeckit skill install [--agent codex|claude|copilot] [--output <project>]");
             error.WriteLine("       infraspeckit catalog scaffold <file> --output <directory>");
             error.WriteLine("       infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <version>] [--format text|json]");
             error.WriteLine("       infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");

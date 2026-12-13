@@ -1,5 +1,11 @@
 # 変更履歴
 
+## 0.3.1（未リリース）
+
+- [`skill install`](docs/cli-reference.md#プロジェクトに-skill-を導入する) で Codex、Claude Code、GitHub Copilot を選び、プロジェクト内に Skill とサンプルを展開できるようにした。
+- 日本語の要件からパラシや HTML を作成し、インフラ単体テストを実行する手順を Skill に追加した。Azure の設計時にはエージェントが公式 ARM 定義と同じ版の取得仕様を確認する。
+- .NET 10 SDK があれば、対象のフォルダーで `dnx infraspeckit@0.3.1 -- skill install` を実行して導入できる。既存の同名 Skill は上書きしない。0.3.0 からの設計 YAML やカタログの変更は不要。
+
 ## 0.3.0
 
 2026-12-14 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.3.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.3.0)

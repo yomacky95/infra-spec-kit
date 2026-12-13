@@ -116,6 +116,8 @@ infraspeckit render samples/targets.yaml --catalog samples/catalogs --format htm
 
 ### AI エージェントで使う
 
+開発版では [`skill install`](docs/cli-reference.md#プロジェクトに-skill-を導入する) で Codex、Claude Code、GitHub Copilot 向けの Skill をプロジェクトに導入できる。公開版 0.3.0 では下記のリポジトリ内の Skill を使う。
+
 このリポジトリの [`$use-infraspeckit`](.agents/skills/use-infraspeckit/SKILL.md) と、依存を変更するときの [`$update-nuget-notices`](.agents/skills/update-nuget-notices/SKILL.md) を用意しています。前者を使う依頼例です。
 
 > $use-infraspeckit で samples/targets.yaml と samples/offline/targets-drift.json を比較し、HTML 報告書と JSON を作ってください。Azure には接続せず、不一致と未検証を要件 ID ごとに説明してください。
