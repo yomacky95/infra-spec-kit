@@ -46,7 +46,7 @@ infraspeckit test design.yaml --snapshot snapshot.json
 
 ### 開発版で配列の並べ替えを検査する
 
-API が配列を返す順番が変わる場合は、[照合するキー](docs/specification-format.md#配列のキー照合)を指定できます。[サンプル](samples/keyed-arrays.yaml)では配送先を名前で照合し、処理手順は順序も検査します。[保存 JSON での実行例](docs/offline-test.md#キー照合の判定)を参照してください。
+API が配列を返す順番が変わる場合は、[照合するキー](docs/specification-format.md#配列のキー照合)を指定できます。[サンプル](samples/keyed-arrays.yaml)では配送先を名前で照合し、処理手順は順序も検査します。Excel・HTML の設計書とテスト仕様書で照合規則を確認できます。[保存 JSON での実行例](docs/offline-test.md#キー照合の判定)と[新旧設計の比較例](docs/review.md#配列の差分を確認する)を参照してください。
 
 ## インストール
 

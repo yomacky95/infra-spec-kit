@@ -140,6 +140,13 @@ internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
         if (resource.CatalogVersion.Length > 0)
             output.WriteLine($"　/　カタログ {H(resource.CatalogVersion)}");
         output.WriteLine("</p>");
+        if (resource.ArrayRules.Count > 0)
+        {
+            output.WriteLine("<h3>配列の照合規則</h3><dl class=\"array-rules\">");
+            foreach (var rule in resource.ArrayRules)
+                output.WriteLine($"<dt><code>{H(rule.Path)}</code></dt><dd>照合キー <strong>{H(rule.Key)}</strong>　順序不問</dd>");
+            output.WriteLine("</dl><p class=\"notice\">同じキーの要素を照合します。キーは重複しない文字列です。指定のない配列は順序も検査します。</p>");
+        }
         output.WriteLine(testSpec
             ? "<table><caption>設計値の照合</caption><thead><tr><th>No.</th><th>確認項目・パス</th><th>期待値・型</th><th>確認条件</th></tr></thead><tbody>"
             : "<table><caption>パラメーター設定</caption><thead><tr><th>分類</th><th>設定項目・パス</th><th>設計値・型</th><th>設定の意味</th></tr></thead><tbody>");
@@ -156,7 +163,9 @@ internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
             if (primary != secondary)
                 output.WriteLine($"<code>{H(secondary)}</code>");
             output.WriteLine($"<small>{H(p.Type)}</small></td><td>");
-            if (testSpec)
+            if (p.IsMatchingKey)
+                output.WriteLine("照合キー（値は非表示）");
+            else if (testSpec)
                 output.WriteLine(p.IsMasked ? "機密値のため別途確認" : p.Type switch
                 {
                     "null" => "項目が存在し、値が null であること",

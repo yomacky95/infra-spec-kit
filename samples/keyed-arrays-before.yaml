@@ -1,0 +1,22 @@
+version: "1.1"
+metadata: {project: Delivery, environment: demo}
+targets:
+  - id: demo
+    name: サンプル環境
+    provider: example
+    scope: {accountId: example}
+resources:
+  - id: delivery
+    target: demo
+    name: delivery-demo
+    type: Example.Provider/widgets
+    apiVersion: "2099-01-01"
+    arrayMatching:
+      - path: /properties/routes
+        key: name
+    expected:
+      properties:
+        routes:
+          - {name: west, capacity: 15}
+          - {name: east, capacity: 10}
+        stages: [receive, send]

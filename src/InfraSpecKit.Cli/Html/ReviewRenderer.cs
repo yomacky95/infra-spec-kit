@@ -75,13 +75,21 @@ internal static class ReviewRenderer
                 output.WriteLine("<p>リソースの設計に変更はありません。</p>");
             else
             {
+                if (differences.Any(c => c.Area == "arrayMatching" || (c.Kind == "removed" && c.Area == "expected")))
+                    output.WriteLine("<p class=\"notice\">削除は旧版のパス、追加・変更は新版のパスで表示します。</p>");
                 output.WriteLine("<table><caption>旧版から新版への変更</caption><thead><tr><th>変更区分</th><th>リソース / パス</th><th>旧要件 ID</th><th>新要件 ID</th></tr></thead><tbody>");
                 foreach (var change in differences)
                 {
                     int i = index[change.ResourceId];
                     var resource = design.Resources[i];
                     string kind = change.Kind switch { "added" => "追加", "removed" => "削除", "typeChanged" => "型変更", _ => "変更" };
-                    string area = change.Area switch { "expected" => "設計値", "target" => "管理対象", _ => "リソース" };
+                    string area = change.Area switch
+                    {
+                        "expected" => "設計値",
+                        "target" => "管理対象",
+                        "arrayMatching" => "配列の照合規則",
+                        _ => "リソース"
+                    };
                     output.WriteLine($"<tr><td><strong>{kind}</strong></td><td><a href=\"#r{i}\">{H(change.ResourceId)}</a><code>{area} {H(change.Path)}</code></td><td>{Ids(resource.PreviousRequirements)}</td><td>{Ids(resource.Requirements)}</td></tr>");
                 }
                 output.WriteLine("</tbody></table>");

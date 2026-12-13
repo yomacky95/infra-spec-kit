@@ -61,17 +61,17 @@ internal static class ArrayMatching
     }
 
     // Validate the whole array before comparing anything. Invalid keys take precedence over duplicates.
-    public static string? Index(JsonElement array, string key, out Dictionary<string, JsonElement> items)
+    public static string? Index(JsonElement array, string key, out Dictionary<string, (int Index, JsonElement Item)> items)
     {
         items = new(StringComparer.Ordinal);
         bool duplicate = false;
-        foreach (var item in array.EnumerateArray())
+        foreach (var (index, item) in array.EnumerateArray().Index())
         {
             if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty(key, out var field) ||
                 field.ValueKind != JsonValueKind.String || field.GetString() is not { } value || string.IsNullOrWhiteSpace(value))
                 return "invalidArrayKey";
 
-            if (!items.TryAdd(value, item))
+            if (!items.TryAdd(value, (index, item)))
                 duplicate = true;
         }
         return duplicate ? "duplicateArrayKey" : null;

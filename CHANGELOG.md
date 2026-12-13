@@ -2,6 +2,8 @@
 
 ## 未リリース
 
+- 照合キーと順序の扱いを Excel・HTML 設計書とテスト仕様書に表示するようにした。[設計差分](docs/review.md#配列の差分を確認する)では共通の照合規則を使い、規則自体の変更は `arrayMatching` として記録する。
+
 - [`arrayMatching`](docs/specification-format.md#配列のキー照合) で指定した配列を一意の文字列キーで照合できるようにした。保存 JSON と Azure 実測で同じ規則を使う。
 
 - [`init`](docs/cli-reference.md#初期ファイルの生成) で架空のリソースの設計 YAML と保存 JSON を生成し、CLI 単体で最初の構成テストを試せるようにした。

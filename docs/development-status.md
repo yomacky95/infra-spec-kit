@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-13 — M10 配列の照合規則と設計レビュー
+
+- [#33](https://github.com/yomacky95/infra-spec-kit/issues/33) で Excel・HTML 設計書とテスト仕様書に照合対象、キー名、順序の扱いを追加した。[`diff` と `test --baseline`](review.md#配列の差分を確認する) で同じ規則を使い、規則の変更は `area: arrayMatching` として区別する。[ADR 0015](adr/0015-array-matching.md) とエビデンススキーマを更新した。
+- Windows の Release ビルドは警告・エラー0、339テスト成功。書式、依存台帳47件、リリース手順を確認した。匿名の配送先サンプルで差分は容量変更の1件、保存 JSON の比較は6件合格。HTML と JSON の設計差分が一致し、照合キーの実値を含まないことを確認した。実環境には接続していない。
+- 依存と公開版 0.1.0 に変更なし。次は [#34 互換性と配布検証](https://github.com/yomacky95/infra-spec-kit/issues/34)。
+
 ## 2026-12-13 — M10 配列のキー照合
 
 - [#32](https://github.com/yomacky95/infra-spec-kit/issues/32) で設計 1.0 / 1.1 に任意の [`arrayMatching`](specification-format.md#配列のキー照合) を追加。設計にある配列を一意の文字列キーで照合し、未指定の配列は添字順を維持する。入力・診断・結果スキーマと [ADR 0015](adr/0015-array-matching.md) を更新した。
