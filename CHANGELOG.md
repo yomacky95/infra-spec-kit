@@ -1,25 +1,18 @@
 # 変更履歴
 
-## 0.1.0（未リリース）
+## 0.1.0
+
+2026-12-13 初回リリース · [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.1.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.1.0)
 
 - [リリース手順](docs/release.md)と公開前のプレビューを追加。CI で検証した配布候補の SHA-256 とリリース対象を確認し、NuGet.org と GitHub Releases に個別に配布できるようにした。
-
 - [チュートリアル](docs/tutorial.md)と [AI エージェント向け Skill](.agents/skills/use-infraspeckit/SKILL.md) を追加。ローカル入出力を共通化し、診断と追加確認の機密情報保護を強化。配布物の依存・告知照合と公開前の Git 履歴検査を拡充。
-
 - `diff` による設計差分と、`test --report` の HTML 報告書、`--evidence` の JSON 出力を追加。機密キーに関する追加確認のパスと、機密項目の名前・値の組で値に含まれる子キーの保護を強化。
-
 - `test --azure` による明示的な ARM GET と設計値の比較を追加。Azure CLI のログインを使用し、取得失敗を ERROR として報告。
-
 - `test --snapshot` による保存 JSON との比較、JSONPath の存在確認、PASS・FAIL・ERROR・SKIP のテキストおよび JSON 出力を追加。
-
 - `render --format html` で設計書、`render --format test-spec` で未実行のテスト仕様書を生成。要件対応表、管理対象、変更履歴を含むオフライン HTML に対応。
-
-- ローカル .NET Tool と Windows・Linux・macOS 向け単体版の候補生成、ランタイム告知の同梱、SHA-256 と CLI の動作検査を追加。
-
+- NuGet の .NET Tool と Windows・Linux・macOS 向け単体版の生成、ランタイム告知の同梱、SHA-256 と CLI の動作検査を追加。
 - 任意の `changeHistory` から日付順の変更履歴シートを生成。長文の詳細と一覧を相互にリンク。
-
 - 設計 1.1 で複数の管理対象と参照を検証し、Excel に管理対象一覧・リソース一覧を追加。1.0 の形式も引き続き利用可能。
-
 - `render` で検証済みの設計から Excel パラメーターシートを生成。カタログなしでの出力、日本語名、機密情報のマスキングに対応。
 - validate による YAML 読み込み、基本構造の検証、テキストと JSON の診断。
 - `validate --catalog` で外部 YAML カタログの定義を検査し、リソース型と API 版の照合結果、未登録パスを表示。`--catalog-version` で定義の版を指定可能。

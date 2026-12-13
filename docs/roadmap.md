@@ -1,6 +1,23 @@
 # ロードマップ
 
-[GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で受け入れ条件と進捗を管理する。M4 の[非公開の配布候補生成・検査](distribution.md)を追加した。正式な対応範囲と公開判断は[開発記録](development-status.md)の未確認事項を含めて決定する。
+[0.1.0](../CHANGELOG.md#010) は 2026-12-13 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
+
+## M10 — 次版 0.2.0 の計画
+
+[Milestone v0.2.0](https://github.com/yomacky95/infra-spec-kit/milestone/9) では、最初の構成テストを CLI だけで始められるようにする。次に、API が返す配列の順序が変わっても、設計者が指定したキーで同じ要素を追跡できるようにする。以下は計画中の機能で、0.1.0 には含まれない。
+
+| 順序 | Issue | 完了の目安 |
+| --- | --- | --- |
+| 1 | [#31 初期ファイルの生成](https://github.com/yomacky95/infra-spec-kit/issues/31) | 空のディレクトリで `init` が匿名の設計 YAML と保存 JSON を生成し、ソースやクラウド認証なしで合格と不一致を再現できる。既存ファイルは保護する |
+| 2 | [#32 配列のキー照合](https://github.com/yomacky95/infra-spec-kit/issues/32) | YAML で指定した配列だけキーで照合する。キーの重複や欠落は診断し、未指定の配列は従来の順序で比較する |
+| 3 | [#33 設計差分と帳票](https://github.com/yomacky95/infra-spec-kit/issues/33) | #32 の規則を帳票で確認できる。`diff` と `test --baseline` の設計差分は一致し、照合キーの実値を差分や判定に出さない |
+| 4 | [#34 互換性と配布検証](https://github.com/yomacky95/infra-spec-kit/issues/34) | #31〜#33 を両配布形式で検証し、旧形式の診断・判定・終了コードと6環境の確認結果を記録する |
+
+例えば、名前で識別するルールの配列で順番だけが変わった場合、キー照合を指定すれば合格になる。一方、実行順に意味がある配列では引き続き順序を検査する。
+
+設計形式 1.0 / 1.1 の既存入力を維持する。特定のリソース型の追加は [外部 YAML](adr/0004-resource-agnostic-engine.md) で扱う。クラウドへの書き込みや新しい実測プロバイダーの追加は今回の範囲外とする。公開日は未定。タグ作成と各配布先への公開は[検証・承認](release.md)を経て個別に行う。
+
+## 0.1.0 までの実績
 
 | Milestone | 到達点 | Issue |
 | --- | --- | --- |
@@ -12,17 +29,8 @@
 | [M6](https://github.com/yomacky95/infra-spec-kit/milestone/6) | 汎用 JSON 比較とオフライン構成テスト | [#12 保存 JSON 比較](https://github.com/yomacky95/infra-spec-kit/issues/12) |
 | [M7](https://github.com/yomacky95/infra-spec-kit/milestone/7) | 読み取り専用の Azure 実測取得 | [#13 ARM GET](https://github.com/yomacky95/infra-spec-kit/issues/13) |
 | [M8](https://github.com/yomacky95/infra-spec-kit/milestone/8) | テスト報告書・差分・エビデンス | [#14 報告書と差分](https://github.com/yomacky95/infra-spec-kit/issues/14) |
-| M9 | [OSS 初公開とリリース自動化](release.md) | [#10 配布候補の生成と検証](https://github.com/yomacky95/infra-spec-kit/issues/10) の後続。公開は別途承認 |
+| M9 | [OSS 初公開とリリース自動化](release.md) | [#10](https://github.com/yomacky95/infra-spec-kit/issues/10) の後続。[公開版 v0.1.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.1.0) |
 
-## 実装の順序
+## OSS 公開の目標
 
-- M2 では、カタログを指定しない既存の利用方法を維持する。架空の型と Storage Account を同じ処理で扱う。新しい型への対応は原則としてデータの追加で行う。
-- M3 で構造検証から Excel 出力までの機能 MVP を完成させる。未定義のプロパティも帳票に残し、表示名がなければパスを使う。
-- M4 で同一 CLI から .NET Tool と OS・CPU 別の自己完結型単一ファイルを作り、配布経路ごとに実行を確認する。
-- M5〜M8 は公開判断と独立して、[HTML 文書生成](cli-reference.md#html-設計書とテスト仕様書)、オフライン比較、実測取得、報告の順に進める。実測データの取得に先立ち、保存済み JSON で比較規則を確定する。
-
-## 0.1.0 の配布準備
-
-M1〜M9 はマージ済み。ソースコードは GitHub で公開し、[脆弱性の非公開報告](../SECURITY.md)を受け付けている。[チュートリアル](tutorial.md)と [AI エージェント向け Skill](../.agents/skills/use-infraspeckit/SKILL.md) はソースから試せる。
-
-配布前に [開発状況](development-status.md) の残件と[配布物・履歴の検査](distribution.md#公開前の確認)を確認する。[配布手順](release.md)に従い、タグ作成、NuGet.org への送信、GitHub Releases の公開はそれぞれ所有者の明示承認を得て行う。
+同じコミットの CLI を .NET Tool と自己完結型の単体版として配布し、両方で同じ判定を得られるようにする。[配布検査](distribution.md)と[開発記録](development-status.md)に検証範囲と未確認事項を残す。

@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-13 — 0.1.0 公開と次版の計画
+
+- [手動 CI](https://github.com/yomacky95/infra-spec-kit/actions/runs/49079400511) で検証した `0a592cd` の成果物を [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.1.0) と [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.1.0) で公開。GitHub の添付9件は検証済み候補と SHA-256 が一致。単体版の配布用署名・公証と Windows・macOS の .NET 未導入端末での確認は未実施。
+- [導入手順](../README.md)、[チュートリアル](tutorial.md)、[利用者向け Skill](../.agents/skills/use-infraspeckit/SKILL.md) を公開版に合わせた。Windows で公開タグのサンプルと NuGet 版を使い、dnx と隔離したグローバル導入を確認。最初の8件合格、不一致2件と除外1件、修正後の9件合格を再現した。
+- Release ビルドは警告・エラー0、280テスト成功。配布手順の検査、書式検査、依存台帳47件の照合、Skill の形式検査に成功。CLI・スキーマ・依存の変更なし。次は [0.2.0 の計画](roadmap.md) の [#31 初期ファイルの生成](https://github.com/yomacky95/infra-spec-kit/issues/31)。
+
 ## 2026-12-13 — ソース公開と脆弱性の非公開報告
 
 - ソースコードを Public に変更。[非公開報告](../SECURITY.md)を有効化し、公開ページの報告ボタンと未ログイン時のサインイン画面への遷移を確認した。報告は送信していない。Secret scanning、Push protection、Dependabot alerts、Dependabot security updates は有効。

@@ -1,6 +1,12 @@
 # 初めての InfraSpecKit
 
-[README](../README.md) の最初のテストが通ったら、販売管理システムを例に、設計の検証から不一致の調査までを試します。コマンドはリポジトリのルートで実行します。ソースが更新された場合は先に `dotnet build` を実行してください。すべて匿名サンプルで完結します。
+販売管理システムの匿名サンプルで、設計の検証、帳票の作成、不一致の調査、再テストを行います。Azure には接続しません。
+
+## 準備
+
+1. [0.1.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.1.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。README の最初の構成テストを試した場合は、そのフォルダーを使えます。
+2. [インストール手順](../README.md#インストール)から実行方法を選びます。以下の例は .NET Tool 版です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@0.1.0 --` に、単体版では実行ファイルのパスに置き換えます。
+3. `infraspeckit --version` の出力が `0.1.0` で始まることを確認します。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 
@@ -15,7 +21,7 @@
 | `assertions` | `TAG-001` | `$.tags.Owner` が存在するかを確認する追加条件 |
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/targets.yaml --providers providers --format json
+infraspeckit validate samples/targets.yaml --providers providers --format json
 ```
 
 `valid` が true、`diagnostics` が空なら、構造と参照の検証に成功しています。環境変数形式のサブスクリプション ID は展開されません。管理対象が1つなら [1.0 の例](../samples/storage.yaml)も使えます。
@@ -23,9 +29,9 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/targets
 ## 2. 設計レビュー用の資料を作る
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/targets.yaml --catalog samples/catalogs --output reports/tutorial/parameters.xlsx
-dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/targets.yaml --catalog samples/catalogs --format html --output reports/tutorial/design.html
-dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/targets.yaml --catalog samples/catalogs --format test-spec --output reports/tutorial/spec.html
+infraspeckit render samples/targets.yaml --catalog samples/catalogs --output reports/tutorial/parameters.xlsx
+infraspeckit render samples/targets.yaml --catalog samples/catalogs --format html --output reports/tutorial/design.html
+infraspeckit render samples/targets.yaml --catalog samples/catalogs --format test-spec --output reports/tutorial/spec.html
 ```
 
 - Excel の「管理対象一覧」で対象を確認し、「リソース一覧」から同じ型の2つのストレージを見比べます。「API参照」で元のパスを確認できます。
@@ -37,7 +43,7 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/targets.y
 ## 3. 不一致を再現する
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli --no-build -- test samples/targets.yaml --snapshot samples/offline/targets-drift.json --report reports/tutorial/review.html --evidence reports/tutorial/evidence.json
+infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.json --report reports/tutorial/review.html --evidence reports/tutorial/evidence.json
 ```
 
 このコマンドは意図的に終了コード 1 を返します。PowerShell では直後に `$LASTEXITCODE`、bash では `echo $?` で確認できます。
@@ -80,7 +86,7 @@ Result FAIL | PASS 6 FAIL 2 ERROR 0 SKIP 1
 ```
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli --no-build -- test samples/targets.yaml --snapshot reports/tutorial/confirmed.json --report reports/tutorial/confirmed.html
+infraspeckit test samples/targets.yaml --snapshot reports/tutorial/confirmed.json --report reports/tutorial/confirmed.html
 ```
 
 全9件が PASS になります。次に `10` を文字列の `"10"` に変え、別の出力名で実行してみてください。数値と文字列は別の型なので、`typeMismatch` になります。実際のエビデンスは編集せず、再取得したデータを使ってください。
@@ -90,8 +96,8 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- test samples/targets.yam
 [change-history.yaml](../samples/change-history.yaml) を旧版とみなし、監査ログだけの設計から3リソースに増えた場合を調べます。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli --no-build -- diff samples/change-history.yaml samples/targets.yaml --report reports/tutorial/changes.html
-dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/change-history.yaml --catalog samples/catalogs --output reports/tutorial/history.xlsx
+infraspeckit diff samples/change-history.yaml samples/targets.yaml --report reports/tutorial/changes.html
+infraspeckit render samples/change-history.yaml --catalog samples/catalogs --output reports/tutorial/history.xlsx
 ```
 
 差分8件のうち、`storage-logs` の `/sku` 削除は新版で検査対象から外れたことを示します。Excel の「変更履歴」は YAML の `changeHistory` に記入した経緯です。[設計差分と実測結果を同時に出力](review.md)することもできます。
@@ -101,9 +107,9 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/change-hi
 架空の [widgets.yaml](../samples/widgets.yaml) と [表示・制約の例](../samples/catalogs/widgets.catalog.yaml) を開いてください。カタログを使わずに基本検証と保存データの照合ができます。組織のルールを加える場合は次の例を試します。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/widgets.yaml --catalog samples/catalogs --format json
-dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/widgets-strict.yaml --catalog samples/catalogs --strict
-dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/invalid-policy.yaml --catalog samples/catalogs
+infraspeckit validate samples/widgets.yaml --catalog samples/catalogs --format json
+infraspeckit validate samples/widgets-strict.yaml --catalog samples/catalogs --strict
+infraspeckit validate samples/invalid-policy.yaml --catalog samples/catalogs
 ```
 
 最初の例は `featureEnabled` が未登録です。2番目はカタログに登録した項目だけなので厳密検証にも合格します。最後は API が許可する値を組織のポリシーが禁止しており、ISK405 で終了 1 になります。
