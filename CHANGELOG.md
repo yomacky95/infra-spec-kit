@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 0.3.0（未リリース）
+## 0.3.0
+
+2026-12-14 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.3.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.3.0)
 
 - [`catalog coverage`](docs/cli-reference.md#表示名の不足を確認する) で、帳票用の日本語名が未設定の項目を型・API 版別に確認できるようにした。ひな形のままの項目も検出し、CI 用の JSON 出力と終了コードを提供する。
 - [`catalog scaffold`](docs/cli-reference.md#表示カタログのひな形を生成する) で、設計から型・API 版ごとの表示項目を取り出せるようにした。未完の配列で実行エラーになるケースを構文エラー ISK101 として報告するようにした。

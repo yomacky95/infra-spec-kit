@@ -1,5 +1,14 @@
 # 開発状況
 
+## 2026-12-14 — 0.3.0 公開
+
+[タグ v0.3.0 のリリース](https://github.com/yomacky95/infra-spec-kit/actions/runs/49129591287)が成功した。コミット `335588c` の [.NET Tool](https://www.nuget.org/packages/infraspeckit/0.3.0) と [単体版](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.3.0) を公開した。[Milestone v0.3.0](https://github.com/yomacky95/infra-spec-kit/milestone/10) は4件完了でクローズ。[#51](https://github.com/yomacky95/infra-spec-kit/issues/51) で公開後の案内を更新した。
+
+- GitHub Releases の添付9件のハッシュ、SHA256SUMS の8件、版・コミット・リリースノートを照合した。NuGet.org の署名検証に成功し、署名を除く59ファイルが GitHub の nupkg と一致した。タグのソース ZIP 内のサンプルとプロバイダー定義23件も確認した。
+- Windows x64 で公開版の .NET Tool（`dnx`）と単体版を使い、初回2件合格、容量変更で1件不一致、復元後2件合格を確認。注文受付の表示名は不足2件から1件、0件となり、Excel と HTML で編集結果を確認した。表示名が揃った後も API 未登録は2件。
+- 両形式で販売管理の不一致2件と除外1件、再テスト9件合格、設計差分8件、配列のキー照合6件合格を確認した。Azure には接続していない。
+- タグの CI で単体版は6環境すべての検査に合格した。同梱ランタイムは .NET 10.0.16。公開後の再実行は Windows x64 のみ。Windows・macOS の .NET 未導入端末での検証、配布用コード署名、macOS の公証は未実施。
+
 ## 2026-12-14 — M11 0.3.0 配布候補の受け入れ
 
 [#45](https://github.com/yomacky95/infra-spec-kit/issues/45) で [同梱 README](../packaging/README.md#注文受付の設定に表示名を付ける) と[変更履歴](../CHANGELOG.md)を準備した。公開版の案内は両配布先の確認まで 0.2.0 を維持する。[公開時の手順](tag-release.md)を参照。

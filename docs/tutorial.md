@@ -1,8 +1,8 @@
 # 初めての InfraSpecKit
 
-まず CLI で合格と不一致を試し、その後で販売管理システムの匿名サンプルを使って帳票の作成、不一致の調査、再テストを行います。Azure には接続しません。
+注文受付の設計で合格と不一致を試し、設定項目に日本語の名前を付けて Excel と HTML を作ります。後半は販売管理システムの匿名サンプルを使って、不一致の調査と再テストを行います。Azure には接続しません。
 
-[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@0.2.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `0.2.0` で始まることを確認します。
+[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@0.3.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `0.3.0` で始まることを確認します。
 
 ## 不一致を試す
 
@@ -21,11 +21,62 @@ infraspeckit test demo/design.yaml --snapshot demo/snapshot.json
 2. 最後の `test` だけを再実行します。`orders` の `/properties/capacity` が `valueMismatch` となり、1件合格、1件不一致で終了 1 になります。
 3. 値を 10 に戻して再実行し、再び合格することを確認します。実際の検査では元の保存データを編集しないでください。
 
-以降の演習は販売管理システムを使います。上記の2ファイルとは別のサンプルです。
+## 表示カタログを生成する
+
+README で `demo/catalogs` を生成済みなら、[表示名の編集](#注文受付の表示名を編集する)に進んでください。
+
+```sh
+infraspeckit catalog scaffold demo/design.yaml --output demo/catalogs
+infraspeckit catalog coverage demo/design.yaml --catalog demo/catalogs
+```
+
+ひな形は `demo/catalogs/001-widgets.catalog.yaml` です。項目名がまだパスのままなので、最後のコマンドは `missing 2/2` と2つのパスを表示して終了 1 になります。
+
+## 注文受付の表示名を編集する
+
+ひな形を開き、`display:` から末尾までを次の内容に置き換え、UTF-8 で **`demo/orders.yaml`** に別名保存します。先頭の型や API 版と各 `path` はそのまま残します。
+
+```yaml
+display:
+  - path: "/properties/capacity"
+    name: {ja: "同時に受け付ける注文数"}
+  - path: "/properties/publicAccess"
+    name: {ja: "外部からのアクセス"}
+    valueLabels:
+      - {value: false, label: "許可しない"}
+      - {value: true, label: "許可する"}
+```
+
+以降の `--catalog` には編集済みのファイルを指定します。
+
+```sh
+infraspeckit catalog coverage demo/design.yaml --catalog demo/orders.yaml
+infraspeckit render demo/design.yaml --catalog demo/orders.yaml --output demo/orders.xlsx
+infraspeckit render demo/design.yaml --catalog demo/orders.yaml --format html --output demo/orders.html
+```
+
+`missing 0/2` と `complete` が表示され、終了 0 になります。Excel の「widgets」シートと HTML の「orders-demo」で次の2行を確認してください。
+
+| 設定項目 | 帳票の設計値 | 設計 YAML の値 |
+| --- | --- | --- |
+| 同時に受け付ける注文数 | 10 | `10` |
+| 外部からのアクセス | 許可しない | `false` |
+
+表示名と値の読み方はカタログ、設定値は設計 YAML で管理します。設計に項目を追加したら同じ `catalog coverage` で命名が必要なパスを確認できます。ひな形を再生成する場合は別の空のフォルダーを使ってください。
+
+### 表示名と API 定義の違いを確かめる
+
+```sh
+infraspeckit validate demo/design.yaml --catalog demo/orders.yaml --format json
+```
+
+表示名が揃っても `unregisteredPaths` には2項目が残ります。このカタログには API の型や制約を定義していないためです。`--strict` を付けると両項目に ISK406 が出ます。[カタログの仕様](catalog-format.md)で表示、型、組織ルールの書き分けを確認できます。
+
+ここからは別の設計を使い、複数のリソースを持つ販売管理システムを検査します。
 
 ## 準備
 
-[0.2.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.2.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
+[0.3.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.3.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 

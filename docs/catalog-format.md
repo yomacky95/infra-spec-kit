@@ -4,7 +4,7 @@
 
 ## 表示名だけで始める
 
-カタログ形式 1.1 は開発版で利用できる。公開版 0.2.0 では[形式 1.0 の例](#部分カタログの例)を使う。カタログの `formatVersion` と設計 YAML の `version` は独立している。
+カタログ形式 1.1 は 0.3.0 から利用できる。0.2.0 と共用する場合は[形式 1.0 の例](#部分カタログの例)を使う。カタログの `formatVersion` と設計 YAML の `version` は独立している。
 
 設計 YAML がある場合は [`catalog scaffold` でひな形を生成](cli-reference.md#表示カタログのひな形を生成する)し、表示名を編集できる。項目を追加した後やレビュー前には [`catalog coverage` で表示名の不足を確認](cli-reference.md#表示名の不足を確認する)できる。未編集のひな形も不足に含める。
 
@@ -23,12 +23,12 @@ display:
     description: 同時に処理できる注文の上限
 ```
 
-リポジトリのルートで、公開範囲の表示も加えた[注文受付用](../samples/display-catalogs/starter.catalog.yaml)と[ストレージ用](../samples/display-catalogs/storage.catalog.yaml)を試せる。
+[サンプルの準備](tutorial.md#準備)を済ませると、公開範囲の表示も加えた[注文受付用](../samples/display-catalogs/starter.catalog.yaml)と[ストレージ用](../samples/display-catalogs/storage.catalog.yaml)を試せる。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- validate samples/starter.yaml --catalog samples/display-catalogs --format json
-dotnet run --project src/InfraSpecKit.Cli -- render samples/starter.yaml --catalog samples/display-catalogs --output reports/orders.xlsx
-dotnet run --project src/InfraSpecKit.Cli -- render samples/storage.yaml --catalog samples/display-catalogs --format html --output reports/storage.html
+infraspeckit validate samples/starter.yaml --catalog samples/display-catalogs --format json
+infraspeckit render samples/starter.yaml --catalog samples/display-catalogs --output reports/orders.xlsx
+infraspeckit render samples/storage.yaml --catalog samples/display-catalogs --format html --output reports/storage.html
 ```
 
 Excel の「注文受付」シートでは、分類「処理能力」の「同時に受け付ける注文数」が 10 と表示される。ストレージの HTML では「配置リージョン」が「東日本」となり、表示名がない項目には元のパスが残る。
