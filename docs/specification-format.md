@@ -8,11 +8,12 @@
 | metadata | project、environment | description |
 | 1.0 の target | provider（azure）、subscriptionId、resourceGroup | — |
 | 1.1 の targets（1件以上）の各要素 | id、name、provider、scope | — |
-| 各 resource | id、name、type、apiVersion、expected（空でないマップ）、1.1 では target | design、assertions |
+| 各 resource | id、name、type、apiVersion、expected（空でないマップ）、1.1 では target | design、assertions、arrayMatching |
 | design | purpose | rationale、requirements（要件 ID の配列）、notes（リソース全体の備考） |
+| arrayMatching の各要素 | path、key | — |
 | assertions の各要素 | id、path、operator（exists） | description |
 
-文字列項目は空白だけの値を認めない。assertions は指定時に1件以上。path は $ で始まる式とし、[test](offline-test.md) で構文解析と評価を行う。expected の外では列挙外のキーを拒否する。
+文字列項目は空白だけの値を認めない。assertions は指定時に1件以上。`assertions[].path` は `$` で始まる式とし、[test](offline-test.md) で構文解析と評価を行う。expected の外では列挙外のキーを拒否する。
 
 各リソースの id は同じ設計文書内で一意とする。リソース型にかかわらず大文字小文字を区別して照合する。type には任意のリソース型を指定でき、expected には GET 応答に対応する空でない JSON オブジェクトを記述する。構造検証の成功だけでは API 版やプロパティ名の実在性を保証しない。[外部カタログ](catalog-format.md)を指定した範囲で追加検証する。
 
@@ -43,8 +44,31 @@ Azure で `resourceGroup` を省くとサブスクリプション単位の対象
 
 移行するには版を "1.1" とし、従来の provider は管理対象の直下に、subscriptionId と resourceGroup は scope に移す。管理対象に id と name を付け、各リソースに target を加える。[Azure の例](../samples/targets.yaml)と[異なるプロバイダーを含む例](../samples/mixed-targets.yaml)を参照。
 
+## 配列のキー照合
+
+開発版では設計 1.0 / 1.1 の各リソースに `arrayMatching` を追加できる。公開版 0.1.0 ではこの項目を使用できない。次は[配送の設計例](../samples/keyed-arrays.yaml)の抜粋。
+
+```yaml
+arrayMatching:
+  - path: /properties/routes
+    key: name
+expected:
+  properties:
+    routes:
+      - {name: east, capacity: 10}
+      - {name: west, capacity: 20}
+    stages: [receive, send]
+```
+
+`routes` は各要素の `name` で照合する。`stages` は処理順に意味があるので添字順を維持する。同じ型の別リソースには規則を引き継がない。
+
+- 指定する場合は1件以上。`path` は `expected` を起点とする JSON Pointer。設計にある配列を1か所だけ指す。同じパスの重複は不可。名前内の `/` は `~1`、`~` は `~0` と書く。入れ子の配列の添字は設計側の0始まりの位置を使う。
+- `key` は各要素の直下にあるプロパティ名を1つ指定する。各要素はオブジェクトとし、キーの値は空白だけでない一意な文字列とする。前後の空白を除去せず、大文字小文字を区別する。数値に見える文字列は引用する。
+- 照合キーの値は設計書とテスト仕様書ではマスクする。診断・テスト結果には実値を含めない。設計や保存データにも秘密の実値を記載しない。
+- [構成テストの判定規則](offline-test.md#キー照合の判定)は保存 JSON と Azure 実測に共通。追加確認の JSONPath は元の応答を参照し、カタログは設計の順序のまま検証する。現時点の `diff` と `test --baseline` の設計差分は添字順で比較する。
+
 ## 値の解釈と比較規則
 
 - 引用符付きとブロックスカラーは文字列。プレーンな true / false、null（各小文字・先頭大文字・全大文字）、~、値省略をそれぞれ真偽値・null とする。JSON 数値文法の値は数値。その他のプレーンな値（yes、日付、先頭ゼロ付き整数など）は文字列。
 - 比較では未宣言の実測プロパティを無視する。宣言済みキーの欠落は null 指定でも不一致。null、false、0、空文字列は別値。文字列は序数比較、数値は数学的な値で比較し、文字列から変換しない。
-- マップはキー順を無視し再帰的に比較する。配列は長さと順序を含め要素ごとに比較し、空配列は空配列にだけ一致する。
+- マップはキー順を無視し再帰的に比較する。配列は既定で長さと順序を含め要素ごとに比較し、空配列は空配列にだけ一致する。

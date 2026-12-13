@@ -45,6 +45,7 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     }
     foreach ($case in @(
         @{ Design = "$demo/design.yaml"; Snapshot = "$demo/snapshot.json"; Exit = 0; Status = 'PASS'; Reason = 'match' }
+        @{ Design = 'keyed-arrays.yaml'; Snapshot = 'keyed-arrays.json'; Exit = 0; Status = 'PASS'; Reason = 'match' }
         @{ Design = 'storage.yaml'; Snapshot = 'storage.json'; Exit = 0; Status = 'PASS'; Reason = 'exists' }
         @{ Design = 'targets.yaml'; Snapshot = 'targets-drift.json'; Exit = 1; Status = 'FAIL'; Reason = 'notFound' }
         @{ Design = 'storage.yaml'; Snapshot = 'invalid.yaml'; Exit = 2; Status = 'ERROR'; Reason = 'invalidSnapshot' }
@@ -106,6 +107,7 @@ try {
         [Environment]::SetEnvironmentVariable($key, $settings[$key])
     }
     foreach ($file in 'widgets.yaml','invalid.yaml','change-history.yaml','catalogs/storage.catalog.yaml',
+        'keyed-arrays.yaml','offline/keyed-arrays.json',
         'storage.yaml','targets.yaml','offline/storage.json','offline/targets-drift.json') {
         Copy-Item -LiteralPath "$root/samples/$file" -Destination $work
     }

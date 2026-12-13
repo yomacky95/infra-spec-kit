@@ -48,7 +48,7 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 - [0004 汎用エンジン](adr/0004-resource-agnostic-engine.md) · [0005 外部カタログ](adr/0005-external-catalogs.md) · [0006 CLI 配布](adr/0006-cli-distribution.md)
 - [0007 Excel 出力と機密値保護](adr/0007-excel-rendering.md) · [0008 管理対象と表示定義](adr/0008-management-targets.md)
 - [0009 HTML 設計書とテスト仕様書](adr/0009-html-reports.md)
-- [0010 オフライン比較](adr/0010-offline-test.md)
+- [0010 オフライン比較](adr/0010-offline-test.md) · [0015 配列のキー照合](adr/0015-array-matching.md)
 - [0011 ARM GET](adr/0011-arm-get.md)
 - [0012 設計差分と判定の関連付け](adr/0012-review-evidence.md)
 - [0013 CI 成果物の配布と公開承認](adr/0013-release.md) · [0014 タグ起点の配布](adr/0014-tag-release.md)

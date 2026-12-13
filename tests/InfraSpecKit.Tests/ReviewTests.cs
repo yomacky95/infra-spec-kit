@@ -51,6 +51,40 @@ public sealed class ReviewTests : IDisposable
     }
 
     [Fact]
+    public void MatchingKeysStayOutOfDesignFilesReportsAndEvidence()
+    {
+        string design = Local("design.yaml");
+        string snapshot = Local("snapshot.json");
+        File.WriteAllText(design, File.ReadAllText(Sample("keyed-arrays.yaml"))
+            .Replace("east", "hidden-first").Replace("west", "hidden-second"));
+        File.WriteAllText(snapshot, """
+            {"resources":{"delivery":{"properties":{
+              "routes":[{"name":"hidden-third","capacity":100},{"name":"hidden-first","capacity":10}],
+              "stages":["receive","send"]
+            }}}}
+            """);
+        Run(0, "validate", design, "--format", "json");
+        Run(1, "test", design, "--snapshot", snapshot, "--report", Local("report.html"),
+            "--evidence", Local("evidence.json"), "--format", "json");
+        Assert.Contains("設計外の要素", Report("report.html").Root!.Value);
+        Assert.Equal(2, Evidence("evidence.json").GetProperty("result").GetProperty("summary").GetProperty("fail").GetInt32());
+        foreach (string format in new[] { "html", "test-spec" })
+        {
+            Run(0, "render", design, "--format", format, "--output", Local(format + ".html"));
+            string html = File.ReadAllText(Local(format + ".html"));
+            Assert.DoesNotContain("hidden-", html);
+            Assert.Contains("[MASKED]", html);
+        }
+        Run(0, "render", design, "--output", Local("design.xlsx"));
+        using var archive = System.IO.Compression.ZipFile.OpenRead(Local("design.xlsx"));
+        foreach (var entry in archive.Entries.Where(e => e.FullName.EndsWith(".xml", StringComparison.Ordinal)))
+        {
+            using var reader = new StreamReader(entry.Open());
+            Assert.DoesNotContain("hidden-", reader.ReadToEnd());
+        }
+    }
+
+    [Fact]
     public void ReportsAndEvidenceAreRepeatableAndLinkFailuresToRequirements()
     {
         foreach (string prefix in new[] { "a", "b" })

@@ -1,0 +1,13 @@
+{
+  "resources": {
+    "delivery": {
+      "properties": {
+        "routes": [
+          { "name": "west", "capacity": 20 },
+          { "name": "east", "capacity": 10 }
+        ],
+        "stages": ["receive", "send"]
+      }
+    }
+  }
+}

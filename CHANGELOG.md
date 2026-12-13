@@ -2,6 +2,8 @@
 
 ## 未リリース
 
+- [`arrayMatching`](docs/specification-format.md#配列のキー照合) で指定した配列を一意の文字列キーで照合できるようにした。保存 JSON と Azure 実測で同じ規則を使う。
+
 - [`init`](docs/cli-reference.md#初期ファイルの生成) で架空のリソースの設計 YAML と保存 JSON を生成し、CLI 単体で最初の構成テストを試せるようにした。
 
 ## 0.1.0
