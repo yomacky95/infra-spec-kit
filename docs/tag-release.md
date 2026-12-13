@@ -4,7 +4,9 @@
 
 ## 1. リリースするコミットを決める
 
-1. 対象の版を [Directory.Build.props](../Directory.Build.props) に設定する。[CHANGELOG](../CHANGELOG.md) に対応する見出し（例 `## 0.2.0`）を1つ用意し、導入例と [同梱 README](../packaging/README.md) を更新して main にマージする。
+通常の機能 PR では仕様と変更内容を随時記録する。公開版を示す導入例と変更履歴の確定は、このリリース作業に含める。次の機能 PR に持ち越さない。
+
+1. リリース準備 PR で [Directory.Build.props](../Directory.Build.props) と [同梱 README](../packaging/README.md) を対象版に合わせ、[CHANGELOG](../CHANGELOG.md) に対象版の見出し（例 `## 0.2.0（未リリース）`）を1つ用意する。リリースノートに載せる変更点と移行手順をその下にまとめる。下記の利用例も配布候補で試し、公開版の案内は直近の確認済みの版のまま main にマージする。
 2. [公開前の確認](distribution.md#公開前の確認)と、下記の承認設定を確認する。任意で [Release](https://github.com/yomacky95/infra-spec-kit/actions/workflows/release.yml) → **Run workflow** から `main` を選び、ビルドからプレビューまで予行演習できる。
 3. 配布するコミットと版の承認を得てから、タグを1つだけ push する。下記は PowerShell の例。既存のタグを移動・削除しない。
 
@@ -29,7 +31,18 @@ git push origin refs/tags/v0.2.0
 
 承認された配布先はもう一方を待たずに処理を進める。各ジョブがタグと承認履歴、同じ実行で検証した成果物を再確認する。完了後は [NuGet.org](https://www.nuget.org/packages/infraspeckit) の版と所有者、[GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases) のリリースノートと添付9件を照合する。公開版の [導入手順](../README.md) を隔離環境で試す。
 
-## 3. 失敗・中断した場合
+## 3. 公開直後に文書を確定する
+
+両方の配布先で同じ版を取得できることを確認したら、次の項目をまとめて公開直後の PR に反映する。一方だけ公開された場合は状況を記録して手順4に進み、公開版の切り替えを保留する。
+
+- [README](../README.md) の NuGet、単体版の全 ZIP、SHA256SUMS とサンプルのタグを照合する。[チュートリアル](tutorial.md) と [利用者向け Skill](../.agents/skills/use-infraspeckit/SKILL.md) も同じ版にそろえ、公開した機能の開発版表記を関連資料から外す。
+- 公開された .NET Tool と単体版で、初回実行、合格と意図した不一致、帳票出力を確認する。例に記載した判定件数と終了コードも照合する。
+- CHANGELOG の対象版だけから「（未リリース）」を外し、公開日、NuGet.org と GitHub Releases の版別リンクを記載する。過去の記録と旧版を使った互換性検査は維持する。
+- [開発状況](development-status.md) に実行結果と未確認事項を記録し、[ロードマップ](roadmap.md) を更新する。対象 Issue の完了を確認し、承認された範囲で Milestone を閉じる。
+
+文書更新のために公開済みのタグや配布物は変更しない。
+
+## 4. 失敗・中断した場合
 
 - 承認待ちの間もタグ用の検証成果物の保管は7日間。失効した成果物、別の実行の成果物は使用できない。公開前に失効した場合は元のタグ実行の全ジョブを再実行し、新しい検査結果と承認を確認する。
 - 一方だけ公開されたら、先に両方の掲載状況と GitHub の下書きを確認する。元の成果物が有効で、未公開側に重複がない場合だけ、元の実行の失敗ジョブを再実行する。全ジョブの再実行や成功側の再送は避ける。承認要求が出たら同じ成果物か再確認する。

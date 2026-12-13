@@ -66,6 +66,7 @@ YAML is the source of truth. Generated Excel, HTML, and test reports are derived
 ## Documentation
 
 - Update relevant documentation when behavior changes.
+- At every release, follow [the release checklist](docs/tag-release.md). Prepare the bundled README and CHANGELOG before tagging. Immediately after verifying both public downloads, update README.md, docs/tutorial.md, .agents/skills/use-infraspeckit/SKILL.md and CHANGELOG.md together in the same release cycle. Keep public examples on the last verified release until then.
 - Record significant architectural decisions in docs/adr/.
 - Update docs/development-status.md after each completed development task.
 - Keep AGENTS.md concise and focused on durable instructions.

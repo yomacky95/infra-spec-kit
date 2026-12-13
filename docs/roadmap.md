@@ -1,10 +1,25 @@
 # ロードマップ
 
-[0.1.0](../CHANGELOG.md#010) は 2026-12-13 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
+[0.2.0](../CHANGELOG.md#020) は 2026-12-13 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
 
-## M10 — 0.2.0 配布候補
+## M11 — 0.3.0 の計画
 
-[Milestone v0.2.0](https://github.com/yomacky95/infra-spec-kit/milestone/9) で、最初の構成テストを CLI だけで始められるようにした。API が返す配列の順序が変わっても、設計者が指定したキーで同じ要素を追跡できる。以下は未リリースで、0.1.0 には含まれない。[配布候補の検証結果](development-status.md)を参照。
+[Milestone v0.3.0](https://github.com/yomacky95/infra-spec-kit/milestone/10) では、独自リソースの表示カタログを作りやすくする。公開時期は未定。
+
+例えば、`init` で作った設計から設定項目を取り出し、`/properties/capacity` に「同時に受け付ける注文数」と名付けて Excel と HTML に表示する。現行の[カタログ 1.0](catalog-format.md) は API の型定義を1件以上必要とする。表示名だけでも使えるようにし、表示名の不足と API 検証の対象外を別々に確認できるようにする。
+
+| Issue | 完了の目安 |
+| --- | --- |
+| [#42 表示定義だけのカタログ](https://github.com/yomacky95/infra-spec-kit/issues/42) | 既存のカタログを維持し、表示だけを定義した項目は API 検証済みに数えない |
+| [#43 ひな形の生成](https://github.com/yomacky95/infra-spec-kit/issues/43) | 型・API 版ごとに共通項目をまとめる。実値を転記せず、既存ファイルを保護する |
+| [#44 表示名の不足確認](https://github.com/yomacky95/infra-spec-kit/issues/44) | 設計の追加項目について、命名が必要な箇所を人と CI が確認できる |
+| [#45 導入手順と配布検証](https://github.com/yomacky95/infra-spec-kit/issues/45) | .NET Tool と単体版でひな形から帳票までを試し、0.2.0 との互換性を確認する |
+
+#42 の後で #43 と #44 を進め、#45 でまとめて検証する。業務上の意味と制約は利用者が定義する。クラウドへの接続や特定の型に依存する処理は追加しない。
+
+## M10 — 0.2.0 の実績
+
+[Milestone v0.2.0](https://github.com/yomacky95/infra-spec-kit/milestone/9) の全4件が完了した。CLI だけで最初の構成テストを始められる。配列の照合では、設計者が指定したキーで同じ要素を追跡できる。[公開結果](development-status.md)を参照。
 
 | 順序 | Issue | 完了の目安 |
 | --- | --- | --- |
@@ -15,7 +30,7 @@
 
 例えば、名前で識別するルールの配列で順番だけが変わった場合、キー照合を指定すれば合格になる。一方、実行順に意味がある配列では引き続き順序を検査する。
 
-設計形式 1.0 / 1.1 の既存入力を維持する。特定のリソース型の追加は [外部 YAML](adr/0004-resource-agnostic-engine.md) で扱う。クラウドへの書き込みや新しい実測プロバイダーの追加は今回の範囲外とする。公開日は未定。タグ作成と各配布先への公開は[検証・承認](tag-release.md)を経て個別に行う。
+設計形式 1.0 / 1.1 の既存入力を維持する。特定のリソース型の追加は [外部 YAML](adr/0004-resource-agnostic-engine.md) で扱う。クラウドへの書き込みや新しい実測プロバイダーの追加は範囲外とした。
 
 ## 0.1.0 までの実績
 
@@ -33,4 +48,4 @@
 
 ## OSS 公開の目標
 
-同じコミットの CLI を .NET Tool と自己完結型の単体版として配布し、両方で同じ判定を得られるようにする。[配布検査](distribution.md)と[開発記録](development-status.md)に検証範囲と未確認事項を残す。
+[タグからのリリース手順](tag-release.md)に従い、同じコミットの CLI を .NET Tool と自己完結型の単体版として配布し、両方で同じ判定を得られるようにする。[配布検査](distribution.md)と[開発記録](development-status.md)に検証範囲と未確認事項を残す。

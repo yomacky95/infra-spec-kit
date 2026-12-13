@@ -1,10 +1,10 @@
 # 初めての InfraSpecKit
 
-販売管理システムの匿名サンプルで、設計の検証、帳票の作成、不一致の調査、再テストを行います。Azure には接続しません。
+まず CLI で合格と不一致を試し、その後で販売管理システムの匿名サンプルを使って帳票の作成、不一致の調査、再テストを行います。Azure には接続しません。
 
-## 開発版で不一致を試す
+[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@0.2.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `0.2.0` で始まることを確認します。
 
-公開版 0.1.0 を使う場合は[準備](#準備)へ進んでください。`infraspeckit --help` に `init` がある版では、次の短い演習だけで合格と不一致を確認できます。
+## 不一致を試す
 
 新規または空の `demo` フォルダーを指定します。README で生成済みの場合は、`demo` の親フォルダーで最後の `test` だけを実行します。
 
@@ -25,9 +25,7 @@ infraspeckit test demo/design.yaml --snapshot demo/snapshot.json
 
 ## 準備
 
-1. [0.1.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.1.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。README の最初の構成テストを試した場合は、そのフォルダーを使えます。
-2. [インストール手順](../README.md#インストール)から実行方法を選びます。以下の例は .NET Tool 版です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@0.1.0 --` に、単体版では実行ファイルのパスに置き換えます。
-3. `infraspeckit --version` の出力が `0.1.0` で始まることを確認します。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
+[0.2.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.2.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 
@@ -134,6 +132,16 @@ infraspeckit validate samples/invalid-policy.yaml --catalog samples/catalogs
 ```
 
 最初の例は `featureEnabled` が未登録です。2番目はカタログに登録した項目だけなので厳密検証にも合格します。最後は API が許可する値を組織のポリシーが禁止しており、ISK405 で終了 1 になります。
+
+## 7. 配列の順序を変えても同じ配送先を追跡する
+
+[配送の設計](../samples/keyed-arrays.yaml)では、配送先を名前で照合します。[保存データ](../samples/offline/keyed-arrays.json)では配送先の順序が逆です。
+
+```sh
+infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arrays.json --baseline samples/keyed-arrays-before.yaml --report reports/tutorial/routes.html
+```
+
+新版の設計と保存データは一致し、6件すべてが合格します。一方、報告書の[設計差分](review.md#配列の差分を確認する)には旧版から容量を変更した1件が残ります。順序も検査したい配列には `arrayMatching` を指定しません。
 
 ## 困ったとき
 

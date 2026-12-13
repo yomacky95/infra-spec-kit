@@ -18,7 +18,7 @@ infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence 
 
 ## 初期ファイルの生成
 
-`infraspeckit init` は空のカレントディレクトリに、`infraspeckit init --output demo` は新規または空のローカルディレクトリに、[設計例](../samples/starter.yaml)を `design.yaml`、[保存データ](../samples/offline/starter.json)を `snapshot.json` として書き出す。公開版 0.1.0 には含まれない。
+`infraspeckit init` は空のカレントディレクトリに、`infraspeckit init --output demo` は新規または空のローカルディレクトリに、[設計例](../samples/starter.yaml)を `design.yaml`、[保存データ](../samples/offline/starter.json)を `snapshot.json` として書き出す。0.2.0 で追加。
 
 両ファイルは CLI に同梱し、クラウド接続やカタログを使わない。成功時は終了 0 で、出力先の中で実行する検証・HTML 作成・比較の手順を表示する。ファイルやサブディレクトリのある出力先、URL・UNC 形式のパス、書き込み失敗、引数エラーは標準エラーに診断を出し、終了 2 とする。上書きオプションはない。
 
@@ -34,7 +34,7 @@ infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence 
 
 `render` は同じオプションの `validate` が成功する場合にのみ出力する。`--format` の既定は `xlsx`。出力先は形式に合う拡張子の新規ローカルファイルとする。親ディレクトリは必要に応じて作成し、同じディレクトリで書き込みを終えてから指定名に変更する。既存ファイルや拡張子の不一致は ISK003 となる。[管理対象の表示](#管理対象の表示)と[機密情報の扱い](#機密情報の扱い)は全形式共通。
 
-開発版では [`arrayMatching`](specification-format.md#配列のキー照合) のあるリソースに「配列の照合規則」を表示する。Excel の種別ごとの設定表、HTML 設計書、HTML テスト仕様書で、設定項目の前に対象パス、照合キー名、順序の扱いを示す。照合キーの実値は非表示。保護対象の配下では子パスとキー名も伏せる。規則の表示に実測値は使わない。
+[`arrayMatching`](specification-format.md#配列のキー照合) のあるリソースに「配列の照合規則」を表示する。Excel の種別ごとの設定表、HTML 設計書、HTML テスト仕様書で、設定項目の前に対象パス、照合キー名、順序の扱いを示す。照合キーの実値は非表示。保護対象の配下では子パスとキー名も伏せる。規則の表示に実測値は使わない。
 
 ## HTML 設計書とテスト仕様書
 

@@ -13,83 +13,73 @@
 
 ## 最初の構成テスト
 
-[0.1.0 のサンプルを含むソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.1.0.zip) を展開し、`samples` のあるフォルダーで実行します。ビルド、Excel、クラウドへのログインは不要です。
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) があれば、`dnx` で [NuGet 版 0.2.0](https://www.nuget.org/packages/infraspeckit/0.2.0) を試せます。初回はパッケージの取得にネットワークを使います。.NET がない場合は[単体版](#単体版)を使えます。ソースの取得やクラウドへのログインは不要です。
 
-[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) があれば、`dnx` で [NuGet 版 0.1.0](https://www.nuget.org/packages/infraspeckit/0.1.0) を試せます。初回はパッケージの取得にネットワークを使います。.NET がない場合は[単体版](#単体版)を使えます。
+新規または空の `demo` フォルダーに、架空の注文処理サービスの設計と保存データを生成します。
 
 ```sh
-dnx infraspeckit@0.1.0 -- validate samples/storage.yaml
-dnx infraspeckit@0.1.0 -- test samples/storage.yaml --snapshot samples/offline/storage.json --report reports/first.html
+dnx infraspeckit@0.2.0 -- init --output demo
+dnx infraspeckit@0.2.0 -- validate demo/design.yaml
+dnx infraspeckit@0.2.0 -- render demo/design.yaml --format html --output demo/design.html
+dnx infraspeckit@0.2.0 -- test demo/design.yaml --snapshot demo/snapshot.json --report demo/result.html
 ```
 
-[設計の7項目と追加確認1件](samples/storage.yaml)が[匿名の保存データ](samples/offline/storage.json)に一致すると、最後の行は次のようになります。
+最後の行が次のようになれば、設計した2項目が保存データと一致しています。
 
 ```text
-Result PASS | PASS 8 FAIL 0 ERROR 0 SKIP 0
+Result PASS | PASS 2 FAIL 0 ERROR 0 SKIP 0
 ```
 
-`reports/first.html` をブラウザーで開いてください。再実行時は別のファイル名を指定します。**既存の出力は上書きしません。**
+`demo/design.html` で設計を、`demo/result.html` で判定を確認できます。**既存の出力は上書きしません。** [チュートリアル](docs/tutorial.md#不一致を試す)では、保存データの容量を変えて不一致を再現します。
 
-### 開発版でサンプルを生成する
-
-`init` は [0.2.0 の配布候補](docs/distribution.md#ローカルで再現する)で利用できます。公開済みの 0.1.0 では上の手順を使ってください。開発版の CLI があれば、ソース ZIP や外部カタログなしで試せます。
-
-```sh
-infraspeckit init --output demo
-cd demo
-infraspeckit validate design.yaml
-infraspeckit render design.yaml --format html --output design.html
-infraspeckit test design.yaml --snapshot snapshot.json
-```
-
-新規または空の `demo` に架空のリソースの設計と保存データを作ります。最初は2件とも合格します。[チュートリアル](docs/tutorial.md#開発版で不一致を試す)では1項目だけ不一致にする方法も紹介します。
-
-### 開発版で配列の並べ替えを検査する
+### 配列の並べ替えを検査する
 
 API が配列を返す順番が変わる場合は、[照合するキー](docs/specification-format.md#配列のキー照合)を指定できます。[サンプル](samples/keyed-arrays.yaml)では配送先を名前で照合し、処理手順は順序も検査します。Excel・HTML の設計書とテスト仕様書で照合規則を確認できます。[保存 JSON での実行例](docs/offline-test.md#キー照合の判定)と[新旧設計の比較例](docs/review.md#配列の差分を確認する)を参照してください。
 
 ## インストール
 
-以下は公開版 0.1.0 の手順です。0.2.0 は未リリースです。ローカルの配布候補は[同梱 README](packaging/README.md#ローカル配布物の実行方法)を参照してください。
-
-以下の例では `infraspeckit` を使います。単発で実行する場合は、先頭の `infraspeckit` を `dnx infraspeckit@0.1.0 --` に置き換えてください。
+以下の例では `infraspeckit` を使います。単発で実行する場合は、先頭の `infraspeckit` を `dnx infraspeckit@0.2.0 --` に置き換えてください。
 
 ### .NET Tool
 
-.NET 10 SDK で継続して使う場合は、[NuGet.org](https://www.nuget.org/packages/infraspeckit/0.1.0) で所有者 `yomacky95` とバージョンを確認してインストールします。
+.NET 10 SDK で継続して使う場合は、[NuGet.org](https://www.nuget.org/packages/infraspeckit/0.2.0) で所有者 `yomacky95` とバージョンを確認してインストールします。
 
 ```sh
-dotnet tool install --global infraspeckit --version 0.1.0
+dotnet tool install --global infraspeckit --version 0.2.0
 infraspeckit --version
 ```
 
 ### 単体版
 
-.NET のインストールは不要です。[GitHub Releases v0.1.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.1.0) から OS と CPU に合う ZIP と [SHA256SUMS](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/SHA256SUMS) を取得します。
+.NET のインストールは不要です。[GitHub Releases v0.2.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.2.0) から OS と CPU に合う ZIP と [SHA256SUMS](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.2.0/SHA256SUMS) を取得します。
 
 | OS | Intel / AMD 64 ビット | Arm64 |
 | --- | --- | --- |
-| Windows | [win-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/infraspeckit-0.1.0-win-x64.zip) | [win-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/infraspeckit-0.1.0-win-arm64.zip) |
-| Linux（glibc） | [linux-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/infraspeckit-0.1.0-linux-x64.zip) | [linux-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/infraspeckit-0.1.0-linux-arm64.zip) |
-| macOS | [osx-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/infraspeckit-0.1.0-osx-x64.zip) | [osx-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/infraspeckit-0.1.0-osx-arm64.zip) |
+| Windows | [win-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.2.0/infraspeckit-0.2.0-win-x64.zip) | [win-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.2.0/infraspeckit-0.2.0-win-arm64.zip) |
+| Linux（glibc） | [linux-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.2.0/infraspeckit-0.2.0-linux-x64.zip) | [linux-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.2.0/infraspeckit-0.2.0-linux-arm64.zip) |
+| macOS | [osx-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.2.0/infraspeckit-0.2.0-osx-x64.zip) | [osx-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.2.0/infraspeckit-0.2.0-osx-arm64.zip) |
 
 ZIP の SHA-256 を同名の行と照合し、一致したら空のフォルダーに展開してください。Windows x64 の PowerShell では次のコマンドで確認できます。
 
 ```powershell
-Get-FileHash .\infraspeckit-0.1.0-win-x64.zip -Algorithm SHA256
-Select-String -Path .\SHA256SUMS -SimpleMatch 'infraspeckit-0.1.0-win-x64.zip'
+Get-FileHash .\infraspeckit-0.2.0-win-x64.zip -Algorithm SHA256
+Select-String -Path .\SHA256SUMS -SimpleMatch 'infraspeckit-0.2.0-win-x64.zip'
 ```
 
 Linux・macOS では展開先で `chmod +x ./infraspeckit` を実行します。配布用のコード署名・公証は行っていません。[動作確認の範囲](docs/distribution.md)を参照してください。
 
-最初の構成テストでは、`samples` と同じ階層に `cli` フォルダーを作って単体版を展開すると、次のように実行できます。Linux・macOS では先頭の `.\cli\infraspeckit.exe` を `./cli/infraspeckit` に置き換えます。
+展開先から次のように実行できます。Linux・macOS では先頭の `.\infraspeckit.exe` を `./infraspeckit` に置き換えます。
 
 ```powershell
-.\cli\infraspeckit.exe validate samples/storage.yaml
-.\cli\infraspeckit.exe test samples/storage.yaml --snapshot samples/offline/storage.json --report reports/standalone.html
+.\infraspeckit.exe init --output demo
+.\infraspeckit.exe validate demo/design.yaml
+.\infraspeckit.exe render demo/design.yaml --format html --output demo/design.html
+.\infraspeckit.exe test demo/design.yaml --snapshot demo/snapshot.json --report demo/result.html
 ```
 
 ## 目的別の使い方
+
+以下の `samples/` を使う例は、[0.2.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.2.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。
 
 | やりたいこと | コマンド | 確認できること |
 | --- | --- | --- |
