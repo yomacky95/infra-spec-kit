@@ -29,12 +29,29 @@ infraspeckit test design.local.yaml --azure azure.local.json --report reports/az
 | area | path の基準 | 比較内容 |
 | --- | --- | --- |
 | expected | 各リソースの expected | 設計値。通常のテスト結果と同じ JSON Pointer |
+| arrayMatching | 各リソースの expected | 配列の照合規則の追加・削除・変更。キー名と実値は記録しない |
 | resource | 各リソース | 名前、型、API 版、管理対象の参照、設計情報、追加確認。リソース全体の追加・削除は空のパス |
 | target | 参照先の管理対象 | 1.0 の target または 1.1 の参照先の定義。影響するリソースごとに記録 |
 
 - 新版のリソース順に続き、削除されたリソースは旧版の順に出力する。ID 変更は追加と削除。文書の metadata、changeHistory、未参照の管理対象は対象外。
-- オブジェクトはキーの順序を無視し、差分のキーは序数順。配列は添字で対応付ける。要件や追加確認の配列も同様。値は型を含めて比較し、数値は JSON の数値として比較する。
+- オブジェクトはキーの順序を無視し、差分のキーは序数順。配列は既定で添字で対応付ける。要件や追加確認の配列は常に添字で比較する。値は型を含めて比較し、数値は JSON の数値として比較する。
 - 追加 `added`、削除 `removed`、型変更 `typeChanged` は該当する枝の先頭で1件とし、子の列挙を省く。その他の値変更は `changed`。機密キー配下の変更は親にまとめ、子のパスや型を表示しない。
+
+## 配列の差分を確認する
+
+開発版の [配列のキー照合](specification-format.md#配列のキー照合) を使う例。リポジトリのルートから実行する。公開版 0.1.0 はこの指定に未対応。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- diff samples/keyed-arrays-before.yaml samples/keyed-arrays.yaml --report reports/routes-diff.html --evidence reports/routes-diff.json
+dotnet run --project src/InfraSpecKit.Cli -- test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arrays.json --baseline samples/keyed-arrays-before.yaml --report reports/routes-test.html --evidence reports/routes-test.json
+```
+
+[旧版](../samples/keyed-arrays-before.yaml)から[新版](../samples/keyed-arrays.yaml)で配送先の順序を入れ替え、1件の容量を変更した。どちらの出力でも `design.changes` は `/properties/routes/1/capacity` の変更1件になる。保存 JSON は新版どおりなので構成テストは6件すべて合格する。
+
+- 新旧で同じ配列に同じキーを指定すると、同じキーの要素を比較する。並べ替えだけなら差分はない。照合キーの値の変更は要素の追加と削除になる。
+- 新版の要素順で追加・変更を示し、次に旧版の要素順で削除を示す。削除のパスは旧版、ほかは新版の添字を使う。入れ子では親を対応付けてから、各版での位置を使って子の規則を参照する。
+- 規則の記載順は無視する。指定の追加・削除、キー名の変更は `area: arrayMatching` として記録し、値は添字で比較する。対象パスを移した場合は旧規則の削除と新規則の追加となる。
+- 枝全体の追加・削除・型変更では、その枝の下にある規則も子の列挙から除く。機密項目の内部では差分を種類別に保護対象の親にまとめる。
 
 ## エビデンス JSON
 

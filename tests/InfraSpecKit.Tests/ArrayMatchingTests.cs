@@ -153,4 +153,94 @@ public sealed class ArrayMatchingTests
         Assert.Equal(["/items/0/name", "/items/0/secret~1stuff~0", "/items/0/secret~1stuff~0", "/items/1/name"],
             report.Checks.Select(c => c.Path));
     }
+
+    private static IReadOnlyList<DesignDifference> Changes(string before, string after)
+    {
+        var changes = ReviewPlan.Prepare(after, before)!.Changes!;
+        Assert.DoesNotContain("hidden-", JsonSerializer.Serialize(changes));
+        return changes;
+    }
+
+    [Fact]
+    public void OnlyDeclaredArraysIgnoreMovesInDesignReviews()
+    {
+        const string reversed = "[{name: hidden-B, value: null}, {name: hidden-A, value: 1.0}]";
+        Assert.Empty(Changes(Design(), Design(reversed)));
+        Assert.Empty(Changes(Design("[]"), Design("[]")));
+        var ordered = Changes(Design(Items, null), Design(reversed, null));
+        Assert.Equal(["/items/0/name", "/items/0/value", "/items/1/name", "/items/1/value"], ordered.Select(d => d.Path));
+        Assert.All(ordered, d => Assert.Equal("expected", d.Area));
+    }
+
+    [Fact]
+    public void AdditionsAndChangesUseNewPositionsAndRemovalsUseOldPositions()
+    {
+        string after = Design("[{name: hidden-B, value: false}, {name: hidden-C, value: 1}]");
+        Assert.Equal([
+            new DesignDifference("widget", "expected", "/items/0/value", "typeChanged"),
+            new DesignDifference("widget", "expected", "/items/1", "added"),
+            new DesignDifference("widget", "expected", "/items/0", "removed")
+        ], Changes(Design(), after));
+        Assert.Equal(["added", "added"], Changes(Design("[]"), Design()).Select(d => d.Kind));
+        Assert.Equal(["removed", "removed"], Changes(Design(), Design("[]")).Select(d => d.Kind));
+        Assert.Equal(["added", "removed"], Changes(Design(), Design(Items.Replace("hidden-A", "hidden-a"))).Select(d => d.Kind));
+    }
+
+    [Theory]
+    [InlineData(null, "name", "added")]
+    [InlineData("name", null, "removed")]
+    [InlineData("name", "code", "changed")]
+    public void RuleChangesAreDistinctEvenForIdenticalValues(string? oldKey, string? newKey, string kind)
+    {
+        string With(string? key, bool reverse = false)
+        {
+            const string a = "{name: hidden-A, code: one}", b = "{name: hidden-B, code: two}";
+            return Design(reverse ? $"[{b}, {a}]" : $"[{a}, {b}]", key is null ? null : Rules.Replace("name", key));
+        }
+        var rule = new DesignDifference("widget", "arrayMatching", "/items", kind);
+        Assert.Equal(rule, Assert.Single(Changes(With(oldKey), With(newKey))));
+        var changed = Changes(With(oldKey), With(newKey, true));
+        Assert.Equal(rule, changed[0]);
+        Assert.Equal(4, changed.Count(c => c.Area == "expected" && c.Kind == "changed"));
+    }
+
+    [Fact]
+    public void NestedRulesFollowMatchedParentsAndIgnoreDeclarationOrder()
+    {
+        const string before = "[{name: hidden-A, 'a/b~': [{id: hidden-X, n: 1}, {id: hidden-Y}]}, {name: hidden-B}]";
+        const string after = "[{name: hidden-B}, {name: hidden-A, 'a/b~': [{id: hidden-Y}, {id: hidden-X, n: 1}]}]";
+        string old = Design(before, "[{path: /items, key: name}, {path: /items/0/a~1b~0, key: id}]");
+        string next = Design(after, "[{path: /items/1/a~1b~0, key: id}, {path: /items, key: name}]");
+        Assert.Empty(Changes(old, next));
+        Assert.Equal(new DesignDifference("widget", "expected", "/items/1/a~1b~0/1/n", "changed"),
+            Assert.Single(Changes(old, next.Replace("n: 1", "n: 2"))));
+        var removed = Changes(old, next.Replace(", n: 1", ""));
+        Assert.Equal(new DesignDifference("widget", "expected", "/items/0/a~1b~0/0/n", "removed"), Assert.Single(removed));
+        Assert.Equal(new DesignDifference("widget", "arrayMatching", "/items/0/a~1b~0", "removed"),
+            Assert.Single(Changes(old, Design(before))));
+    }
+
+    [Fact]
+    public void RuleOrderAloneDoesNotChangeUnmovedArrays()
+    {
+        const string rules = "[{path: /items, key: name}, {path: /items/0/children, key: id}]";
+        string old = Design("[{name: hidden-A, children: []}]", rules);
+        Assert.Empty(Changes(old, old.Replace(rules, "[{path: /items/0/children, key: id}, {path: /items, key: name}]")));
+        Assert.Equal("changed", Assert.Single(Changes(old, old.Replace("key: id", "key: title"))).Kind);
+    }
+
+    [Fact]
+    public void ProtectedArraysRespectOrderRulesButCollapseAllChildChanges()
+    {
+        const string rules = "[{path: /items/0/value/hidden-child, key: id}]";
+        const string a = "{id: hidden-A, n: 1}", b = "{id: hidden-B, n: 2}";
+        string With(string items) => Design($"[{{name: apiKey, value: {{hidden-child: [{items}]}}}}]", rules);
+        string old = With($"{a}, {b}");
+        Assert.Empty(Changes(old, With($"{b}, {a}")));
+        Assert.Equal(new DesignDifference("widget", "expected", "/items/0/value", "changed"),
+            Assert.Single(Changes(old, With($"{b}, {a}").Replace("n: 2", "n: 4").Replace("n: 1", "n: 3"))));
+        Assert.Equal(new DesignDifference("widget", "arrayMatching", "/items/0/value", "changed"),
+            Assert.Single(Changes(old, old.Replace("key: id", "key: id2").Replace("{id:", "{id2:")),
+                change => change.Area == "arrayMatching"));
+    }
 }

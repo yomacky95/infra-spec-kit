@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Xml.Linq;
+using ClosedXML.Excel;
 using InfraSpecKit.Cli;
 using InfraSpecKit.Core;
 using Json.Schema;
@@ -74,14 +75,100 @@ public sealed class ReviewTests : IDisposable
             string html = File.ReadAllText(Local(format + ".html"));
             Assert.DoesNotContain("hidden-", html);
             Assert.Contains("[MASKED]", html);
+            Assert.Contains("照合キー <strong>name</strong>", html);
+            Assert.Contains("順序不問", html);
+            Assert.Contains("指定のない配列は順序も検査", html);
+            Assert.Contains("<code>/properties/routes</code>", html);
+            Assert.DoesNotContain("機密値のため別途確認", html);
         }
         Run(0, "render", design, "--output", Local("design.xlsx"));
+        using (var book = new XLWorkbook(Local("design.xlsx")))
+        {
+            var sheet = book.Worksheet("widgets");
+            var rule = Assert.Single(sheet.RowsUsed(), r => r.Cell(1).GetString() == "順序不問");
+            Assert.Equal("/properties/routes", rule.Cell(2).GetString());
+            Assert.Equal("name", rule.Cell(3).GetString());
+            Assert.Contains(sheet.CellsUsed(), cell => cell.GetString().Contains("指定のない配列は順序も検査"));
+        }
         using var archive = System.IO.Compression.ZipFile.OpenRead(Local("design.xlsx"));
         foreach (var entry in archive.Entries.Where(e => e.FullName.EndsWith(".xml", StringComparison.Ordinal)))
         {
             using var reader = new StreamReader(entry.Open());
             Assert.DoesNotContain("hidden-", reader.ReadToEnd());
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DiffAndTestUseIdenticalDesignChangesAndSchemas(bool changeRule)
+    {
+        string Protect(string file) => File.ReadAllText(Sample(file))
+            .Replace("east", "hidden-first").Replace("west", "hidden-second")
+            .Replace("capacity:", "password: hidden-password, capacity:");
+        string before = Protect("keyed-arrays-before.yaml");
+        if (changeRule)
+            before = before.Replace("key: name", "key: password").Replace("hidden-first, password: hidden-password",
+                "hidden-first, password: hidden-other");
+        File.WriteAllText(Local("old.yaml"), before);
+        File.WriteAllText(Local("new.yaml"), Protect("keyed-arrays.yaml"));
+        File.WriteAllText(Local("snapshot.json"), Protect("offline/keyed-arrays.json")
+            .Replace("\"capacity\":", "\"password\":\"hidden-password\",\"capacity\":"));
+        Run(0, "diff", Local("old.yaml"), Local("new.yaml"), "--report", Local("diff.html"), "--evidence", Local("diff.json"));
+        Run(0, "test", Local("new.yaml"), "--snapshot", Local("snapshot.json"), "--baseline", Local("old.yaml"),
+            "--report", Local("test.html"), "--evidence", Local("test.json"));
+        var design = Evidence("diff.json").GetProperty("design");
+        Assert.Equal(design.GetRawText(), Evidence("test.json").GetProperty("design").GetRawText());
+        var changes = design.GetProperty("changes").EnumerateArray().ToArray();
+        var diff = Report("diff.html");
+        var test = Report("test.html");
+        string Table(XDocument doc) => doc.Descendants("section").Single(s => s.Attribute("id")?.Value == "changes").Value;
+        Assert.Equal(Table(diff), Table(test));
+        if (changeRule)
+        {
+            var rule = Assert.Single(changes, c => c.GetProperty("area").GetString() == "arrayMatching");
+            Assert.Equal("changed", rule.GetProperty("kind").GetString());
+            Assert.Equal("/properties/routes", rule.GetProperty("path").GetString());
+            Assert.Contains("配列の照合規則", Table(diff));
+        }
+        else
+        {
+            Assert.Equal("/properties/routes/1/capacity", Assert.Single(changes).GetProperty("path").GetString());
+            Assert.Contains("/properties/routes/1/capacity", Table(diff));
+        }
+    }
+
+    [Fact]
+    public void RenderProtectsNestedRuleNamesAndEscapesUntrustedKeysEvenForEmptyArrays()
+    {
+        string design = Local("design.yaml");
+        File.WriteAllText(design, """
+            version: "1.0"
+            metadata: {project: demo, environment: test}
+            target: {provider: azure, subscriptionId: example, resourceGroup: demo}
+            resources:
+              - id: widget
+                name: demo
+                type: Example.Provider/widgets
+                apiVersion: "2099-01-01"
+                expected: {items: [], pair: {name: apiKey, value: {hidden-child: []}}}
+                arrayMatching:
+                  - {path: /items, key: '=2+2<script>'}
+                  - {path: /pair/value/hidden-child, key: hidden-key}
+            """);
+        foreach (string format in new[] { "html", "test-spec" })
+        {
+            Run(0, "render", design, "--format", format, "--output", Local(format + ".html"));
+            var doc = Report(format + ".html");
+            Assert.Contains("=2+2<script>", doc.Root!.Value);
+            Assert.Contains("/pair/value", doc.Root.Value);
+            Assert.Contains("[MASKED]", doc.Root.Value);
+        }
+        Run(0, "render", design, "--output", Local("empty.xlsx"));
+        using var book = new XLWorkbook(Local("empty.xlsx"));
+        var cells = book.Worksheets.SelectMany(w => w.CellsUsed()).ToArray();
+        Assert.Contains(cells, c => c.GetString() == "=2+2<script>");
+        Assert.DoesNotContain(cells, c => c.HasFormula || c.GetString().Contains("hidden-"));
     }
 
     [Fact]

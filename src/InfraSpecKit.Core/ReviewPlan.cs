@@ -43,14 +43,8 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
                 continue;
             }
 
-            foreach (string key in Keys(old, next))
-            {
-                old.TryGetProperty(key, out var left);
-                next.TryGetProperty(key, out var right);
-                bool expected = key == "expected";
-                Compare(left, right, expected ? "" : "/" + key, label, expected ? "expected" : "resource", changes);
-            }
-            Compare(Target(previous, old, oldTargets), Target(current, next, newTargets), "", label, "target", changes);
+            var comparison = new DesignComparison(label, changes, old, next);
+            comparison.CompareResource(Target(previous, old, oldTargets), Target(current, next, newTargets));
         }
         return new(resources, changes);
     }
@@ -69,46 +63,5 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
             return null;
         return resource.TryGetProperty("design", out var design) && design.TryGetProperty("requirements", out var ids)
             ? ids.EnumerateArray().Select(id => Redaction.Text(id.GetString()!)).ToArray() : [];
-    }
-
-    private static IEnumerable<string> Keys(JsonElement before, JsonElement after) =>
-        before.EnumerateObject().Select(p => p.Name).Union(after.EnumerateObject().Select(p => p.Name),
-            StringComparer.Ordinal).Order(StringComparer.Ordinal);
-
-    private static void Compare(JsonElement before, JsonElement after, string path, string id, string area,
-        List<DesignDifference> changes, bool sensitive = false)
-    {
-        string kind;
-        if (before.ValueKind == JsonValueKind.Undefined)
-            kind = "added";
-        else if (after.ValueKind == JsonValueKind.Undefined)
-            kind = "removed";
-        else if (JsonElement.DeepEquals(before, after))
-            return;
-        else if (sensitive)
-            kind = "changed";
-        else if (StrictJson.TypeName(before) != StrictJson.TypeName(after))
-            kind = "typeChanged";
-        else if (before.ValueKind == JsonValueKind.Object)
-        {
-            foreach (var key in Keys(before, after))
-            {
-                before.TryGetProperty(key, out var left);
-                after.TryGetProperty(key, out var right);
-                Compare(left, right, YamlReader.Child(path, key), id, area, changes,
-                    Redaction.HideChildren(before, key) || Redaction.HideChildren(after, key));
-            }
-            return;
-        }
-        else if (before.ValueKind == JsonValueKind.Array)
-        {
-            int n = before.GetArrayLength(), m = after.GetArrayLength();
-            for (int i = 0; i < Math.Max(n, m); i++)
-                Compare(i < n ? before[i] : default, i < m ? after[i] : default, $"{path}/{i}", id, area, changes);
-            return;
-        }
-        else
-            kind = "changed";
-        changes.Add(new(id, area, Redaction.Text(path), kind));
     }
 }

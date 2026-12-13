@@ -91,7 +91,7 @@ internal sealed class ResourceComparison(string resourceId, JsonElement resource
         {
             string pointer = $"{path}/{index++}";
             if (observed.Remove(item.GetProperty(key).GetString()!, out var match))
-                CompareValue(item, match, pointer, hiddenPath);
+                CompareValue(item, match.Item, pointer, hiddenPath);
             else
                 Record(pointer, CheckStatus.FAIL, "missingArrayItem");
         }

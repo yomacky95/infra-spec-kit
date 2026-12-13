@@ -40,7 +40,7 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 
 [保存 JSON](offline-test.md) と [ARM GET](azure-test.md) は同じ比較処理に応答を渡す。取得失敗は ERROR とし、秘密は収集しない。比較結果はカタログなしでも期待値と実測値を出力しない。
 
-`diff` と `test --baseline` は旧版から新版への設計変更を同じ規則で比較する。CLI は新旧の要件と変更を記録した ReviewPlan と、テストを実行した場合の ComparisonResult を同じ ReviewDocument に格納する。HTML と JSON の生成時にリソースを再取得しない。
+`diff` と `test --baseline` は共通の `ReviewPlan` でリソースを対応付け、`DesignComparison` で新旧の設計を比較する。両版の配列規則が一致した場合は `ResourceComparison` と共通の `ArrayMatching` で要素の索引を作る。CLI は新旧の要件と変更を記録した ReviewPlan と、テストを実行した場合の ComparisonResult を同じ ReviewDocument に格納する。HTML と JSON の生成時にリソースを再取得しない。
 
 ## 設計判断
 

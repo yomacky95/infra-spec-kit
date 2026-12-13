@@ -193,6 +193,20 @@ public static partial class ExcelRenderer
                 if (value.Length > 0)
                     Field(sheet, row++, 1, name, value, last);
 
+            if (r.ArrayRules.Count > 0)
+            {
+                sheet.Row(row++).Height = 9;
+                Headings(sheet, row, "配列の照合規則", "対象パス");
+                Cell(sheet, row++, 3, "照合キー", last, bold: true).Style.Fill.BackgroundColor = Header;
+                foreach (var rule in r.ArrayRules)
+                {
+                    Cell(sheet, row, 1, "順序不問", bold: true);
+                    Cell(sheet, row, 2, rule.Path);
+                    Cell(sheet, row++, 3, rule.Key, last, bold: true);
+                }
+                Cell(sheet, row++, 1, "一意の文字列キーで照合します。指定のない配列は順序も検査します。", last);
+            }
+
             sheet.Row(row++).Height = 9;
             Headings(sheet, row++, explain ? ["分類", "設定項目", "設計値", "設定の意味"] : ["分類", "設定項目", "設計値"]);
             string? category = null;

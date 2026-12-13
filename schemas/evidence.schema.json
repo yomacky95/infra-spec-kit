@@ -41,9 +41,11 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["resourceId", "area", "path", "kind"],
+      "if": { "properties": { "area": { "const": "arrayMatching" } } },
+      "then": { "properties": { "kind": { "enum": ["added", "removed", "changed"] } } },
       "properties": {
         "resourceId": { "type": "string" },
-        "area": { "enum": ["expected", "resource", "target"] },
+        "area": { "enum": ["expected", "resource", "target", "arrayMatching"] },
         "path": { "type": "string" },
         "kind": { "enum": ["added", "removed", "typeChanged", "changed"] }
       }
