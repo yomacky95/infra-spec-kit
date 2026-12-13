@@ -22,12 +22,25 @@ pwsh -File scripts/Test-Distribution.ps1 -Mode Tool
 
 | ファイル | 内容 |
 | --- | --- |
-| infraspeckit.0.2.0.nupkg | .NET Tool。CLI、依存 DLL、README、MIT ライセンス、第三者告知 |
-| `infraspeckit-0.2.0-<RID>.zip` | 自己完結型実行ファイル、README、本体と依存のライセンス・告知、同梱ランタイム固有のライセンス・告知 |
+| infraspeckit.0.3.0.nupkg | .NET Tool。CLI、依存 DLL、README、MIT ライセンス、第三者告知 |
+| `infraspeckit-0.3.0-<RID>.zip` | 自己完結型実行ファイル、README、本体と依存のライセンス・告知、同梱ランタイム固有のライセンス・告知 |
 | manifest.json | 版、Git コミット、SDK、RID ごとのランタイム版 |
 | SHA256SUMS | 上記各ファイルの SHA-256。配布元の真正性は別途確認する |
 
 Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では `shasum -a 256 -c SHA256SUMS`、PowerShell では `Get-FileHash -Algorithm SHA256 ファイル名` で照合できる。[検査スクリプト](../scripts/Test-Distribution.ps1)は全モードでマニフェストと候補のハッシュを照合してから実行する。
+
+## 注文受付の帳票を試す
+
+0.3.0 候補の [同梱 README](../packaging/README.md#注文受付の設定に表示名を付ける) に、`init` からひな形の編集、表示名の確認、Excel と HTML の出力までの手順がある。公開版 0.2.0 は `catalog` とカタログ形式 1.1 に未対応。候補は配布形式ごとに別の空の作業ディレクトリで試す。
+
+- .NET Tool は候補の nupkg を置いた場所で `dnx infraspeckit@0.3.0 --source . --` に続けて各コマンドを実行する。
+- 単体版は展開したディレクトリで `.\infraspeckit.exe` または `./infraspeckit` を使う。
+- 比較用の [Storage Account](../samples/storage.yaml) と [カタログ 1.0](../samples/catalogs/storage.catalog.yaml) は同じ作業ディレクトリにコピーする。すべてローカルで完結し、Azure には接続しない。
+
+| 設計 | 表示名の不足 | API 未登録 | 帳票で確認する項目 |
+| --- | --- | --- | --- |
+| 注文受付 | ひな形で2件、編集後0件 | 2件のまま | 外部からのアクセス → 許可しない |
+| Storage Account | 0件 | 7件中4件 | 配置リージョン → 東日本 |
 
 ## 検査モード
 
