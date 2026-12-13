@@ -1,6 +1,6 @@
 # ADR 0006 — .NET Tool と自己完結型単一ファイルの配布
 
-採用。2026-12-12。2026-12-13 に[候補生成と配布形式別の検査](../distribution.md)を実装。一般公開は未実施。
+採用。2026-12-12。2026-12-13 に[候補生成と配布形式別の検査](../distribution.md)を実装。同日に [0.1.0 を公開](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.1.0)。
 
 ## 決定
 
@@ -11,7 +11,7 @@
 | .NET 10 SDK がある | NuGet.org の .NET Tool | [dnx](https://learn.microsoft.com/dotnet/core/tools/dotnet-tool-exec) での単発実行と [グローバルインストール](https://learn.microsoft.com/dotnet/core/tools/dotnet-tool-install) を検証 |
 | .NET がない | GitHub Releases の自己完結型単一ファイル | 対象 OS と CPU に合うバイナリを .NET 未導入環境で実行 |
 
-NuGet のパッケージ ID とコマンド名は `infraspeckit` を予定する。公開前はローカルフィードでテストする。以下は 0.1.0 公開後の利用イメージであり、現時点の実行方法は [README](../../README.md) を参照。
+NuGet のパッケージ ID とコマンド名は `infraspeckit`。公開前はローカルフィードでテストする。以下は 0.1.0 の実行例。サンプルの準備と単体版の手順は [README](../../README.md) を参照。
 
 ```sh
 dnx infraspeckit@0.1.0 -- validate samples/storage.yaml --format json
