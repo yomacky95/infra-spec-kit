@@ -82,6 +82,36 @@ public sealed class ArmTestTests
             "Bearer " + Bad, false), Assert.Single(handler.Requests));
     }
 
+    [Theory]
+    [InlineData("""[{"id":"hidden-B"},{"id":"hidden-A"}]""", CheckStatus.PASS)]
+    [InlineData("""[{"id":"hidden-B"}]""", CheckStatus.FAIL)]
+    [InlineData("""[{"id":"hidden-B"},{"id":"hidden-B"}]""", CheckStatus.ERROR)]
+    public async Task KeyedArraysMatchOfflineChecksForUnregisteredTypes(string items, CheckStatus status)
+    {
+        const string type = "Microsoft.Fiction/widgets";
+        string yaml = $$"""
+            version: "1.0"
+            metadata: {project: Demo, environment: test}
+            target: {provider: azure, subscriptionId: "{{Subscription}}", resourceGroup: rg-sample-prod}
+            resources:
+              - id: storage-main
+                name: demo
+                type: {{type}}
+                apiVersion: "{{Version}}"
+                arrayMatching: [{path: /items, key: id}]
+                expected: {items: [{id: hidden-A}, {id: hidden-B}]}
+            """;
+        string bindings = Bind(Prefix + type + "/demo");
+        string response = "{\"items\":" + items + "}";
+        using var handler = new FakeHandler(_ => Ok(response));
+        var result = await ArmTest.RunAsync(yaml, bindings, new FakeCredential(), handler);
+        Assert.Equal(HttpMethod.Get, Assert.Single(handler.Requests).Method);
+        Assert.Equal(status, result.Status);
+        Assert.Equal(OfflineTest.Run(yaml, "{\"resources\":{\"storage-main\":" + response + "}}").Checks, result.Checks);
+        Assert.DoesNotContain("hidden-", JsonSerializer.Serialize(result));
+        await Rejected(yaml.Replace("hidden-B", "hidden-A"), bindings, "invalidDesign");
+    }
+
     private const string Mixed = """
         version: "1.1"
         metadata: {project: Demo, environment: test}

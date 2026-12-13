@@ -40,6 +40,7 @@
             "ISK001", "ISK002", "ISK003", "ISK101", "ISK102", "ISK103", "ISK201", "ISK202", "ISK203", "ISK204",
             "ISK301", "ISK302", "ISK303", "ISK304", "ISK305", "ISK306", "ISK307",
             "ISK401", "ISK402", "ISK403", "ISK404", "ISK405", "ISK406", "ISK407", "ISK408",
+            "ISK409", "ISK410", "ISK411",
             "ISK501", "ISK502", "ISK503"
           ] },
           "severity": { "const": "error" },

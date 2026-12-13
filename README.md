@@ -44,6 +44,10 @@ infraspeckit test design.yaml --snapshot snapshot.json
 
 新規または空の `demo` に架空のリソースの設計と保存データを作ります。最初は2件とも合格します。[チュートリアル](docs/tutorial.md#開発版で不一致を試す)では1項目だけ不一致にする方法も紹介します。
 
+### 開発版で配列の並べ替えを検査する
+
+API が配列を返す順番が変わる場合は、[照合するキー](docs/specification-format.md#配列のキー照合)を指定できます。[サンプル](samples/keyed-arrays.yaml)では配送先を名前で照合し、処理手順は順序も検査します。[保存 JSON での実行例](docs/offline-test.md#キー照合の判定)を参照してください。
+
 ## インストール
 
 以下の例では `infraspeckit` を使います。単発で実行する場合は、先頭の `infraspeckit` を `dnx infraspeckit@0.1.0 --` に置き換えてください。

@@ -88,6 +88,10 @@ public static class SpecificationValidator
             var validator = new ResourceValidator(reader, file, path, id, errors);
             if (!ids.Add(id))
                 validator.Error("ISK401", "Duplicate resource ID.", "/id");
+            int previousErrors = errors.Count;
+            ArrayMatching.Validate(resource, validator);
+            if (errors.Count != previousErrors)
+                continue;
             string? provider = legacyProvider;
             if (provider is null)
             {

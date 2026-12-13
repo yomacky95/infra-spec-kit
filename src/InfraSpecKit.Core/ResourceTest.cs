@@ -43,7 +43,7 @@ public sealed class ResourceTest
         if (actual.ValueKind != JsonValueKind.Object)
             return Error("invalidResource");
         var checks = new List<ConfigurationCheck>();
-        new ResourceComparison(Redaction.Text(Id), checks).Compare(definition, actual);
+        new ResourceComparison(Redaction.Text(Id), definition, checks).Compare(actual);
         return new(checks);
     }
 }

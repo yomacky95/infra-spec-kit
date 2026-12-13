@@ -32,6 +32,7 @@
           "reason": {
             "enum": [
               "match", "exists", "missingProperty", "typeMismatch", "valueMismatch", "lengthMismatch",
+              "missingArrayItem", "unexpectedArrayItem", "invalidArrayKey", "duplicateArrayKey",
               "notFound", "excluded", "missingResource", "invalidResource", "invalidOrUnsupportedPath",
               "evaluationFailed", "invalidDesign", "invalidSnapshot", "inputReadFailed", "comparisonFailed",
               "invalidBindings", "authenticationFailed", "accessDenied", "resourceNotFound", "throttled",

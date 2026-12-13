@@ -4,9 +4,11 @@ using Json.Path;
 
 namespace InfraSpecKit.Core;
 
-internal sealed class ResourceComparison(string resourceId, List<ConfigurationCheck> checks)
+internal sealed class ResourceComparison(string resourceId, JsonElement resource, List<ConfigurationCheck> checks)
 {
-    public void Compare(JsonElement resource, JsonElement actual)
+    private readonly Dictionary<string, string> arrayKeys = ArrayMatching.Read(resource);
+
+    public void Compare(JsonElement actual)
     {
         CompareValue(resource.GetProperty("expected"), actual, "");
         if (!resource.TryGetProperty("assertions", out var assertions))
@@ -17,10 +19,10 @@ internal sealed class ResourceComparison(string resourceId, List<ConfigurationCh
             CheckExists(assertion, root);
     }
 
-    private void CompareValue(JsonElement expected, JsonElement actual, string path, bool hideChildren = false)
+    private void CompareValue(JsonElement expected, JsonElement actual, string path, string? hiddenPath = null)
     {
         void Record(CheckStatus status, string reason) =>
-            checks.Add(new(resourceId, Redaction.Text(path), null, status, reason));
+            checks.Add(new(resourceId, Redaction.Text(hiddenPath ?? path), null, status, reason));
 
         if (actual.ValueKind == JsonValueKind.Undefined)
         {
@@ -42,18 +44,24 @@ internal sealed class ResourceComparison(string resourceId, List<ConfigurationCh
                 foreach (var property in expected.EnumerateObject())
                 {
                     actual.TryGetProperty(property.Name, out var child);
-                    string pointer = hideChildren ? path : YamlReader.Child(path, property.Name);
-                    CompareValue(property.Value, child, pointer, hideChildren || Redaction.HideChildren(expected, property.Name));
+                    string pointer = YamlReader.Child(path, property.Name);
+                    CompareValue(property.Value, child, pointer,
+                        hiddenPath ?? (Redaction.HideChildren(expected, property.Name) ? pointer : null));
                 }
                 break;
             case JsonValueKind.Array:
+                if (arrayKeys.TryGetValue(path, out var key))
+                {
+                    CompareByKey(expected, actual, key, path, hiddenPath);
+                    break;
+                }
                 if (expected.GetArrayLength() != actual.GetArrayLength())
                     Record(CheckStatus.FAIL, "lengthMismatch");
                 else if (expected.GetArrayLength() == 0)
                     Record(CheckStatus.PASS, "match");
                 int index = 0;
                 foreach (var (item, observed) in expected.EnumerateArray().Zip(actual.EnumerateArray()))
-                    CompareValue(item, observed, hideChildren ? path : $"{path}/{index++}", hideChildren);
+                    CompareValue(item, observed, $"{path}/{index++}", hiddenPath);
                 break;
             default:
                 // Compare JSON numbers without a round-trip through binary floating point.
@@ -63,6 +71,34 @@ internal sealed class ResourceComparison(string resourceId, List<ConfigurationCh
                     Record(CheckStatus.FAIL, "valueMismatch");
                 break;
         }
+    }
+
+    private void CompareByKey(JsonElement expected, JsonElement actual, string key, string path, string? hiddenPath)
+    {
+        void Record(string pointer, CheckStatus status, string reason) =>
+            checks.Add(new(resourceId, Redaction.Text(hiddenPath ?? pointer), null, status, reason));
+
+        string? error = ArrayMatching.Index(actual, key, out var observed);
+        if (error is not null)
+        {
+            Record(path, CheckStatus.ERROR, error);
+            return;
+        }
+
+        // Design order defines result order and paths. Never expose an observed index or a key value.
+        int index = 0;
+        foreach (var item in expected.EnumerateArray())
+        {
+            string pointer = $"{path}/{index++}";
+            if (observed.Remove(item.GetProperty(key).GetString()!, out var match))
+                CompareValue(item, match, pointer, hiddenPath);
+            else
+                Record(pointer, CheckStatus.FAIL, "missingArrayItem");
+        }
+        if (observed.Count > 0)
+            Record(path, CheckStatus.FAIL, "unexpectedArrayItem");
+        else if (index == 0)
+            Record(path, CheckStatus.PASS, "match");
     }
 
     private void CheckExists(JsonElement assertion, JsonNode? root)

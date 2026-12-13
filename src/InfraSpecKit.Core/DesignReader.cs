@@ -44,7 +44,7 @@ internal static class DesignReader
                 design.TryGetProperty("requirements", out var ids)
                 ? ids.EnumerateArray().Select(id => Redaction.Text(id.GetString()!)).ToArray() : [];
             var parameters = new List<DesignParameter>();
-            Collect(item.GetProperty("expected"), "", false, catalog, parameters);
+            Collect(item.GetProperty("expected"), "", false, catalog, parameters, ArrayMatching.Read(item));
             string type = Text(item, "type");
             resources.Add(new(Text(item, "id"), Text(item, "name"), type,
                 Redaction.Text(catalog?.ResourceLabel ?? type), Text(item, "apiVersion"),
@@ -71,23 +71,25 @@ internal static class DesignReader
         };
     }
 
-    private static void Collect(JsonElement value, string path, bool mask, Catalog? catalog, List<DesignParameter> rows)
+    private static void Collect(JsonElement value, string path, bool mask, Catalog? catalog, List<DesignParameter> rows,
+        IReadOnlyDictionary<string, string> arrayKeys, string? itemKey = null)
     {
         mask |= catalog?.IsSensitive(path) == true;
         if (!mask && value.ValueKind == JsonValueKind.Object && value.EnumerateObject().Any())
         {
             foreach (var field in value.EnumerateObject())
             {
-                bool hide = Redaction.HideChildren(value, field.Name);
-                Collect(field.Value, YamlReader.Child(path, field.Name), hide, catalog, rows);
+                bool hide = field.Name == itemKey || Redaction.HideChildren(value, field.Name);
+                Collect(field.Value, YamlReader.Child(path, field.Name), hide, catalog, rows, arrayKeys);
             }
             return;
         }
         if (!mask && value.ValueKind == JsonValueKind.Array && value.GetArrayLength() > 0)
         {
+            arrayKeys.TryGetValue(path, out var key);
             int index = 0;
             foreach (var item in value.EnumerateArray())
-                Collect(item, $"{path}/{index++}", false, catalog, rows);
+                Collect(item, $"{path}/{index++}", false, catalog, rows, arrayKeys, key);
             return;
         }
 

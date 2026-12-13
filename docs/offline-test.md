@@ -30,9 +30,24 @@ infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.
 YAML のリソース順に `expected` 内のキーだけをたどり、続いて `assertions` を記述順に評価する。各応答をルートにする。
 
 - 通常のパスは JSON Pointer。マップの順序や未宣言キーは無視する。`{}` はオブジェクトの存在を求める。欠落と null、false、0、空文字列を区別する。文字列は序数で比較し、数値は丸めや文字列変換を行わずに比較する。
-- 配列は長さと順序を検査する。長さが違うときは配列自体に FAIL を記録し、両方に存在する要素は添字順に比較する。空配列は空配列だけに一致する。
+- キー照合を指定しない配列は長さと順序を検査する。長さが違うときは配列自体に FAIL を記録し、両方に存在する要素は添字順に比較する。空配列は空配列だけに一致する。
 - 項目の欠落や親の型違いがあれば、そのパスで1件を記録し、子への比較を打ち切る。集計は記録した判定数で、HTML テスト仕様書の行数と異なる場合がある。
 - 追加確認 `operator: exists` は JSONPath が1件以上のノードを選択すれば PASS。値が null でも存在する。`$`、子の名前、単一の配列添字、ワイルドカードを組み合わせられる。例は `$.tags.Owner`、`$['a.b']`、`$.items[0].name`、`$.items[*].name`。再帰、フィルター、複数選択、スライス、1024 UTF-16 コード単位または64段を超える式には対応しない。無効・未対応の式は ERROR。
+
+## キー照合の判定
+
+[開発版の `arrayMatching`](specification-format.md#配列のキー照合) を指定した例をリポジトリのルートで試す。
+
+```sh
+infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arrays.json
+```
+
+[保存 JSON](../samples/offline/keyed-arrays.json) は配送先が設計の逆順でも6件合格する。保存 JSON の先頭の `capacity` を 20 から 21 に変えると、設計の2番目に対応する `/properties/routes/1/capacity` が FAIL になる。
+
+1. 配列自体がない場合は `missingProperty`、配列でない場合は `typeMismatch`。どちらも FAIL。
+2. 実測配列のキーを先に検査する。キーの欠落・不正は `invalidArrayKey`、重複は `duplicateArrayKey`。両方あれば前者を優先する。対象配列のパスで ERROR を1件記録し、その配列の要素は比較しない。設計側の不備は [validate の診断](validation-rules.md) で確認する。
+3. 設計順に、同じキーの要素の宣言済み項目をキー自身も含めて比較する。実測にない要素は設計側の添字ごとに `missingArrayItem` を1件記録する。実測だけにある要素は個数にかかわらず最後に配列のパスで `unexpectedArrayItem` を1件記録する。いずれも FAIL。キーが変わると欠落と追加の両方になる。
+4. 両方が空配列なら PASS 1件。キー照合する配列には `lengthMismatch` を重ねて出さない。
 
 ## 結果
 
@@ -51,6 +66,8 @@ YAML のリソース順に `expected` 内のキーだけをたどり、続いて
 | --- | --- |
 | match / exists | 一致、または追加確認で対象が存在 |
 | missingProperty / typeMismatch / valueMismatch / lengthMismatch | キーの有無、型、値、配列長 |
+| missingArrayItem / unexpectedArrayItem | 設計からの要素の欠落、実測だけにある要素 |
+| invalidArrayKey / duplicateArrayKey | 実測配列の各要素に空白だけでない一意な文字列キーがあるか |
 | notFound | 有効な JSONPath に該当するノードがない |
 | excluded | 意図した除外かどうか |
 | missingResource / invalidResource | 応答が欠けている、またはオブジェクトでない |

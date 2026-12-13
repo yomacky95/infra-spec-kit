@@ -33,6 +33,7 @@ public sealed class OfflineTestTests
     [Theory]
     [InlineData("storage", "storage", 0, "PASS", 8, 0, 0)]
     [InlineData("widgets", "widgets", 0, "PASS", 2, 0, 0)]
+    [InlineData("keyed-arrays", "keyed-arrays", 0, "PASS", 6, 0, 0)]
     [InlineData("targets", "targets-drift", 1, "FAIL", 6, 2, 1)]
     public void FixturesProduceRepeatableResults(string design, string snapshot, int exit, string status, int pass, int fail, int skip)
     {
