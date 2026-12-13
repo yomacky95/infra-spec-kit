@@ -1,5 +1,25 @@
 # 開発状況
 
+## 2026-12-14 — M11 0.3.0 配布候補の受け入れ
+
+[#45](https://github.com/yomacky95/infra-spec-kit/issues/45) で [同梱 README](../packaging/README.md#注文受付の設定に表示名を付ける) と[変更履歴](../CHANGELOG.md)を準備した。公開版の案内は両配布先の確認まで 0.2.0 を維持する。[公開時の手順](tag-release.md)を参照。
+
+### 0.2.0 との互換性
+
+Windows x64 で NuGet.org の 0.2.0 の署名と GitHub Releases の ZIP の SHA-256 を確認した。[比較スクリプト](distribution.md#公開版との互換性)で Tool と単体版それぞれについて、公開版 `4448651` と候補 `7142530` にタグ v0.2.0 のサンプルを入力した。
+
+- 設計 1.0 / 1.1 とカタログ 1.0 は変更不要。検証9件と保存 JSON 比較5件の診断・判定・終了コード 0 / 1 / 2 が一致した。差分を含むエビデンスも一致し、各 JSON は両版のスキーマに適合した。
+- Storage Account とキー照合を使う配送先の2例で、Excel のシート名・セル位置・値、HTML 設計書とテスト仕様書の内容が一致した。全入力、Excel の書式やバイト単位の一致、目視でのレイアウト確認は対象外。
+- 新コマンドとカタログ 1.1 は 0.2.0 では使えない。API 制約の検証と表示名の確認は独立している。旧版との共用には形式 1.0 を使う。
+
+### 配布検査
+
+- .NET SDK 10.0.401 で Release 再ビルドは警告・エラー0、385テスト合格。書式、依存台帳47件、各配布形式の製品依存32件と告知を照合した。NuGet の脆弱性検査、取得済み Git 履歴と候補の Gitleaks 検査で検出なし。
+- ローカルで Tool と6 ZIP（ランタイム 10.0.12）を生成し、8件の SHA-256 とリリースノートを確認した。Windows x64 の `dotnet dnx`、隔離したグローバル導入、単体版で[注文受付の手順](distribution.md#注文受付の帳票を試す)を実行した。
+- 表示名の不足は編集前2件、編集後0件。注文受付と Storage Account の API 未登録件数は2件と4件。Excel・HTML の表示名と値、機密項目のマスキングと子キーの非表示を確認した。Azure 接続は行っていない。自動保護の対象外となる独自の項目には別途機密指定が必要。
+
+単体版の [CI 検査範囲](distribution.md#対応候補と制限)は Linux、Windows、macOS の x64 / Arm64。Linux では .NET 未導入のコンテナーを使用する。Windows と macOS は .NET 未導入端末での動作は未確認。配布用のコード署名と macOS の公証は未実施。
+
 ## 2026-12-14 — M11 カタログの表示名の不足確認
 
 [#44](https://github.com/yomacky95/infra-spec-kit/issues/44) で [`catalog coverage`](cli-reference.md#表示名の不足を確認する) を追加した。帳票の日本語名を provider・リソース型・API 版別に集計し、テキストと [JSON](../schemas/catalog-coverage.schema.json) で報告する。[ADR 0018](adr/0018-catalog-coverage.md) に判定条件を記録した。

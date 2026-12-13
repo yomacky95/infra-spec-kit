@@ -1,5 +1,5 @@
 #requires -Version 7.4
-# Owner-side check. Use locally installed, verified executables and the v0.1.0 Git tag.
+# Owner-side check. Use locally installed, verified executables and the published Git tag.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Published,
@@ -10,11 +10,16 @@ $PSNativeCommandUseErrorActionPreference = $false
 $root = Split-Path -Parent $PSScriptRoot
 $old = (Resolve-Path -LiteralPath $Published).Path
 $new = (Resolve-Path -LiteralPath $Candidate).Path
+$publishedVersion = '0.2.0'
+$tag = "v$publishedVersion"
+$revision = git -C $root rev-parse --verify "$tag^{commit}"
+if ($LASTEXITCODE) { throw "Missing $tag." }
 $current = ([xml](Get-Content -Raw "$root/Directory.Build.props")).Project.PropertyGroup.Version
-foreach ($pair in @(@($old, '0.1.0'), @($new, $current))) {
+foreach ($pair in @(@($old, $publishedVersion), @($new, $current))) {
     $exe = $pair[0]
     $identity = & $exe --version
     if ($LASTEXITCODE -or ($identity -split '\+')[0] -cne $pair[1]) { throw "Expected version $($pair[1])." }
+    if ($exe -eq $old -and $identity -cne "$publishedVersion+$revision") { throw "Published CLI differs from $tag." }
     Write-Host "Checking $identity"
 }
 
@@ -35,23 +40,30 @@ Push-Location $work
 try {
     $null = New-Item -ItemType Directory -Path "$work/old"
     foreach ($name in 'diagnostics','test-result','evidence') {
-        $schema = git -C $root show "v0.1.0:schemas/$name.schema.json"
-        if ($LASTEXITCODE) { throw 'Missing schemas from the v0.1.0 Git tag.' }
+        $schema = git -C $root show "${tag}:schemas/$name.schema.json"
+        if ($LASTEXITCODE) { throw "Missing schemas from $tag." }
         Set-Content -LiteralPath "$work/old/$name.schema.json" -Value $schema -Encoding utf8NoBOM
     }
     foreach ($file in 'storage.yaml','widgets.yaml','targets.yaml','change-history.yaml','invalid.yaml',
-        'catalogs/storage.catalog.yaml','offline/storage.json','offline/widgets.json','offline/targets-drift.json') {
-        Copy-Item -LiteralPath "$root/samples/$file" -Destination $work
+        'catalogs/storage.catalog.yaml','offline/storage.json','offline/widgets.json','offline/targets-drift.json',
+        'catalogs/widgets.catalog.yaml','widgets-strict.yaml','invalid-policy.yaml','keyed-arrays.yaml','offline/keyed-arrays.json') {
+        $sample = git -C $root show "${tag}:samples/$file"
+        if ($LASTEXITCODE) { throw "Missing $file from $tag." }
+        Set-Content -LiteralPath (Split-Path $file -Leaf) -Value $sample -Encoding utf8NoBOM
     }
     $cases = @(
         @{ Args = 'validate','storage.yaml'; Exit = 0 }
         @{ Args = 'validate','storage.yaml','--catalog','storage.catalog.yaml'; Exit = 0 }
+        @{ Args = 'validate','storage.yaml','--catalog','storage.catalog.yaml','--strict'; Exit = 1 }
+        @{ Args = 'validate','widgets-strict.yaml','--catalog','widgets.catalog.yaml','--strict'; Exit = 0 }
+        @{ Args = 'validate','invalid-policy.yaml','--catalog','widgets.catalog.yaml'; Exit = 1 }
         @{ Args = 'validate','widgets.yaml'; Exit = 0 }
         @{ Args = 'validate','targets.yaml'; Exit = 0 }
         @{ Args = 'validate','invalid.yaml'; Exit = 1 }
         @{ Args = 'validate','missing.yaml'; Exit = 2 }
         @{ Args = 'test','storage.yaml','--snapshot','storage.json'; Exit = 0 }
         @{ Args = 'test','widgets.yaml','--snapshot','widgets.json'; Exit = 0 }
+        @{ Args = 'test','keyed-arrays.yaml','--snapshot','keyed-arrays.json'; Exit = 0 }
         @{ Args = 'test','targets.yaml','--snapshot','targets-drift.json','--baseline','change-history.yaml'; Exit = 1 }
         @{ Args = 'test','widgets.yaml','--snapshot','invalid.yaml'; Exit = 2 }
     )
@@ -74,6 +86,28 @@ try {
         }
     }
     Write-Host "Matched $($cases.Count) CLI cases and evidence against both schema sets."
+
+    foreach ($design in 'storage','keyed-arrays') {
+        $catalog = @()
+        if ($design -eq 'storage') { $catalog = @('--catalog','storage.catalog.yaml') }
+        foreach ($format in 'xlsx','html','test-spec') {
+            $reports = foreach ($side in 'old','new') {
+                $exe = if ($side -eq 'old') { $old } else { $new }
+                $file = if ($format -eq 'xlsx') { "$side.xlsx" } else { "$side-$format.html" }
+                $file = "$design-$file"
+                $null = & $exe render "$design.yaml" @catalog --format $format --output $file
+                if ($LASTEXITCODE) { throw "Cannot render $file." }
+                if ($format -eq 'xlsx') {
+                    & "$PSScriptRoot/Read-WorkbookForDistribution.ps1" $file | ConvertTo-Json -AsArray -Compress
+                } else {
+                    Get-Content -LiteralPath $file -Raw
+                }
+            }
+            if (!$reports[0] -or $reports[0] -cne $reports[1]) { throw "Changed $design $format report." }
+            if ($design -eq 'keyed-arrays' -and $reports[1] -cmatch 'east|west') { throw "Unmasked key in $format." }
+            Write-Host "Matched $design $format report."
+        }
+    }
 } finally {
     Pop-Location
     if ([IO.Path]::GetDirectoryName($work) -eq [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath()) -and
