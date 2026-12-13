@@ -1,8 +1,16 @@
 # 開発状況
 
+## 2026-12-13 — 0.2.0 公開と次版の計画
+
+[タグ v0.2.0 のリリース](https://github.com/yomacky95/infra-spec-kit/actions/runs/49091775369)が成功し、コミット `4448651` の [.NET Tool](https://www.nuget.org/packages/infraspeckit/0.2.0) と [GitHub Releases の配布物](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.2.0) を確認した。[Milestone v0.2.0](https://github.com/yomacky95/infra-spec-kit/milestone/9) は4件完了でクローズ。
+
+- [#41](https://github.com/yomacky95/infra-spec-kit/issues/41) で、[タグ作成前の準備と公開直後の文書更新](tag-release.md)を規約化。README、チュートリアル、利用者向け Skill、変更履歴を公開版に合わせた。公開済みのタグと配布物は変更していない。
+- Windows x64 で公開版の `dnx` と単体版を使い、初回2件合格、容量変更で1件不一致、復元後2件合格を確認。タグのサンプルで Excel・HTML、販売管理の不一致2件と除外1件、再テスト9件合格、キー照合6件合格を確認した。Azure 接続は不要。ほかの OS での公開後の手順再実行は未確認。
+- 次は [0.3.0 の計画](roadmap.md)に沿って [#42 表示定義だけのカタログ](https://github.com/yomacky95/infra-spec-kit/issues/42) から着手する。
+
 ## 2026-12-13 — M10 0.2.0 配布候補の受け入れ
 
-[#34](https://github.com/yomacky95/infra-spec-kit/issues/34) で公開版 0.1.0 と 0.2.0 候補の互換性を確認した。タグ作成・公開は未実施。
+[#34](https://github.com/yomacky95/infra-spec-kit/issues/34) で公開版 0.1.0 と 0.2.0 候補の互換性を確認した。以下はタグ作成前の記録。
 
 ### 旧版からの移行
 

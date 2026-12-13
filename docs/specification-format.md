@@ -46,7 +46,7 @@ Azure で `resourceGroup` を省くとサブスクリプション単位の対象
 
 ## 配列のキー照合
 
-開発版では設計 1.0 / 1.1 の各リソースに `arrayMatching` を追加できる。公開版 0.1.0 ではこの項目を使用できない。次は[配送の設計例](../samples/keyed-arrays.yaml)の抜粋。
+0.2.0 から設計 1.0 / 1.1 の各リソースに `arrayMatching` を追加できる。次は[配送の設計例](../samples/keyed-arrays.yaml)の抜粋。
 
 ```yaml
 arrayMatching:

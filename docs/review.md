@@ -39,11 +39,11 @@ infraspeckit test design.local.yaml --azure azure.local.json --report reports/az
 
 ## 配列の差分を確認する
 
-開発版の [配列のキー照合](specification-format.md#配列のキー照合) を使う例。リポジトリのルートから実行する。公開版 0.1.0 はこの指定に未対応。
+[配列のキー照合](specification-format.md#配列のキー照合) を使う例。[サンプルの準備](tutorial.md#準備)を済ませ、0.2.0 以降で実行する。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- diff samples/keyed-arrays-before.yaml samples/keyed-arrays.yaml --report reports/routes-diff.html --evidence reports/routes-diff.json
-dotnet run --project src/InfraSpecKit.Cli -- test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arrays.json --baseline samples/keyed-arrays-before.yaml --report reports/routes-test.html --evidence reports/routes-test.json
+infraspeckit diff samples/keyed-arrays-before.yaml samples/keyed-arrays.yaml --report reports/routes-diff.html --evidence reports/routes-diff.json
+infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arrays.json --baseline samples/keyed-arrays-before.yaml --report reports/routes-test.html --evidence reports/routes-test.json
 ```
 
 [旧版](../samples/keyed-arrays-before.yaml)から[新版](../samples/keyed-arrays.yaml)で配送先の順序を入れ替え、1件の容量を変更した。どちらの出力でも `design.changes` は `/properties/routes/1/capacity` の変更1件になる。保存 JSON は新版どおりなので構成テストは6件すべて合格する。

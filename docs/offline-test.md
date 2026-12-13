@@ -36,7 +36,7 @@ YAML のリソース順に `expected` 内のキーだけをたどり、続いて
 
 ## キー照合の判定
 
-[開発版の `arrayMatching`](specification-format.md#配列のキー照合) を指定した例をリポジトリのルートで試す。
+[`arrayMatching`](specification-format.md#配列のキー照合) を指定した例を [サンプルの準備](tutorial.md#準備) 後に 0.2.0 以降で試す。
 
 ```sh
 infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arrays.json

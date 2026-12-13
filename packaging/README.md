@@ -6,7 +6,7 @@
 
 ## [NuGet.org 版 0.2.0](https://www.nuget.org/packages/infraspeckit/0.2.0)
 
-NuGet.org に 0.2.0 が掲載された後、公開元とバージョンを確認してから、.NET 10 SDK のある環境で実行します。単発で使う場合は次のコマンドを使います。
+NuGet.org で所有者 `yomacky95` とバージョンを確認してから、.NET 10 SDK のある環境で実行します。単発で使う場合は次のコマンドを使います。
 
 ```sh
 dnx infraspeckit@0.2.0 -- --help
@@ -32,7 +32,7 @@ dotnet tool install --global infraspeckit --version 0.2.0 --source .
 
 ## CLI でサンプルを生成する
 
-次の手順で架空のリソースを検査できます。出力先には新規または空のフォルダーを指定してください。0.1.0 を使う場合は次の最小例に進んでください。
+次の手順で架空のリソースを検査できます。出力先には新規または空のフォルダーを指定してください。生成直後の構成テストは2件とも合格します。
 
 ```sh
 infraspeckit init --output demo

@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 0.2.0（未リリース）
+## 0.2.0
+
+2026-12-13 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.2.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.2.0)
 
 - 照合キーと順序の扱いを Excel・HTML 設計書とテスト仕様書に表示するようにした。[設計差分](docs/review.md#配列の差分を確認する)では共通の照合規則を使い、規則自体の変更は `arrayMatching` として記録する。
 - [`arrayMatching`](docs/specification-format.md#配列のキー照合) で指定した配列を一意の文字列キーで照合できるようにした。保存 JSON と Azure 実測で同じ規則を使う。
