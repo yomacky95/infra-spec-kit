@@ -1,6 +1,6 @@
 # 配布候補の生成と公開判定
 
-[Issue #8](https://github.com/yomacky95/infra-spec-kit/issues/8)・[#9](https://github.com/yomacky95/infra-spec-kit/issues/9)・[#10](https://github.com/yomacky95/infra-spec-kit/issues/10) の手順。成果物の生成と一般公開は別の操作とする。[M9 の手動配布](release.md)は確認済みの CI 成果物を使う。リポジトリの公開範囲や設定は変更しない。
+[Issue #8](https://github.com/yomacky95/infra-spec-kit/issues/8)・[#9](https://github.com/yomacky95/infra-spec-kit/issues/9)・[#10](https://github.com/yomacky95/infra-spec-kit/issues/10) の手順。成果物の生成と一般公開は別の操作とする。[タグからの配布](tag-release.md)は確認済みの CI 成果物を使う。リポジトリの公開範囲や設定は変更しない。
 
 ## ローカルで再現する
 
@@ -54,7 +54,7 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 ## 公開前の確認
 
-1. [CI](../.github/workflows/ci.yml) は配布スクリプト、製品プロジェクト設定、共通 props、配布 README、ライセンス、依存台帳、第三者告知、ワークフローに変更がある PR または手動実行で、通常の検査が成功した後に候補を生成する。検証用 artifact は1日保管する。公開する版はマージ後に対象コミットで再作成する。
+1. [CI](../.github/workflows/ci.yml) は配布スクリプト、製品プロジェクト設定、共通 props、配布 README、ライセンス、依存台帳、第三者告知、ワークフローに変更がある PR、手動実行またはリリースからの呼び出しで、通常の検査が成功した後に候補を生成する。検証用 artifact はタグ実行で7日間、それ以外は1日間保管する。公開にはタグの実行で検証した成果物を使う。
 2. 所有者側で全ブランチとタグを取得し、認証済み gh、Gitleaks 8.30.1 と PowerShell 7 で下記を実行する。GitHub の読み取り権限を要するため、フォークや PR のコードにトークンを渡す CI ジョブにはしない。
 3. [検査スクリプト](../scripts/Test-Disclosure.ps1) は浅い履歴を拒否し、取得済みの全参照からたどれるコミット、マージ差分、メッセージ、パス、著者・コミッターのメールを検査する。`-IncludeGitHub` で Issue と PR の本文・コメント・レビューと完了済み Actions ログ、`-Candidates` で指定した配布物を検査する。GitHub の成果物や添付ファイルを自動取得する機能はない。期限切れログ、過去の添付ファイル、バイナリ内部、検査パターン外の個人情報・ホスト名は別途点検する。失効して読めない資料を検証済みと扱わない。
 4. [SECURITY.md](../SECURITY.md) の非公開連絡経路、配布先とパッケージ名の所有権、署名、同梱物と再現手順を確認する。公開範囲変更、NuGet.org 送信、GitHub Releases 作成はそれぞれ所有者の明示承認を得る。

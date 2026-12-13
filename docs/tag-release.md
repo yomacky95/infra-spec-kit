@@ -1,0 +1,42 @@
+# タグからのリリース
+
+対象は `v0.2.0` のような安定版の新規タグ。タグの push で検証を開始し、検査後に NuGet.org と GitHub Releases への公開をそれぞれ承認する。PR、main へのマージ、手動実行では公開しない。[設計判断](adr/0014-tag-release.md)も参照。
+
+## 1. リリースするコミットを決める
+
+1. 対象の版を [Directory.Build.props](../Directory.Build.props) に設定する。[CHANGELOG](../CHANGELOG.md) に対応する見出し（例 `## 0.2.0`）を1つ用意し、導入例と [同梱 README](../packaging/README.md) を更新して main にマージする。
+2. [公開前の確認](distribution.md#公開前の確認)と、下記の承認設定を確認する。任意で [Release](https://github.com/yomacky95/infra-spec-kit/actions/workflows/release.yml) → **Run workflow** から `main` を選び、ビルドからプレビューまで予行演習できる。
+3. 配布するコミットと版の承認を得てから、タグを1つだけ push する。下記は PowerShell の例。既存のタグを移動・削除しない。
+
+```powershell
+git fetch origin main --tags
+git log -1 origin/main
+# 表示されたコミットが承認済みの 0.2.0 であることを確認してから実行
+git tag -a v0.2.0 origin/main -m "InfraSpecKit 0.2.0"
+git push origin refs/tags/v0.2.0
+```
+
+## 2. 検証が終わってから公開を承認する
+
+[Release の実行一覧](https://github.com/yomacky95/infra-spec-kit/actions/workflows/release.yml)で、対象タグの **push** を開く。CI 実行 ID の転記や一時的な環境変数の設定は不要。
+
+| 段階 | 確認内容 |
+| --- | --- |
+| check | タグ、プロジェクトの版、コミットが一致し、対象が main の履歴にある |
+| build | ビルド、テスト、依存台帳、.NET Tool、6環境の [単体版検査](distribution.md) が成功した |
+| preview | Summary のタグ、コミット、成果物 ID、SHA-256、リリースノートが公開対象と一致する。必要に応じて Artifacts から実物を取得する |
+| Review deployments | 内容が正しければ `nuget` と `github-release` のうち公開を許可する環境を選んで承認する。両方を選択できる。誤りがあれば承認しない |
+
+承認された配布先はもう一方を待たずに処理を進める。各ジョブがタグと承認履歴、同じ実行で検証した成果物を再確認する。完了後は [NuGet.org](https://www.nuget.org/packages/infraspeckit) の版と所有者、[GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases) のリリースノートと添付9件を照合する。公開版の [導入手順](../README.md) を隔離環境で試す。
+
+## 3. 失敗・中断した場合
+
+- 承認待ちの間もタグ用の検証成果物の保管は7日間。失効した成果物、別の実行の成果物は使用できない。公開前に失効した場合は元のタグ実行の全ジョブを再実行し、新しい検査結果と承認を確認する。
+- 一方だけ公開されたら、先に両方の掲載状況と GitHub の下書きを確認する。元の成果物が有効で、未公開側に重複がない場合だけ、元の実行の失敗ジョブを再実行する。全ジョブの再実行や成功側の再送は避ける。承認要求が出たら同じ成果物か再確認する。
+- 版や内容の誤り、部分公開後の成果物の失効は、元のタグや公開済みの版を維持し、修正を別の版としてレビューする。
+
+## 管理者向け設定
+
+- 両 [Environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) の **Selected branches and tags** に **Tag** の `v*.*.*` を許可し、**Required reviewers** を設定する。管理者のバイパスを無効にする。承認者が実行者1人だけの場合は自己承認を許可する。既存の main 許可だけではタグ実行を承認できない。
+- タグの作成権限を所有者等に限定し、移動や削除を防ぐルールを推奨する。タグに含まれるワークフロー自体も確認し、信頼できない実行は承認しない。
+- [NuGet Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) は `yomacky95/infra-spec-kit`、`release.yml`、環境 `nuget`、対象 `infraspeckit` の版追加に限定する。`nuget` のシークレット `NUGET_USER` に NuGet.org のユーザー名を設定する。長期 API キーは不要。

@@ -1,6 +1,6 @@
 #requires -Version 7.4
 [CmdletBinding()]
-param([Parameter(Mandatory)][ValidateSet('preview','nuget','github')][string]$Mode)
+param([Parameter(Mandatory)][ValidateSet('check','preview','nuget','github')][string]$Mode)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/Release.ps1"
 
@@ -12,26 +12,33 @@ function Read-GitHub([string]$Path) {
 
 $repo = $env:GITHUB_REPOSITORY
 $commit = $env:GITHUB_SHA
-$runId = $env:CANDIDATE_RUN
-$tag = $env:RELEASE_TAG
-if ($repo -cne 'yomacky95/infra-spec-kit' -or $env:GITHUB_REF -cne 'refs/heads/main' -or
-    $env:GITHUB_EVENT_NAME -cne 'workflow_dispatch' -or $commit -cnotmatch '^[0-9a-f]{40}$' -or
-    $tag -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+\z' -or $runId -cnotmatch '^[1-9][0-9]*\z') {
-    throw 'Select main, a numeric CI run ID and a stable tag such as v0.1.0.'
+$tag = "v$(Get-ReleaseVersion)"
+Assert-ReleaseSource $repo $env:GITHUB_EVENT_NAME $env:GITHUB_REF $commit $tag $Mode
+$head = git rev-parse --verify HEAD
+if ($LASTEXITCODE -or $head -cne $commit) { throw 'Checkout does not match the triggering commit.' }
+if ($env:GITHUB_EVENT_NAME -ceq 'push') {
+    $tagCommit = git rev-parse --verify "refs/tags/$tag^{commit}"
+    if ($LASTEXITCODE -or $tagCommit -cne $commit) { throw 'Missing or moved release tag.' }
+    git merge-base --is-ancestor $commit refs/remotes/origin/main
+    if ($LASTEXITCODE) { throw 'The tagged commit must be part of main.' }
+}
+if ($Mode -eq 'check') { return }
+
+$runId = $env:GITHUB_RUN_ID
+$id = $env:CANDIDATE_ID
+if ($runId -cnotmatch '^[1-9][0-9]*\z' -or $id -cnotmatch '^[1-9][0-9]*\z') {
+    throw 'Missing release run or candidate artifact ID.'
 }
 if ($Mode -ne 'preview') {
-    $tagCommit = git rev-parse --verify "refs/tags/$tag^{commit}"
-    if ($LASTEXITCODE) { throw 'Create and verify the release tag before publishing.' }
+    $name = if ($Mode -eq 'nuget') { 'nuget' } else { 'github-release' }
     $visibility = (Read-GitHub "repos/$repo").visibility
-    Assert-Publication $visibility $env:APPROVED_RUN_ID $runId $tagCommit $commit
+    $environment = Read-GitHub "repos/$repo/environments/$name"
+    $reviews = Read-GitHub "repos/$repo/actions/runs/$runId/approvals"
+    Assert-Publication $visibility $name $environment $reviews
 }
 
-$path = "repos/$repo/actions/runs/$runId"
-$run = Read-GitHub $path
-$list = Read-GitHub "$path/artifacts"
-if ($list.total_count -ne 1) { throw 'Expected one CI artifact.' }
-$asset = $list.artifacts[0]
-Assert-ReleaseSource $run $asset $repo $commit $runId
+$asset = Read-GitHub "repos/$repo/actions/artifacts/$id"
+Assert-ReleaseArtifact $asset $id $runId $commit
 
 # Preserve the original ZIP bytes for GitHub's SHA-256 check before extraction.
 $work = New-Item -ItemType Directory -Path 'artifacts/release'
@@ -47,7 +54,8 @@ $notes = Get-ReleaseNotes $manifest $commit $tag (Get-Content -Raw -LiteralPath 
 $notes | Set-Content -LiteralPath (Join-Path $work.FullName 'notes.md') -Encoding utf8NoBOM
 @(
     "## InfraSpecKit $tag ($Mode)"
-    "CI run $runId / commit $commit / artifact $($asset.id)"
+    "Release run $runId / commit $commit / artifact $id"
+    "Archive $($asset.digest)"
     ''
     '~~~'
     Get-Content -LiteralPath "$feed/SHA256SUMS"

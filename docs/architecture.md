@@ -51,4 +51,4 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 - [0010 オフライン比較](adr/0010-offline-test.md)
 - [0011 ARM GET](adr/0011-arm-get.md)
 - [0012 設計差分と判定の関連付け](adr/0012-review-evidence.md)
-- [0013 CI 成果物の配布と公開承認](adr/0013-release.md)
+- [0013 CI 成果物の配布と公開承認](adr/0013-release.md) · [0014 タグ起点の配布](adr/0014-tag-release.md)

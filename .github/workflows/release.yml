@@ -1,54 +1,60 @@
 name: Release
 on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  # Manual runs on main are always a rehearsal, without deployment jobs.
   workflow_dispatch:
-    inputs:
-      run_id:
-        description: Successful manual CI run ID on main
-        required: true
-        type: string
-      tag:
-        description: Version tag (e.g. v0.1.0)
-        required: true
-        type: string
-      destination:
-        description: Preview or publish to one approved destination
-        type: choice
-        required: true
-        default: preview
-        options: [preview, nuget, github]
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: infraspeckit-release
+  group: infraspeckit-release-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  CANDIDATE_RUN: ${{ inputs.run_id }}
-  RELEASE_TAG: ${{ inputs.tag }}
-
 jobs:
-  preview:
-    if: github.repository == 'yomacky95/infra-spec-kit' && github.ref == 'refs/heads/main'
+  check:
+    if: >-
+      github.repository == 'yomacky95/infra-spec-kit' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'push' && github.ref_type == 'tag' && github.event.created &&
+        !github.event.deleted && !github.event.forced && github.event.repository.visibility == 'public'))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Verify candidate and preview release notes
+          fetch-depth: 0
+      - name: Check version, ref and main history
+        shell: pwsh
+        run: ./scripts/Prepare-Release.ps1 -Mode check
+
+  build:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  preview:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify tested files and preview notes before requesting approvals
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          CANDIDATE_ID: ${{ needs.build.outputs.artifact_id }}
         run: ./scripts/Prepare-Release.ps1 -Mode preview
-      - name: Reject publication from private repositories
-        if: inputs.destination != 'preview' && github.event.repository.visibility != 'public'
-        run: exit 1
 
   nuget:
-    needs: preview
-    if: inputs.destination == 'nuget' && github.event.repository.visibility == 'public'
+    needs: [build, preview]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.repository.visibility == 'public'
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+      CANDIDATE_ID: ${{ needs.build.outputs.artifact_id }}
     environment: nuget
     permissions:
       contents: read
@@ -67,7 +73,6 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          APPROVED_RUN_ID: ${{ vars.APPROVED_RUN_ID }}
         run: ./scripts/Prepare-Release.ps1 -Mode nuget
       - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         id: login
@@ -81,8 +86,11 @@ jobs:
             --source https://api.nuget.org/v3/index.json
 
   github-release:
-    needs: preview
-    if: inputs.destination == 'github' && github.event.repository.visibility == 'public'
+    needs: [build, preview]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.repository.visibility == 'public'
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+      CANDIDATE_ID: ${{ needs.build.outputs.artifact_id }}
     environment: github-release
     permissions:
       contents: write
@@ -97,7 +105,6 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          APPROVED_RUN_ID: ${{ vars.APPROVED_RUN_ID }}
         run: ./scripts/Prepare-Release.ps1 -Mode github
       - name: Create release with all files covered by SHA256SUMS
         env:

@@ -1,31 +1,46 @@
 # Shared by the read-only preview, publishing jobs and offline tests. No network or publishing.
+function Get-ReleaseVersion {
+    return ([xml](Get-Content -Raw "$PSScriptRoot/../Directory.Build.props")).Project.PropertyGroup.Version
+}
+
 function Assert-ReleaseSource {
-    param($Run, $Artifact, [string]$Repository, [string]$Commit, [string]$RunId)
-    if ($RunId -cnotmatch '^[1-9][0-9]*$' -or "$($Run.id)" -cne $RunId -or
-        $Run.path -cne '.github/workflows/ci.yml' -or $Run.event -cne 'workflow_dispatch' -or
-        $Run.head_repository.full_name -cne $Repository -or $Run.head_branch -cne 'main' -or
-        $Run.head_sha -cne $Commit -or $Run.status -cne 'completed' -or
-        $Run.conclusion -cne 'success' -or $Run.run_attempt -ne 1) {
-        throw 'Use a fresh successful manual CI run on the selected main commit.'
+    param([string]$Repository, [string]$Event, [string]$Ref, [string]$Commit, [string]$Tag, [string]$Mode)
+    if ($Repository -cne 'yomacky95/infra-spec-kit' -or $Commit -cnotmatch '^[0-9a-f]{40}\z' -or
+        $Tag -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\z') {
+        throw 'Invalid release repository, commit or stable version.'
     }
-    if ($Artifact.name -cne 'infraspeckit-candidates' -or $Artifact.expired -ne $false -or
-        "$($Artifact.id)" -cnotmatch '^[1-9][0-9]*$' -or
-        $Artifact.digest -cnotmatch '^sha256:[0-9a-f]{64}$') {
-        throw 'Missing, expired or unverifiable candidate artifact.'
+    if ($Event -ceq 'workflow_dispatch' -and $Ref -ceq 'refs/heads/main' -and $Mode -cin 'check','preview') {
+        return
+    }
+    if ($Event -cne 'push' -or $Ref -cne "refs/tags/$Tag") {
+        throw 'Use a new tag matching the project version. Manual runs only preview main.'
+    }
+}
+
+function Assert-ReleaseArtifact {
+    param($Artifact, [string]$Id, [string]$RunId, [string]$Commit)
+    if ($Id -cnotmatch '^[1-9][0-9]*\z' -or "$($Artifact.id)" -cne $Id -or
+        $RunId -cnotmatch '^[1-9][0-9]*\z' -or "$($Artifact.workflow_run.id)" -cne $RunId -or
+        $Artifact.workflow_run.head_sha -cne $Commit -or $Artifact.name -cne 'infraspeckit-candidates' -or
+        $Artifact.expired -ne $false -or $Artifact.digest -cnotmatch '^sha256:[0-9a-f]{64}\z') {
+        throw 'Expected the original unexpired artifact from this release run and commit.'
     }
 }
 
 function Assert-Publication {
-    param([string]$Visibility, [string]$Approval, [string]$RunId, [string]$TagCommit, [string]$Commit)
-    if ($Visibility -cne 'public' -or $RunId -cnotmatch '^[1-9][0-9]*\z' -or $Approval -cne $RunId -or
-        $Commit -cnotmatch '^[0-9a-f]{40}$' -or $TagCommit -cne $Commit) {
-        throw 'Publication requires a public repository, an approved CI run and a matching tag.'
+    param([string]$Visibility, [string]$EnvironmentName, $Environment, $Reviews)
+    $required = @($Environment.protection_rules | Where-Object { $_.type -ceq 'required_reviewers' -and $_.reviewers.Count -gt 0 })
+    $approved = @($Reviews | Where-Object { $_.state -ceq 'approved' } |
+        ForEach-Object { $_.environments } | Where-Object { $_.name -ceq $EnvironmentName -and $_.id -eq $Environment.id })
+    if ($Visibility -cne 'public' -or $Environment.name -cne $EnvironmentName -or !$Environment.id -or
+        !$required.Count -or !$approved.Count) {
+        throw 'Publication requires a public repository and explicit approval for this environment and run.'
     }
 }
 
 function Get-ReleaseNotes {
     param($Manifest, [string]$Commit, [string]$Tag, [string]$Changelog)
-    $version = ([xml](Get-Content -Raw -LiteralPath "$PSScriptRoot/../Directory.Build.props")).Project.PropertyGroup.Version
+    $version = Get-ReleaseVersion
     if ($Tag -cne "v$version" -or $Manifest.version -cne $version -or $Manifest.commit -cne $Commit) {
         throw 'Mismatch between release tag, project version, manifest or commit.'
     }
