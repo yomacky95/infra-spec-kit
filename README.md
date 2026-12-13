@@ -1,21 +1,25 @@
 # InfraSpecKit
 
-[![CI](https://github.com/yomacky95/infra-spec-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yomacky95/infra-spec-kit/actions/workflows/ci.yml) · [MIT](LICENSE)
+[![CI](https://github.com/yomacky95/infra-spec-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yomacky95/infra-spec-kit/actions/workflows/ci.yml)
+[![NuGet バージョン](https://img.shields.io/nuget/v/infraspeckit.svg)](https://www.nuget.org/packages/infraspeckit)
+[![NuGet 累計ダウンロード数](https://img.shields.io/nuget/dt/infraspeckit.svg)](https://www.nuget.org/packages/infraspeckit#versions-body-tab)
+[MIT](LICENSE)
 
 **1つの YAML から、インフラ設計書と構成テストを作成する .NET CLI です。**
 
 設計レビューでは Excel や HTML で設定の意味を読み、構築後は同じ YAML で構成を検査します。設計の変更と実環境の不一致を分けて追跡できます。リソースの作成・変更は行いません。
 
-[チュートリアル](docs/tutorial.md) · [コマンド一覧](docs/cli-reference.md) · [サンプル](samples) · [AI エージェント用 Skill](.agents/skills/use-infraspeckit/SKILL.md) · [開発状況](docs/development-status.md)
+[チュートリアル](docs/tutorial.md) · [コマンド一覧](docs/cli-reference.md) · [サンプル](samples) · [AI エージェント用 Skill](.agents/skills/use-infraspeckit/SKILL.md) · [変更履歴](CHANGELOG.md) · [開発状況](docs/development-status.md)
 
 ## 最初の構成テスト
 
-0.1.0 は開発版です。ソース一式と [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) を用意し、リポジトリのルートで実行してください。初回ビルドは NuGet に接続します。この例にクラウドの認証情報や Excel は不要です。
+[0.1.0 のサンプルを含むソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.1.0.zip) を展開し、`samples` のあるフォルダーで実行します。ビルド、Excel、クラウドへのログインは不要です。
+
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) があれば、`dnx` で [NuGet 版 0.1.0](https://www.nuget.org/packages/infraspeckit/0.1.0) を試せます。初回はパッケージの取得にネットワークを使います。.NET がない場合は[単体版](#単体版)を使えます。
 
 ```sh
-dotnet build
-dotnet run --project src/InfraSpecKit.Cli --no-build -- validate samples/storage.yaml
-dotnet run --project src/InfraSpecKit.Cli --no-build -- test samples/storage.yaml --snapshot samples/offline/storage.json --report reports/first.html
+dnx infraspeckit@0.1.0 -- validate samples/storage.yaml
+dnx infraspeckit@0.1.0 -- test samples/storage.yaml --snapshot samples/offline/storage.json --report reports/first.html
 ```
 
 [設計の7項目と追加確認1件](samples/storage.yaml)が[匿名の保存データ](samples/offline/storage.json)に一致すると、最後の行は次のようになります。
@@ -25,6 +29,45 @@ Result PASS | PASS 8 FAIL 0 ERROR 0 SKIP 0
 ```
 
 `reports/first.html` をブラウザーで開いてください。再実行時は別のファイル名を指定します。**既存の出力は上書きしません。**
+
+## インストール
+
+以下の例では `infraspeckit` を使います。単発で実行する場合は、先頭の `infraspeckit` を `dnx infraspeckit@0.1.0 --` に置き換えてください。
+
+### .NET Tool
+
+.NET 10 SDK で継続して使う場合は、[NuGet.org](https://www.nuget.org/packages/infraspeckit/0.1.0) で所有者 `yomacky95` とバージョンを確認してインストールします。
+
+```sh
+dotnet tool install --global infraspeckit --version 0.1.0
+infraspeckit --version
+```
+
+### 単体版
+
+.NET のインストールは不要です。[GitHub Releases v0.1.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.1.0) から OS と CPU に合う ZIP と [SHA256SUMS](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/SHA256SUMS) を取得します。
+
+| OS | Intel / AMD 64 ビット | Arm64 |
+| --- | --- | --- |
+| Windows | [win-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/infraspeckit-0.1.0-win-x64.zip) | [win-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/infraspeckit-0.1.0-win-arm64.zip) |
+| Linux（glibc） | [linux-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/infraspeckit-0.1.0-linux-x64.zip) | [linux-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/infraspeckit-0.1.0-linux-arm64.zip) |
+| macOS | [osx-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/infraspeckit-0.1.0-osx-x64.zip) | [osx-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.1.0/infraspeckit-0.1.0-osx-arm64.zip) |
+
+ZIP の SHA-256 を同名の行と照合し、一致したら空のフォルダーに展開してください。Windows x64 の PowerShell では次のコマンドで確認できます。
+
+```powershell
+Get-FileHash .\infraspeckit-0.1.0-win-x64.zip -Algorithm SHA256
+Select-String -Path .\SHA256SUMS -SimpleMatch 'infraspeckit-0.1.0-win-x64.zip'
+```
+
+Linux・macOS では展開先で `chmod +x ./infraspeckit` を実行します。配布用のコード署名・公証は行っていません。[動作確認の範囲](docs/distribution.md)を参照してください。
+
+最初の構成テストでは、`samples` と同じ階層に `cli` フォルダーを作って単体版を展開すると、次のように実行できます。Linux・macOS では先頭の `.\cli\infraspeckit.exe` を `./cli/infraspeckit` に置き換えます。
+
+```powershell
+.\cli\infraspeckit.exe validate samples/storage.yaml
+.\cli\infraspeckit.exe test samples/storage.yaml --snapshot samples/offline/storage.json --report reports/standalone.html
+```
 
 ## 目的別の使い方
 
@@ -42,8 +85,8 @@ Result PASS | PASS 8 FAIL 0 ERROR 0 SKIP 0
 ### Excel と HTML を作る
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/storage.yaml --catalog samples/catalogs --output reports/storage.xlsx
-dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/targets.yaml --catalog samples/catalogs --format html --output reports/design.html
+infraspeckit render samples/storage.yaml --catalog samples/catalogs --output reports/storage.xlsx
+infraspeckit render samples/targets.yaml --catalog samples/catalogs --format html --output reports/design.html
 ```
 
 [表示カタログ](samples/catalogs/storage.catalog.yaml)を使うと、例えば `Standard_ZRS` を「標準・ゾーン冗長（ZRS）」と表示できます。カタログを省略すると API パスを項目名に使います。新しい型の基本検証・帳票・保存 JSON 比較は YAML だけで試せます。
@@ -58,28 +101,10 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/targets.y
 
 ## 配布と安全な利用
 
-- NuGet.org と GitHub Releases には未公開です。[検査済みのローカル候補](docs/distribution.md)を使う場合は、.NET Tool、`dnx`、Windows・Linux・macOS 向けの自己完結型 ZIP から選べます。[同梱手順](packaging/README.md)を参照してください。
 - Azure 実測には単体版でも Azure CLI へのログインが必要です。秘密の実値は入力に含めず、実環境の対応ファイルと成果物は Git 管理外に置いてください。[安全な取り扱いと報告窓口](SECURITY.md)
 - 開発や不具合報告は [コントリビューションガイド](CONTRIBUTING.md) を参照してください。
 
 [構想](docs/vision.md) · [要求](docs/requirements.md) · [アーキテクチャ](docs/architecture.md) · [ロードマップ](docs/roadmap.md)
-
-### 0.1.0 公開後のインストール例
-
-NuGet.org で公開元とバージョンを確認してから、.NET 10 SDK のある環境で実行します。単発で使う場合は次のコマンドを使います。
-
-```sh
-dnx infraspeckit@0.1.0 -- --help
-```
-
-継続して使う場合はグローバルツールとしてインストールできます。
-
-```sh
-dotnet tool install --global infraspeckit --version 0.1.0
-infraspeckit --help
-```
-
-.NET をインストールしていない環境では、[Releases](https://github.com/yomacky95/infra-spec-kit/releases) から OS と CPU に合う ZIP と `SHA256SUMS` を取得します。[検証・展開方法](packaging/README.md)と[公開手順](docs/release.md)を参照してください。
 
 ## ライセンス
 
