@@ -21,10 +21,8 @@
 - M4 で同一 CLI から .NET Tool と OS・CPU 別の自己完結型単一ファイルを作り、配布経路ごとに実行を確認する。
 - M5〜M8 は公開判断と独立して、[HTML 文書生成](cli-reference.md#html-設計書とテスト仕様書)、オフライン比較、実測取得、報告の順に進める。実測データの取得に先立ち、保存済み JSON で比較規則を確定する。
 
-## OSS 公開の目標
+## 0.1.0 の配布準備
 
-M1〜M8 はマージ済み。初公開準備では [初回の操作](tutorial.md)、[AI エージェントによる利用](../.agents/skills/use-infraspeckit/SKILL.md)、[配布物と履歴の検査](distribution.md#公開前の確認) を確認する。残っている確認事項は [開発状況](development-status.md) を参照する。
+M1〜M9 はマージ済み。ソースコードは GitHub で公開し、[脆弱性の非公開報告](../SECURITY.md)を受け付けている。[チュートリアル](tutorial.md)と [AI エージェント向け Skill](../.agents/skills/use-infraspeckit/SKILL.md) はソースから試せる。
 
-初公開の準備中は Private で開発する。0.1.0 の初公開前に README の再現性、実際の同梱物とライセンス、脆弱性の報告窓口を確認する。Git の全履歴、Issues、PR、Actions のログと成果物も機密情報の検査対象とする。
-
-M4 の完了は公開判断の材料となる。Public 化、NuGet.org へのパッケージ送信、GitHub Releases の公開はそれぞれ所有者の明示承認を得て行う。
+配布前に [開発状況](development-status.md) の残件と[配布物・履歴の検査](distribution.md#公開前の確認)を確認する。[配布手順](release.md)に従い、タグ作成、NuGet.org への送信、GitHub Releases の公開はそれぞれ所有者の明示承認を得て行う。
