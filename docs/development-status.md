@@ -1,5 +1,34 @@
 # 開発状況
 
+## 2026-12-13 — M10 0.2.0 配布候補の受け入れ
+
+[#34](https://github.com/yomacky95/infra-spec-kit/issues/34) で公開版 0.1.0 と 0.2.0 候補の互換性を確認した。タグ作成・公開は未実施。
+
+### 旧版からの移行
+
+Windows x64 で [0.1.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.1.0) の ZIP を配布元の SHA-256 と照合し、NuGet.org から取得したパッケージも検査用のものと一致した。[比較スクリプト](distribution.md#公開版との互換性)で両形式それぞれについて公開版 `0a592cd` と候補 `e79ebf8` を比較した。
+
+- Storage Account、架空の型、複数管理対象、不正な設計、ファイル欠落を含む検証6件と保存 JSON テスト4件で、標準出力の JSON と終了コード 0・1・2 が一致した。設計差分を含むエビデンスも一致し、診断・判定・エビデンスは両版のスキーマに適合した。
+- 確認した設計 1.0 / 1.1 は変更不要。新しい `arrayMatching` は 0.1.0 では使用できない。利用時は新しい診断コード・判定理由・差分区分を扱えるよう、後続処理も 0.2.0 のスキーマに更新する。全入力の互換性や帳票のバイト一致までは保証しない。
+
+### 配布形式別の結果
+
+- ローカルでは .NET SDK 10.0.401 で Release ビルドの警告・エラー0、339テスト成功。書式、依存台帳47件、各配布形式の製品依存32件と告知を確認し、NuGet 脆弱性検査で該当なし。取得済み Git 履歴と候補の Gitleaks 検査で検出なし。
+- 同一コミットから Tool と6 ZIP（同梱ランタイム 10.0.12）を生成した。SHA-256 計8件とリリースノートを確認し、ソースツリー外で `dotnet dnx`、隔離したグローバル導入、Windows x64 単体版を検査した。Azure に接続していない。
+
+[PR の CI](https://github.com/yomacky95/infra-spec-kit/actions/runs/49090078209) はマージ検証用コミット `259aa8d` で8ジョブ成功。[配布候補の生成とプレビュー](https://github.com/yomacky95/infra-spec-kit/actions/runs/49090078209/job/151004713554)で Tool の両導入方法と、6 ZIP に同梱されたランタイム 10.0.16 を確認した。ローカルとはビルド環境が異なるため、チェックサムは成果物ごとに照合する。
+
+| 単体版 | 検査環境 | 結果 | .NET 未導入での実行 |
+| --- | --- | --- | --- |
+| linux-x64 | Ubuntu 24.04 コンテナー | 合格 | 確認済み |
+| linux-arm64 | Ubuntu 24.04 コンテナー | 合格 | 確認済み |
+| win-x64 | Windows Server 2025 | 合格 | 未確認 |
+| win-arm64 | Windows 11 Arm | 合格 | 未確認 |
+| osx-x64 | macOS 15 Intel | 合格 | 未確認 |
+| osx-arm64 | macOS 15 Arm | 合格 | 未確認 |
+
+単体版の配布用コード署名と macOS の公証は未実施。PR の成果物は検証専用。次はマージ後に [Release の手動プレビュー](tag-release.md) で main の候補を確認し、タグを作成するかを判断する。
+
 ## 2026-12-13 — M10 配列の照合規則と設計レビュー
 
 - [#33](https://github.com/yomacky95/infra-spec-kit/issues/33) で Excel・HTML 設計書とテスト仕様書に照合対象、キー名、順序の扱いを追加した。[`diff` と `test --baseline`](review.md#配列の差分を確認する) で同じ規則を使い、規則の変更は `area: arrayMatching` として区別する。[ADR 0015](adr/0015-array-matching.md) とエビデンススキーマを更新した。

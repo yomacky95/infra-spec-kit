@@ -14,6 +14,7 @@ dotnet build --configuration Release --no-restore
 dotnet test --configuration Release --no-build
 dotnet format --verify-no-changes --no-restore
 pwsh -File scripts/New-Distribution.ps1
+pwsh -File scripts/Test-Release.ps1 -Candidates artifacts/candidates
 pwsh -File scripts/Test-Distribution.ps1 -Mode Tool
 ```
 
@@ -21,8 +22,8 @@ pwsh -File scripts/Test-Distribution.ps1 -Mode Tool
 
 | ファイル | 内容 |
 | --- | --- |
-| infraspeckit.0.1.0.nupkg | .NET Tool。CLI、依存 DLL、README、MIT ライセンス、第三者告知 |
-| infraspeckit-0.1.0-<RID>.zip | 自己完結型実行ファイル、README、本体と依存のライセンス・告知、同梱ランタイム固有のライセンス・告知 |
+| infraspeckit.0.2.0.nupkg | .NET Tool。CLI、依存 DLL、README、MIT ライセンス、第三者告知 |
+| `infraspeckit-0.2.0-<RID>.zip` | 自己完結型実行ファイル、README、本体と依存のライセンス・告知、同梱ランタイム固有のライセンス・告知 |
 | manifest.json | 版、Git コミット、SDK、RID ごとのランタイム版 |
 | SHA256SUMS | 上記各ファイルの SHA-256。配布元の真正性は別途確認する |
 
@@ -37,6 +38,22 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 すべての形式で、ソースツリー外から正常な設計、不正な型、存在しないファイルを指定し、終了コード 0・1・2 と JSON を同じ期待値で比較する。外部カタログ併用の変更履歴サンプルを生成して Excel のシートを読み戻す。カタログなしの架空のリソースでも HTML 設計書とテスト仕様書を生成し、文書種別と同じ設定パスの出力を検査する。
 
 各配布形式で `init` を実行し、生成した設計と保存 JSON だけで検証、HTML 出力、構成テストの合格を確認する。その他のオフライン構成テストでは、匿名の保存 JSON を使って合格、差異と除外、入力破損の3通りの終了コード・判定・理由を確認する。設計差分だけの出力と、テスト時の HTML 報告書とエビデンス JSON にも同じ配布検査を適用する。Azure 実測モードは、不正な対応ファイルを認証前に拒否することを配布版で検査する。Azure CLI は実測時に別途必要で、配布物に含めない。
+
+0.2.0 候補では、全形式で実行ファイルの版とコミットをマニフェストに照合し、`init` の再実行拒否と不一致も確認する。配送先の例は並べ替えで6件合格、キー重複で終了2、容量変更で設計差分1件。`diff` と `test --baseline` の設計記録、Excel・HTML 設計書とテスト仕様書の照合規則、実値の非表示を確認する。
+
+`Test-Release.ps1 -Candidates` はタグを作成せず、現在のコミットと候補の版、8ファイルの SHA-256、該当する変更履歴から生成したリリースノートを表示する。PR では CI の `candidates` ログでも確認できる。タグへのリンクはタグ作成後に有効になる。GitHub 側の成果物 ID と外側の ZIP の照合は、マージ後の [Release のプレビュー](tag-release.md)で行う。
+
+## 公開版との互換性
+
+[比較スクリプト](../scripts/Compare-Distribution.ps1)は公開済み 0.1.0 と作業中の候補の実行ファイルを引数で受け取る。検証済みの配布物を使い、Git に `v0.1.0` タグがある状態で実行する。通常の CI は旧版のダウンロードを必要としない。Windows の .NET Tool での例（PowerShell 7.4 以降）。
+
+```powershell
+dotnet tool install infraspeckit --version 0.1.0 --tool-path artifacts/old-tool --source https://api.nuget.org/v3/index.json
+dotnet tool install infraspeckit --version 0.2.0 --tool-path artifacts/new-tool --source artifacts/candidates
+pwsh -File scripts/Compare-Distribution.ps1 -Published artifacts/old-tool/infraspeckit.exe -Candidate artifacts/new-tool/infraspeckit.exe
+```
+
+単体版ではそれぞれの ZIP を別々に展開し、同じ引数に各実行ファイルを指定する。スクリプトはソースツリー外で Storage Account、架空の型、複数の管理対象、不正な入力を実行し、標準出力の JSON、終了コード、設計差分を含むエビデンスを比較する。診断・判定・エビデンスはタグと候補両方のスキーマで検証する。検査結果と制限は[開発記録](development-status.md)を参照。
 
 ## 対応候補と制限
 

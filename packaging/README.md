@@ -4,18 +4,18 @@
 
 [Azure 実測](https://github.com/yomacky95/infra-spec-kit/blob/main/docs/azure-test.md)は `test --azure` でローカル対応ファイルを明示した場合に限ります。この機能には Azure CLI のログインが必要です。実環境の変更は行いません。
 
-## [NuGet.org 版 0.1.0](https://www.nuget.org/packages/infraspeckit/0.1.0)
+## [NuGet.org 版 0.2.0](https://www.nuget.org/packages/infraspeckit/0.2.0)
 
-NuGet.org で公開元とバージョンを確認してから、.NET 10 SDK のある環境で実行します。単発で使う場合は次のコマンドを使います。
+NuGet.org に 0.2.0 が掲載された後、公開元とバージョンを確認してから、.NET 10 SDK のある環境で実行します。単発で使う場合は次のコマンドを使います。
 
 ```sh
-dnx infraspeckit@0.1.0 -- --help
+dnx infraspeckit@0.2.0 -- --help
 ```
 
 継続して使う場合はグローバルツールとしてインストールできます。
 
 ```sh
-dotnet tool install --global infraspeckit --version 0.1.0
+dotnet tool install --global infraspeckit --version 0.2.0
 infraspeckit --help
 ```
 
@@ -24,15 +24,15 @@ infraspeckit --help
 - .NET Tool 版は .NET 10 SDK を使います。取得した nupkg があるディレクトリで次を実行します。指定したローカルフィードだけを参照します。
 
 ```sh
-dnx infraspeckit@0.1.0 --source . -- --help
-dotnet tool install --global infraspeckit --version 0.1.0 --source .
+dnx infraspeckit@0.2.0 --source . -- --help
+dotnet tool install --global infraspeckit --version 0.2.0 --source .
 ```
 
-- 単体版は OS と CPU に対応する ZIP の SHA-256 を照合し、空のフォルダーに展開します。Windows では以下のコマンド名を `.\infraspeckit.exe` に、Linux と macOS では `chmod +x ./infraspeckit` を実行したうえで `./infraspeckit` に読み替えます。実行時に同梱ライブラリをユーザー専用の書き込み可能な領域に展開します。OS のネイティブ依存が必要です。0.1.0 の単体版には配布用のコード署名・公証を施していません。
+- 単体版は OS と CPU に対応する ZIP の SHA-256 を照合し、空のフォルダーに展開します。Windows では以下のコマンド名を `.\infraspeckit.exe` に、Linux と macOS では `chmod +x ./infraspeckit` を実行したうえで `./infraspeckit` に読み替えます。実行時に同梱ライブラリをユーザー専用の書き込み可能な領域に展開します。OS のネイティブ依存が必要です。0.2.0 の単体版には配布用のコード署名・公証を施していません。
 
 ## CLI でサンプルを生成する
 
-`--help` に `init` がある版では、次の手順で架空のリソースを検査できます。出力先には新規または空のフォルダーを指定してください。0.1.0 を使う場合は次の最小例に進んでください。
+次の手順で架空のリソースを検査できます。出力先には新規または空のフォルダーを指定してください。0.1.0 を使う場合は次の最小例に進んでください。
 
 ```sh
 infraspeckit init --output demo
@@ -40,6 +40,8 @@ infraspeckit validate demo/design.yaml
 infraspeckit render demo/design.yaml --format html --output demo/design.html
 infraspeckit test demo/design.yaml --snapshot demo/snapshot.json
 ```
+
+設計 1.0 / 1.1 は引き続き利用できます。順序が変わる配列には任意の [照合キー](https://github.com/yomacky95/infra-spec-kit/blob/v0.2.0/docs/specification-format.md#配列のキー照合) を指定できます。指定しない場合は従来どおり順序も検査します。
 
 ## 最小例
 
