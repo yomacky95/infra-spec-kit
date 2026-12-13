@@ -2,6 +2,7 @@
 
 ```text
 infraspeckit init [--output <directory>]
+infraspeckit catalog scaffold <file> --output <directory>
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
 infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--baseline <before.yaml>] [--report <file.html>] [--evidence <file.json>]
@@ -21,6 +22,34 @@ infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence 
 `infraspeckit init` は空のカレントディレクトリに、`infraspeckit init --output demo` は新規または空のローカルディレクトリに、[設計例](../samples/starter.yaml)を `design.yaml`、[保存データ](../samples/offline/starter.json)を `snapshot.json` として書き出す。0.2.0 で追加。
 
 両ファイルは CLI に同梱し、クラウド接続やカタログを使わない。成功時は終了 0 で、出力先の中で実行する検証・HTML 作成・比較の手順を表示する。ファイルやサブディレクトリのある出力先、URL・UNC 形式のパス、書き込み失敗、引数エラーは標準エラーに診断を出し、終了 2 とする。上書きオプションはない。
+
+## 表示カタログのひな形を生成する
+
+開発版の `catalog scaffold` は、ローカルの設計 YAML 1.0 / 1.1 を検証し、[カタログ形式 1.1](catalog-format.md#表示名だけで始める) のファイルを生成する。公開版 0.2.0 は未対応。以下はリポジトリのルートから実行する例。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- catalog scaffold samples/starter.yaml --output reports/catalogs
+```
+
+`reports/catalogs/001-widgets.catalog.yaml` を開き、`path` はそのままで、`name.ja` を読みやすい名前に置き換える。初期値は元のパスと同じなので、未編集の項目は帳票の表示が変わらない。
+
+```yaml
+  - path: "/properties/capacity"
+    name: {ja: "同時に受け付ける注文数"}
+```
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- validate samples/starter.yaml --catalog reports/catalogs --format json
+dotnet run --project src/InfraSpecKit.Cli -- render samples/starter.yaml --catalog reports/catalogs --output reports/orders-labeled.xlsx
+```
+
+- `--output` は必須。新規または空のローカルディレクトリを指定する。再生成する場合は別の場所に出力し、編集済みの定義と比較する。既存カタログの自動更新や結合は行わない。
+- provider、型、API 版の順に文字列の序数順で並べ、組み合わせごとに1ファイルを作る。ファイル名は連番と型末尾の英数字から作る。連番は入力により変わるため、対応はファイル内の3項目で確認する。`catalogVersion` は初期値 `draft` から利用者が管理する版に変更できる。
+- 同じ組み合わせでは設計で最初に登場する順にパスをまとめる。空のマップ・配列や null も対象。配列は設計上の添字を使い、`arrayMatching` のキー値は使わない。キーの `~` と `/` は `~0` と `~1` に変換する。
+- 設計値、リソース名・ID、管理対象の ID、説明、検査条件は転記しない。自動保護された項目は親のパスまでにとどめる。既存カタログの組織固有の保護指定は読み込まない。型、API 版、マップのキーは出力されるので、識別子や機密情報をキーに含めない。共有前に必ず内容を確認する。
+- 型制約や組織ルールは推定しない。生成直後は全項目が API 未登録となる。`--strict` の結果は表示名を編集しても変わらない。
+
+成功は終了 0。設計の検証失敗やカタログに変換できない入力（空白の入った型、マスクされたパスなど）は終了 1。引数の誤り、入出力や実行上の失敗は終了 2。エラーは標準エラーに表示する。
 
 ## 構成テスト
 
@@ -125,4 +154,4 @@ infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence 
 
 [実行手順](../README.md)・[診断コード](validation-rules.md)
 
-catalog list/describe、init、lint、scaffold、coverage、inspect、paths、snapshot、report は候補であり、現行 CLI では使用できない。
+`catalog list`、`catalog describe`、`catalog coverage` は候補であり、現行 CLI では使用できない。

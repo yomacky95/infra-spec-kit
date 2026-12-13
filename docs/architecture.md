@@ -21,6 +21,8 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 
 `SpecificationValidator` はリソースの論理 ID 重複を検出し、各リソースのカタログを選択する。`ResourceValidator` は設計値を再帰的にたどり、型・許容値と組織ルールを独立に適用する。必須パスの存在判定と値の検査を分け、欠落した項目には一番近い親の位置を使う。未登録パスの報告と厳密検証は同じ走査結果を使う。
 
+`catalog scaffold` はカタログなしの `ReadDesign` から帳票と共通の保護済みパスを得る。Core の `CatalogScaffold` が照合キーごとにパスをまとめ、生成した全ファイルを `Catalog.Read` で再検証してから CLI に渡す。CLI はローカル出力を担当し、途中で失敗した場合は今回作成したファイルだけを取り消す。
+
 ## 帳票出力
 
 `render` と `validate` は同じ検証処理を通る。`ReadDesign` は検証に成功した場合だけ、同じ JSON 値と照合済みカタログを `DesignReader` に渡す。マスキング・表示情報の解決と Excel の書式設定を分離する。CLI が出力先を管理し、Core は Excel ライブラリに依存しない。
@@ -52,4 +54,4 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 - [0011 ARM GET](adr/0011-arm-get.md)
 - [0012 設計差分と判定の関連付け](adr/0012-review-evidence.md)
 - [0013 CI 成果物の配布と公開承認](adr/0013-release.md) · [0014 タグ起点の配布](adr/0014-tag-release.md)
-- [0016 表示定義だけのカタログ](adr/0016-display-only-catalogs.md)
+- [0016 表示定義だけのカタログ](adr/0016-display-only-catalogs.md) · [0017 表示カタログの生成](adr/0017-catalog-scaffold.md)

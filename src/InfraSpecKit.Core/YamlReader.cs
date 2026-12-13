@@ -57,7 +57,15 @@ internal sealed partial class YamlReader(string yaml)
             return map;
         }
 
-        parser.Consume<SequenceStart>();
+        try
+        {
+            parser.Consume<SequenceStart>();
+        }
+        catch (InvalidOperationException) when (node is SequenceStart)
+        {
+            // The scanner can fail while advancing past '[' in an unterminated flow sequence.
+            throw new InputError("ISK101", path, node.Start, "Invalid YAML sequence.");
+        }
         var array = new JsonArray();
         while (!parser.TryConsume<SequenceEnd>(out _))
             array.Add(ReadNode($"{path}/{array.Count}", depth + 1));

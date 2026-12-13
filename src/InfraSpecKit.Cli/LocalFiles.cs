@@ -1,4 +1,5 @@
 using System.Text;
+using InfraSpecKit.Core;
 
 namespace InfraSpecKit.Cli;
 
@@ -38,6 +39,34 @@ internal static class LocalFiles
         if (!Path.GetExtension(destination).Equals(extension, StringComparison.OrdinalIgnoreCase)
             || File.Exists(destination) || Directory.Exists(destination))
             throw new IOException();
+    }
+
+    internal static void SaveCatalogs(string directory, IReadOnlyList<CatalogSource> files)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        EnsureLocal(directory);
+        string path = Path.GetFullPath(directory);
+        if (Directory.Exists(path) && Directory.EnumerateFileSystemEntries(path).Any())
+            throw new IOException();
+
+        var created = new List<string>();
+        try
+        {
+            foreach (var file in files)
+            {
+                if (file.File != Path.GetFileName(file.File))
+                    throw new IOException();
+                string destination = Path.Combine(path, file.File);
+                Save(destination, stream => stream.Write(Encoding.UTF8.GetBytes(file.Yaml)));
+                created.Add(destination);
+            }
+        }
+        catch
+        {
+            foreach (string destination in created)
+                File.Delete(destination);
+            throw;
+        }
     }
 
     internal static void Save(string destination, Action<Stream> write)

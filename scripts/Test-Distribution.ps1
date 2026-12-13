@@ -27,6 +27,17 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     $code = $LASTEXITCODE
     $again = (Get-FileHash -LiteralPath "$work/$demo/design.yaml","$work/$demo/snapshot.json").Hash
     if ($code -ne 2 -or $initial[0] -cne $again[0] -or $initial[1] -cne $again[1]) { throw "$Name failed init overwrite protection." }
+    $catalogs = "$demo/catalogs"
+    $null = New-Item -ItemType Directory -Path "$work/$catalogs"
+    $null = & $Program @Prefix catalog scaffold "$demo/design.yaml" --output $catalogs
+    if ($LASTEXITCODE) { throw "$Name failed catalog scaffolding." }
+    $generated = & $Program @Prefix validate "$demo/design.yaml" --catalog $catalogs --format json
+    if ($LASTEXITCODE) { throw "$Name failed to read its generated catalogs." }
+    $match = ($generated -join " " | ConvertFrom-Json).catalogs
+    if ($match.Count -ne 1 -or $match[0].status -cne 'matched' -or
+        ($match[0].unregisteredPaths -join ',') -cne '/properties/capacity,/properties/publicAccess') {
+        throw "$Name generated catalog changed API coverage."
+    }
     $drift = Get-Content -LiteralPath "$demo/snapshot.json" -Raw | ConvertFrom-Json
     $drift.resources.orders.properties.capacity = 11
     $drift | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath "$demo/drift.json" -Encoding utf8NoBOM

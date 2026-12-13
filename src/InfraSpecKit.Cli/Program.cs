@@ -28,6 +28,11 @@ public static class Program
         init.SetAction(parse => StarterFiles.Create(parse.GetValue(directory)!, output, error));
 
         var file = new Argument<string>("file");
+        var catalogDirectory = new Option<string>("--output") { Required = true, Description = "New or empty local directory." };
+        var scaffold = new Command("scaffold", "Create editable display catalogs from a local design without copying values.")
+            { file, catalogDirectory };
+        scaffold.SetAction(parse => Scaffold(parse.GetValue(file)!, parse.GetValue(catalogDirectory)!, output, error));
+        var catalogs = new Command("catalog", "Work with local resource catalogs.") { scaffold };
         var format = new Option<string>("--format") { DefaultValueFactory = _ => "text" };
         format.AcceptOnlyFromAmong(StringComparer.Ordinal, "text", "json");
         var catalog = new Option<string>("--catalog")
@@ -84,12 +89,13 @@ public static class Program
         });
         diff.SetAction(parse => Diff(parse.GetValue(before)!, parse.GetValue(after)!, parse.GetValue(report),
             parse.GetValue(evidence), output, error));
-        var root = new RootCommand("InfraSpecKit") { init, validate, render, test, diff };
+        var root = new RootCommand("InfraSpecKit") { init, catalogs, validate, render, test, diff };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
             ((parsed.GetValue(version) is not null || parsed.GetValue(strict)) && parsed.GetValue(catalog) is null))
         {
             error.WriteLine("Usage: infraspeckit init [--output <directory>]");
+            error.WriteLine("       infraspeckit catalog scaffold <file> --output <directory>");
             error.WriteLine("       infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
             error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--report <file.html>] [--evidence <file.json>] [--baseline <before.yaml>]");
@@ -97,6 +103,38 @@ public static class Program
             return 2;
         }
         return parsed.Invoke(new InvocationConfiguration { Output = output, Error = error });
+    }
+
+    private static int Scaffold(string path, string directory, TextWriter output, TextWriter error)
+    {
+        try
+        {
+            var result = SpecificationValidator.ReadDesign(ReadUtf8(path), "design.yaml", out var design);
+            if (!result.Valid)
+            {
+                foreach (var diagnostic in result.Diagnostics)
+                {
+                    string position = diagnostic.Line is null ? "" : $" ({diagnostic.Line},{diagnostic.Column})";
+                    error.WriteLine($"{diagnostic.Code}{position}: {diagnostic.Message}");
+                }
+                return 1;
+            }
+
+            var files = CatalogScaffold.Create(design!);
+            LocalFiles.SaveCatalogs(directory, files);
+            output.WriteLine($"Created {files.Count} display catalog(s). Edit name.ja and use the directory with --catalog.");
+            return 0;
+        }
+        catch (InvalidDataException)
+        {
+            error.WriteLine("Cannot represent this design in a catalog. Check type, API version and protected paths.");
+            return 1;
+        }
+        catch (Exception)
+        {
+            error.WriteLine("Cannot read the local UTF-8 design or write catalogs. Use a new or empty local directory.");
+            return 2;
+        }
     }
 
     private static int Diff(string before, string after, string? report, string? evidence, TextWriter output, TextWriter error)

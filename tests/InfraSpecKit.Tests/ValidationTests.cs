@@ -12,6 +12,7 @@ public class ValidationTests
     [InlineData("", "ISK101")]
     [InlineData("# comment", "ISK101")]
     [InlineData("resources: [", "ISK101")]
+    [InlineData("location: [\nsku:\n  name: Standard_ZRS", "ISK101")]
     [InlineData("---\n{}\n---\n{}", "ISK103")]
     [InlineData("item: &ref 1", "ISK103")]
     [InlineData("item: *ref", "ISK103")]
