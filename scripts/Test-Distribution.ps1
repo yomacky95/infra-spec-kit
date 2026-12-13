@@ -13,11 +13,23 @@ $manifest = & "$PSScriptRoot/Read-Distribution.ps1" -Candidates $feed
 $version = $manifest.version
 
 function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
+    $identity = & $Program @Prefix --version
+    if ($LASTEXITCODE -ne 0 -or $identity -cne "$version+$($manifest.commit)") {
+        throw "$Name failed version check for $version."
+    }
     $demo = "$Name-demo"
     # Keep the host user as directory owner for cleanup after Linux container checks.
     $null = New-Item -ItemType Directory -Path "$work/$demo"
     $null = & $Program @Prefix init --output $demo
     if ($LASTEXITCODE -ne 0) { throw "$Name failed to initialize an offline demo." }
+    $initial = (Get-FileHash -LiteralPath "$work/$demo/design.yaml","$work/$demo/snapshot.json").Hash
+    $null = & $Program @Prefix init --output $demo 2>$null
+    $code = $LASTEXITCODE
+    $again = (Get-FileHash -LiteralPath "$work/$demo/design.yaml","$work/$demo/snapshot.json").Hash
+    if ($code -ne 2 -or $initial[0] -cne $again[0] -or $initial[1] -cne $again[1]) { throw "$Name failed init overwrite protection." }
+    $drift = Get-Content -LiteralPath "$demo/snapshot.json" -Raw | ConvertFrom-Json
+    $drift.resources.orders.properties.capacity = 11
+    $drift | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath "$demo/drift.json" -Encoding utf8NoBOM
     $cases = @(
         @{ Arguments = @('validate',"$demo/design.yaml",'--format','json'); Exit = 0
            Json = '{"valid":true,"diagnostics":[]}' }
@@ -45,7 +57,8 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     }
     foreach ($case in @(
         @{ Design = "$demo/design.yaml"; Snapshot = "$demo/snapshot.json"; Exit = 0; Status = 'PASS'; Reason = 'match' }
-        @{ Design = 'keyed-arrays.yaml'; Snapshot = 'keyed-arrays.json'; Exit = 0; Status = 'PASS'; Reason = 'match' }
+        @{ Design = "$demo/design.yaml"; Snapshot = "$demo/drift.json"; Exit = 1; Status = 'FAIL'; Reason = 'valueMismatch' }
+        @{ Design = 'widgets.yaml'; Snapshot = 'widgets.json'; Exit = 0; Status = 'PASS'; Reason = 'match' }
         @{ Design = 'storage.yaml'; Snapshot = 'storage.json'; Exit = 0; Status = 'PASS'; Reason = 'exists' }
         @{ Design = 'targets.yaml'; Snapshot = 'targets-drift.json'; Exit = 1; Status = 'FAIL'; Reason = 'notFound' }
         @{ Design = 'storage.yaml'; Snapshot = 'invalid.yaml'; Exit = 2; Status = 'ERROR'; Reason = 'invalidSnapshot' }
@@ -69,6 +82,7 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     if ($LASTEXITCODE -ne 0 -or (Get-Content -LiteralPath "$Name-diff.json" -Raw | ConvertFrom-Json).source -cne 'design') {
         throw "$Name failed design comparison."
     }
+    Test-ArrayReview $Name $Program $Prefix
     # A snapshot is not a valid binding. This must fail before requesting any credentials.
     $invalid = & $Program @Prefix test storage.yaml --azure storage.json --format json
     $code = $LASTEXITCODE
@@ -92,6 +106,52 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     Write-Host "$Name passed JSON, exit codes 0/1/2, offline comparison, XLSX and HTML checks."
 }
 
+function Test-ArrayReview([string]$Name, [string]$Program, [string[]]$Prefix) {
+    $base = "$Name-routes"
+    $null = & $Program @Prefix diff keyed-arrays-before.yaml keyed-arrays.yaml --evidence "$base-diff.json"
+    if ($LASTEXITCODE) { throw "$Name failed keyed diff." }
+    $null = & $Program @Prefix test keyed-arrays.yaml --snapshot keyed-arrays.json --baseline keyed-arrays-before.yaml --report "$base.html" --evidence "$base.json"
+    if ($LASTEXITCODE) { throw "$Name failed reordered array comparison." }
+    $diff = Get-Content -LiteralPath "$base-diff.json" -Raw | ConvertFrom-Json
+    $test = Get-Content -LiteralPath "$base.json" -Raw | ConvertFrom-Json
+    $changes = $diff.design.changes
+    if ($changes.Count -ne 1 -or $changes[0].kind -cne 'changed' -or $changes[0].area -cne 'expected' -or
+        $changes[0].path -cne '/properties/routes/1/capacity' -or $test.result.summary.pass -ne 6 -or
+        ($diff.design | ConvertTo-Json -Depth 10) -cne ($test.design | ConvertTo-Json -Depth 10) -or
+        !(Select-String -LiteralPath "$base.html" -SimpleMatch $changes[0].path -Quiet)) {
+        throw "$Name failed keyed design review."
+    }
+    $duplicate = Get-Content -LiteralPath 'keyed-arrays.json' -Raw | ConvertFrom-Json
+    $routes = $duplicate.resources.delivery.properties.routes
+    $routes[1].name = $routes[0].name
+    $duplicate | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath "$base-duplicate.json" -Encoding utf8NoBOM
+    $invalid = & $Program @Prefix test keyed-arrays.yaml --snapshot "$base-duplicate.json" --format json
+    $code = $LASTEXITCODE
+    $result = ($invalid -join "`n") | ConvertFrom-Json
+    if ($code -ne 2 -or $result.status -cne 'ERROR' -or 'duplicateArrayKey' -cnotin $result.checks.reason -or
+        $invalid -cmatch 'east|west') { throw "$Name failed duplicate key handling." }
+    foreach ($format in 'html','test-spec','xlsx') {
+        $file = if ($format -eq 'xlsx') { "$base.xlsx" } else { "$base-$format.html" }
+        $null = & $Program @Prefix render keyed-arrays.yaml --format $format --output $file
+        if ($LASTEXITCODE) { throw "$Name failed keyed $format rendering." }
+        if ($format -eq 'xlsx') {
+            $zip = [IO.Compression.ZipFile]::OpenRead("$work/$file")
+            try {
+                $reader = [IO.StreamReader]::new($zip.GetEntry('xl/sharedStrings.xml').Open())
+                try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            } finally { $zip.Dispose() }
+        } else {
+            $text = Get-Content -LiteralPath $file -Raw -Encoding utf8
+        }
+        if (!$text.Contains('順序不問') -or !$text.Contains('/properties/routes<') -or !$text.Contains('>name<') -or
+            $text -cmatch 'east|west') { throw "$Name failed keyed $format rule or masking check." }
+    }
+    if (Select-String -LiteralPath "$base-diff.json","$base.json","$base.html" -Pattern 'east|west' -CaseSensitive -Quiet) {
+        throw "$Name disclosed a matching value."
+    }
+    Write-Host "$Name passed keyed comparison, design diff, evidence and rule display."
+}
+
 $work = [IO.Directory]::CreateTempSubdirectory('infraspeckit-').FullName
 $settings = @{
     DOTNET_CLI_HOME = "$work/home"; NUGET_PACKAGES = "$work/packages"
@@ -107,7 +167,7 @@ try {
         [Environment]::SetEnvironmentVariable($key, $settings[$key])
     }
     foreach ($file in 'widgets.yaml','invalid.yaml','change-history.yaml','catalogs/storage.catalog.yaml',
-        'keyed-arrays.yaml','offline/keyed-arrays.json',
+        'keyed-arrays.yaml','keyed-arrays-before.yaml','offline/keyed-arrays.json','offline/widgets.json',
         'storage.yaml','targets.yaml','offline/storage.json','offline/targets-drift.json') {
         Copy-Item -LiteralPath "$root/samples/$file" -Destination $work
     }

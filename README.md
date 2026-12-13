@@ -32,7 +32,7 @@ Result PASS | PASS 8 FAIL 0 ERROR 0 SKIP 0
 
 ### 開発版でサンプルを生成する
 
-`init` は次版向けの機能です。公開済みの 0.1.0 では上の手順を使ってください。開発版の CLI があれば、ソース ZIP や外部カタログなしで試せます。
+`init` は [0.2.0 の配布候補](docs/distribution.md#ローカルで再現する)で利用できます。公開済みの 0.1.0 では上の手順を使ってください。開発版の CLI があれば、ソース ZIP や外部カタログなしで試せます。
 
 ```sh
 infraspeckit init --output demo
@@ -49,6 +49,8 @@ infraspeckit test design.yaml --snapshot snapshot.json
 API が配列を返す順番が変わる場合は、[照合するキー](docs/specification-format.md#配列のキー照合)を指定できます。[サンプル](samples/keyed-arrays.yaml)では配送先を名前で照合し、処理手順は順序も検査します。Excel・HTML の設計書とテスト仕様書で照合規則を確認できます。[保存 JSON での実行例](docs/offline-test.md#キー照合の判定)と[新旧設計の比較例](docs/review.md#配列の差分を確認する)を参照してください。
 
 ## インストール
+
+以下は公開版 0.1.0 の手順です。0.2.0 は未リリースです。ローカルの配布候補は[同梱 README](packaging/README.md#ローカル配布物の実行方法)を参照してください。
 
 以下の例では `infraspeckit` を使います。単発で実行する場合は、先頭の `infraspeckit` を `dnx infraspeckit@0.1.0 --` に置き換えてください。
 

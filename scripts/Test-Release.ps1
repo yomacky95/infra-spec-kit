@@ -115,7 +115,10 @@ if ($Candidates) {
     $verified = & "$PSScriptRoot/Read-Distribution.ps1" -Candidates $Candidates
     $head = git -C "$PSScriptRoot/.." rev-parse HEAD
     if ($LASTEXITCODE) { throw 'Missing HEAD.' }
-    $null = Get-ReleaseNotes $verified $head $tag $changelog
+    $preview = Get-ReleaseNotes $verified $head $tag $changelog
+    Write-Host "Distribution preview for $tag ($head)"
+    Get-Content -LiteralPath "$Candidates/SHA256SUMS" | Write-Host
+    Write-Host $preview
     Write-Host "Verified $tag against HEAD, CHANGELOG and distribution checksums."
 }
 Write-Host 'Release source, approval and release notes checks passed.'
