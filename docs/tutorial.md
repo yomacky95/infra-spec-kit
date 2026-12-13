@@ -2,7 +2,17 @@
 
 注文受付の設計で合格と不一致を試し、設定項目に日本語の名前を付けて Excel と HTML を作ります。後半は販売管理システムの匿名サンプルを使って、不一致の調査と再テストを行います。Azure には接続しません。
 
-[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@0.3.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `0.3.0` で始まることを確認します。
+[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@0.3.1 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `0.3.1` で始まることを確認します。
+
+## AI エージェントにパラシを依頼する場合
+
+作業フォルダーで次のコマンドを実行し、Codex、Claude Code、GitHub Copilot から選びます。CLI のみで試す方は次の節に進んでください。
+
+```sh
+infraspeckit skill install
+```
+
+プロジェクトを開き直し、「ストレージアカウント1つ分のパラシを作って。東日本、Standard ZRS、HTTPS 必須」「同じ内容を HTML で作って」と依頼できます。設計 YAML と保存 JSON があれば「この2ファイルでインフラ単体テストをして」と依頼できます。導入先や上書き保護については [Skill の説明](cli-reference.md#プロジェクトに-skill-を導入する)を参照してください。
 
 ## 不一致を試す
 
@@ -76,7 +86,7 @@ infraspeckit validate demo/design.yaml --catalog demo/orders.yaml --format json
 
 ## 準備
 
-[0.3.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.3.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
+[0.3.1 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.3.1.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 
