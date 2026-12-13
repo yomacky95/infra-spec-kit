@@ -1,6 +1,37 @@
-# 外部リソースカタログ 1.0
+# 外部リソースカタログ 1.0 / 1.1
 
 設計 YAML が値の正本。任意のカタログはリソース型と API 版ごとに1ファイルで記述する。[JSON Schema](../schemas/catalog.schema.json) と [ADR 0005](adr/0005-external-catalogs.md) を参照。`validate` は定義を検査してから、対象の設計値に API 制約と組織ルールを適用する。
+
+## 表示名だけで始める
+
+カタログ形式 1.1 は開発版で利用できる。公開版 0.2.0 では[形式 1.0 の例](#部分カタログの例)を使う。カタログの `formatVersion` と設計 YAML の `version` は独立している。
+
+たとえば[注文受付の設計](../samples/starter.yaml)で `capacity` に日本語名を付けるには、次のファイルを用意する。設計値の `10` は設計 YAML にだけ記載する。
+
+```yaml
+formatVersion: "1.1"
+catalogVersion: "2026.12"
+provider: example
+resourceType: Example.Provider/widgets
+apiVersion: "2099-01-01"
+display:
+  - path: /properties/capacity
+    name: {ja: 同時に受け付ける注文数}
+    category: 処理能力
+    description: 同時に処理できる注文の上限
+```
+
+リポジトリのルートで、公開範囲の表示も加えた[注文受付用](../samples/display-catalogs/starter.catalog.yaml)と[ストレージ用](../samples/display-catalogs/storage.catalog.yaml)を試せる。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- validate samples/starter.yaml --catalog samples/display-catalogs --format json
+dotnet run --project src/InfraSpecKit.Cli -- render samples/starter.yaml --catalog samples/display-catalogs --output reports/orders.xlsx
+dotnet run --project src/InfraSpecKit.Cli -- render samples/storage.yaml --catalog samples/display-catalogs --format html --output reports/storage.html
+```
+
+Excel の「注文受付」シートでは、分類「処理能力」の「同時に受け付ける注文数」が 10 と表示される。ストレージの HTML では「配置リージョン」が「東日本」となり、表示名がない項目には元のパスが残る。
+
+注文受付の検証結果は `matched` で、`unregisteredPaths` には `/properties/capacity` と `/properties/publicAccess` の両方が残る。`--strict` を付けると両項目とも ISK406 で終了 1 になる。API の型が確認できた項目は、同じファイルの `properties` に追加できる。
 
 ## 部分カタログの例
 
@@ -31,14 +62,14 @@ policy:
 
 | キー | 意味 |
 | --- | --- |
-| `formatVersion` | ファイル形式。文字列 `"1.0"` |
+| `formatVersion` | ファイル形式。文字列 `"1.0"` または `"1.1"` |
 | `catalogVersion` | 定義の版。空白を含まない文字列。数値に見える版は引用する。CLI の版とは独立 |
 | `provider`、`resourceType`、`apiVersion` | 1.0 では `target.provider`、1.1 では参照先の provider（azure または架空の example）と、各リソースの type、apiVersion を照合 |
-| `properties` | GET 応答の部分定義を1件以上。各項目に `path` と JSON Schema の型名 `type` を指定。任意の `allowedValues` はその型に合う値の配列 |
-| `display` | 任意。パス別に `name.ja` と `name.en` の一方または両方を指定。分類 `category` と順序 `order` は省略可 |
+| `properties` | 1.0 では必須。1.1 で `display` があれば省略可。GET 応答の部分定義を1件以上記載し、各項目に `path` と JSON Schema の型名 `type` を指定。任意の `allowedValues` はその型に合う値の配列 |
+| `display` | `properties` を省略する場合は必須。パス別に `name.ja` と `name.en` の一方または両方を指定。分類 `category` と順序 `order` は省略可 |
 | `policy` | 任意。パス別に組織の必須指定 `required`、禁止値配列 `forbiddenValues`、保護対象 `sensitive` のうち1つ以上を指定 |
 
-各セクション内で同じパスを2回指定するとエラー。別セクションで同じパスを記述できる。表示名や組織ルールだけを定義したパスは API の登録済み項目に含めない。パスは `/` で始め、キー内の `~` を `~0`、`/` を `~1` と書く。配列要素は 0 始まりの添字で指定する。ワイルドカード展開は行わない。
+各セクションは指定する場合に1件以上必要。空配列、`policy` だけの定義、同一セクション内のパス重複はエラー。別セクションで同じパスを記述できる。表示名や組織ルールだけを定義したパスは API の登録済み項目に含めない。パスは `/` で始め、キー内の `~` を `~0`、`/` を `~1` と書く。配列要素は 0 始まりの添字で指定する。ワイルドカード展開は行わない。
 
 ## 設定表の表示
 

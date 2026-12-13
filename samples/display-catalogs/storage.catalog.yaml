@@ -1,0 +1,13 @@
+formatVersion: "1.1"
+catalogVersion: "2026.12"
+provider: azure
+resourceType: Microsoft.Storage/storageAccounts
+resourceLabel: ストレージ アカウント
+apiVersion: "2025-08-01"
+display:
+  - path: /location
+    name: {ja: 配置リージョン}
+    category: 基本設定
+    description: データを保存する主なリージョン
+    valueLabels:
+      - {value: japaneast, label: 東日本}

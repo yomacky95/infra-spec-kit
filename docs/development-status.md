@@ -1,5 +1,14 @@
 # 開発状況
 
+## 2026-12-13 — M11 表示定義だけのカタログ
+
+[#42](https://github.com/yomacky95/infra-spec-kit/issues/42) で[カタログ形式 1.1](catalog-format.md#表示名だけで始める)を追加した。Core が読み込むスキーマで `display` があるときに `properties` の省略を許可する。形式 1.0 とカタログの選択規則は維持した。[ADR 0016](adr/0016-display-only-catalogs.md)を参照。
+
+- Release ビルドは警告・エラー0、359テスト合格。書式、リリース手順、依存台帳47件を確認した。依存の変更はない。
+- Windows x64 で注文受付と Storage Account の Excel・HTML 設計書・テスト仕様書を生成した。表示定義だけの場合、部分検証ではそれぞれ2件・7件の未登録パスを報告し、厳密検証では同じ各パスに ISK406 を返した。
+- 公開版 0.2.0 の Windows x64 単体版と開発版で、Storage Account・架空の型・組織ルール違反の3例をカタログなし・形式 1.0 の部分検証・厳密検証で比較した。9通りで診断 JSON と終了コードが一致した。
+- 公開版 0.2.0 はカタログ形式 1.1 に未対応。次は [#43 表示カタログのひな形生成](https://github.com/yomacky95/infra-spec-kit/issues/43)。
+
 ## 2026-12-13 — 0.2.0 公開と次版の計画
 
 [タグ v0.2.0 のリリース](https://github.com/yomacky95/infra-spec-kit/actions/runs/49091775369)が成功し、コミット `4448651` の [.NET Tool](https://www.nuget.org/packages/infraspeckit/0.2.0) と [GitHub Releases の配布物](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.2.0) を確認した。[Milestone v0.2.0](https://github.com/yomacky95/infra-spec-kit/milestone/9) は4件完了でクローズ。

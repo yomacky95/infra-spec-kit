@@ -6,7 +6,7 @@
 
 [Milestone v0.3.0](https://github.com/yomacky95/infra-spec-kit/milestone/10) では、独自リソースの表示カタログを作りやすくする。公開時期は未定。
 
-例えば、`init` で作った設計から設定項目を取り出し、`/properties/capacity` に「同時に受け付ける注文数」と名付けて Excel と HTML に表示する。現行の[カタログ 1.0](catalog-format.md) は API の型定義を1件以上必要とする。表示名だけでも使えるようにし、表示名の不足と API 検証の対象外を別々に確認できるようにする。
+例えば、`init` で作った設計から設定項目を取り出し、`/properties/capacity` に「同時に受け付ける注文数」と名付けて Excel と HTML に表示する。開発版の[カタログ 1.1](catalog-format.md#表示名だけで始める) では表示定義だけで帳票を作れる。続いて、ひな形の生成と表示名の不足確認に対応する。
 
 | Issue | 完了の目安 |
 | --- | --- |
