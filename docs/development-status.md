@@ -1,5 +1,13 @@
 # 開発状況
 
+## 2026-12-13 — M11 設計から表示カタログを生成
+
+[#43](https://github.com/yomacky95/infra-spec-kit/issues/43) で [`catalog scaffold`](cli-reference.md#表示カタログのひな形を生成する) を追加した。設計 1.0 / 1.1 から provider・型・API 版別に表示カタログ 1.1 を生成する。[ADR 0017](adr/0017-catalog-scaffold.md) にパスの取り出し方と制限を記録した。
+
+- Release ビルドは警告・エラー0、372テスト合格。書式、リリース手順、依存台帳47件を確認した。依存の変更はない。
+- Windows x64 で注文受付のひな形を生成し、表示名を編集して Excel・HTML に反映した。複数管理対象のサンプルは3リソースから2ファイルになり、2つのストレージで共通する項目は1回だけ出力した。配布検査にも生成と再読込を追加した。
+- 不正な配列で読込ライブラリが例外を返すケースを構文エラー ISK101 として扱い、出力を残さないことを確認した。公開版 0.2.0 はこのコマンドに未対応。次は [#44 表示名の不足確認](https://github.com/yomacky95/infra-spec-kit/issues/44)。
+
 ## 2026-12-13 — M11 表示定義だけのカタログ
 
 [#42](https://github.com/yomacky95/infra-spec-kit/issues/42) で[カタログ形式 1.1](catalog-format.md#表示名だけで始める)を追加した。Core が読み込むスキーマで `display` があるときに `properties` の省略を許可する。形式 1.0 とカタログの選択規則は維持した。[ADR 0016](adr/0016-display-only-catalogs.md)を参照。
