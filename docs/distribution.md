@@ -22,12 +22,25 @@ pwsh -File scripts/Test-Distribution.ps1 -Mode Tool
 
 | ファイル | 内容 |
 | --- | --- |
-| infraspeckit.0.2.0.nupkg | .NET Tool。CLI、依存 DLL、README、MIT ライセンス、第三者告知 |
-| `infraspeckit-0.2.0-<RID>.zip` | 自己完結型実行ファイル、README、本体と依存のライセンス・告知、同梱ランタイム固有のライセンス・告知 |
+| infraspeckit.0.3.0.nupkg | .NET Tool。CLI、依存 DLL、README、MIT ライセンス、第三者告知 |
+| `infraspeckit-0.3.0-<RID>.zip` | 自己完結型実行ファイル、README、本体と依存のライセンス・告知、同梱ランタイム固有のライセンス・告知 |
 | manifest.json | 版、Git コミット、SDK、RID ごとのランタイム版 |
 | SHA256SUMS | 上記各ファイルの SHA-256。配布元の真正性は別途確認する |
 
 Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では `shasum -a 256 -c SHA256SUMS`、PowerShell では `Get-FileHash -Algorithm SHA256 ファイル名` で照合できる。[検査スクリプト](../scripts/Test-Distribution.ps1)は全モードでマニフェストと候補のハッシュを照合してから実行する。
+
+## 注文受付の帳票を試す
+
+0.3.0 候補の [同梱 README](../packaging/README.md#注文受付の設定に表示名を付ける) に、`init` からひな形の編集、表示名の確認、Excel と HTML の出力までの手順がある。公開版 0.2.0 は `catalog` とカタログ形式 1.1 に未対応。候補は配布形式ごとに別の空の作業ディレクトリで試す。
+
+- .NET Tool は候補の nupkg を置いた場所で `dnx infraspeckit@0.3.0 --source . --` に続けて各コマンドを実行する。
+- 単体版は展開したディレクトリで `.\infraspeckit.exe` または `./infraspeckit` を使う。
+- 比較用の [Storage Account](../samples/storage.yaml) と [カタログ 1.0](../samples/catalogs/storage.catalog.yaml) は同じ作業ディレクトリにコピーする。すべてローカルで完結し、Azure には接続しない。
+
+| 設計 | 表示名の不足 | API 未登録 | 帳票で確認する項目 |
+| --- | --- | --- | --- |
+| 注文受付 | ひな形で2件、編集後0件 | 2件のまま | 外部からのアクセス → 許可しない |
+| Storage Account | 0件 | 7件中4件 | 配置リージョン → 東日本 |
 
 ## 検査モード
 
@@ -39,7 +52,7 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 各配布形式で `init` を実行し、生成した設計と保存 JSON だけで検証、HTML 出力、構成テストの合格を確認する。その他のオフライン構成テストでは、匿名の保存 JSON を使って合格、差異と除外、入力破損の3通りの終了コード・判定・理由を確認する。設計差分だけの出力と、テスト時の HTML 報告書とエビデンス JSON にも同じ配布検査を適用する。Azure 実測モードは、不正な対応ファイルを認証前に拒否することを配布版で検査する。Azure CLI は実測時に別途必要で、配布物に含めない。
 
-開発版では `init` の設計から [`catalog scaffold`](cli-reference.md#表示カタログのひな形を生成する) でひな形を生成して読み戻す。照合結果が `matched` で、2項目が引き続き API 未登録であることを確認する。[`catalog coverage`](cli-reference.md#表示名の不足を確認する) は未編集のひな形で不足2件・終了1、表示名を定義済みの Storage Account で終了0になることを確認する。
+0.3.0 候補では [`catalog scaffold`](cli-reference.md#表示カタログのひな形を生成する) の出力に同梱 README の YAML 例を反映し、[`catalog coverage`](cli-reference.md#表示名の不足を確認する) の不足2件・終了1から不足0件・終了0への変化を確認する。注文受付と Storage Account の両方で、API 未登録件数と Excel・HTML の表示名と値の組み合わせを照合する。さらに架空の機密項目を加え、ひな形・不足一覧・帳票出力時の診断・帳票に子キーと値が出ないことを確認する。
 
 0.2.0 からは、全形式で実行ファイルの版とコミットをマニフェストに照合し、`init` の再実行拒否と不一致も確認する。配送先の例は並べ替えで6件合格、キー重複で終了2、容量変更で設計差分1件。`diff` と `test --baseline` の設計記録、Excel・HTML 設計書とテスト仕様書の照合規則、実値の非表示を確認する。
 
@@ -47,15 +60,15 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 ## 公開版との互換性
 
-[比較スクリプト](../scripts/Compare-Distribution.ps1)は公開済み 0.1.0 と作業中の候補の実行ファイルを引数で受け取る。検証済みの配布物を使い、Git に `v0.1.0` タグがある状態で実行する。通常の CI は旧版のダウンロードを必要としない。Windows の .NET Tool での例（PowerShell 7.4 以降）。
+[比較スクリプト](../scripts/Compare-Distribution.ps1)は公開済み 0.2.0 と 0.3.0 候補の実行ファイルを引数で受け取る。検証済みの配布物を使い、Git に `v0.2.0` タグがある状態で実行する。通常の CI は旧版のダウンロードを必要としない。Windows の .NET Tool での例（PowerShell 7.4 以降）。
 
 ```powershell
-dotnet tool install infraspeckit --version 0.1.0 --tool-path artifacts/old-tool --source https://api.nuget.org/v3/index.json
-dotnet tool install infraspeckit --version 0.2.0 --tool-path artifacts/new-tool --source artifacts/candidates
+dotnet tool install infraspeckit --version 0.2.0 --tool-path artifacts/old-tool --source https://api.nuget.org/v3/index.json
+dotnet tool install infraspeckit --version 0.3.0 --tool-path artifacts/new-tool --source artifacts/candidates
 pwsh -File scripts/Compare-Distribution.ps1 -Published artifacts/old-tool/infraspeckit.exe -Candidate artifacts/new-tool/infraspeckit.exe
 ```
 
-単体版ではそれぞれの ZIP を別々に展開し、同じ引数に各実行ファイルを指定する。スクリプトはソースツリー外で Storage Account、架空の型、複数の管理対象、不正な入力を実行し、標準出力の JSON、終了コード、設計差分を含むエビデンスを比較する。診断・判定・エビデンスはタグと候補両方のスキーマで検証する。検査結果と制限は[開発記録](development-status.md)を参照。
+単体版ではそれぞれの ZIP を別々に展開し、同じ引数に各実行ファイルを指定する。スクリプトは旧版のコミットをタグに照合し、そのタグの設計・カタログ・保存 JSON をソースツリー外で両版に渡す。部分検証、厳密検証、組織ルール違反、キー照合、不正入力を含む14ケースで標準出力の JSON と終了コードを比較する。診断・判定・設計差分を含むエビデンスは両版のスキーマで検証する。Storage Account と配送先配列については Excel のシート名・セル位置・値と、HTML 設計書・テスト仕様書の本文全体も比較する。検査結果と制限は[開発記録](development-status.md)を参照。
 
 ## 対応候補と制限
 

@@ -27,6 +27,11 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     $code = $LASTEXITCODE
     $again = (Get-FileHash -LiteralPath "$work/$demo/design.yaml","$work/$demo/snapshot.json").Hash
     if ($code -ne 2 -or $initial[0] -cne $again[0] -or $initial[1] -cne $again[1]) { throw "$Name failed init overwrite protection." }
+    Test-CatalogReports $Name $Program $Prefix $demo
+    Test-OfflineDemo $Name $Program $Prefix $demo
+}
+
+function Test-CatalogReports([string]$Name, [string]$Program, [string[]]$Prefix, [string]$demo) {
     $catalogs = "$demo/catalogs"
     $null = New-Item -ItemType Directory -Path "$work/$catalogs"
     $null = & $Program @Prefix catalog scaffold "$demo/design.yaml" --output $catalogs
@@ -45,10 +50,69 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
         ($pending.groups[0].missingPaths -join ',') -cne '/properties/capacity,/properties/publicAccess') {
         throw "$Name failed missing display name check."
     }
-    $coverage = & $Program @Prefix catalog coverage storage.yaml --catalog storage.catalog.yaml --format json
-    if ($LASTEXITCODE -or ($coverage -join " " | ConvertFrom-Json).status -cne 'complete') {
-        throw "$Name failed complete display name check."
+    # Apply the exact YAML example shipped to users. Keep the generated header and source intact.
+    $readme = Get-Content -LiteralPath "$root/packaging/README.md" -Raw
+    $display = [regex]::Match($readme, '(?ms)^```yaml\r?\n(display:\r?\n.*?)^```').Groups[1].Value
+    $draft = Get-Content -LiteralPath "$catalogs/001-widgets.catalog.yaml" -Raw
+    if (!$display -or $draft -cnotmatch '(?m)^display:') { throw "$Name missing display section." }
+    (($draft -csplit '(?m)^display:', 2)[0] + $display) | Set-Content "$demo/orders.yaml" -Encoding utf8NoBOM
+
+    foreach ($case in @(
+        @{ Design = "$demo/design.yaml"; Catalog = "$demo/orders.yaml"; Base = "$demo/orders"; Total = 2; Gaps = 2
+           Labels = @{ '同時に受け付ける注文数' = '10'; '外部からのアクセス' = '許可しない' } }
+        @{ Design = 'storage.yaml'; Catalog = 'storage.catalog.yaml'; Base = "$demo/storage"; Total = 7; Gaps = 4
+           Labels = @{ '配置リージョン' = '東日本' } }
+    )) {
+        $inputArgs = @($case.Design, '--catalog', $case.Catalog)
+        $coverage = & $Program @Prefix catalog coverage @inputArgs --format json
+        $result = $coverage -join ' ' | ConvertFrom-Json
+        if ($LASTEXITCODE -or $result.status -cne 'complete' -or $result.groups.Count -ne 1 -or
+            $result.groups[0].totalPaths -ne $case.Total -or $result.groups[0].missingPaths.Count -ne 0) {
+            throw "$Name failed complete display name check for $($case.Design)."
+        }
+        $base = $case.Base
+        $diagnosis = & $Program @Prefix render @inputArgs --output "$base.xlsx" --json
+        if ($LASTEXITCODE -or ($diagnosis -join ' ' | ConvertFrom-Json).catalogs[0].unregisteredPaths.Count -ne $case.Gaps) {
+            throw "$Name failed Excel or API coverage check for $base."
+        }
+        $null = & $Program @Prefix render @inputArgs --format html --output "$base.html"
+        if ($LASTEXITCODE) { throw "$Name failed HTML rendering for $base." }
+        $excel = (& "$PSScriptRoot/Read-WorkbookForDistribution.ps1" "$base.xlsx") -join "`n"
+        $html = Get-Content "$base.html" -Raw
+        foreach ($label in $case.Labels.Keys) {
+            $value = $case.Labels[$label]
+            if ($excel -cnotmatch "=$label\t[A-Z]+\d+=$value(?:\s|$)" -or
+                $html -cnotmatch "$label\s*<code>[^<]+</code></th><td>\s*<strong>$value</strong>") {
+                throw "$Name failed report label check for $base ($label)."
+            }
+        }
     }
+    # A protected subtree may expose only its parent path and the mask.
+    $protected = "$demo/protected"
+    (Get-Content "$demo/design.yaml" -Raw).TrimEnd() + "`n        credentials: {probeChild: probeValue}" |
+        Set-Content "$protected.yaml" -Encoding utf8NoBOM
+    $null = New-Item -ItemType Directory -Path $protected
+    $null = & $Program @Prefix catalog scaffold "$protected.yaml" --output $protected
+    if ($LASTEXITCODE) { throw "$Name failed protected scaffold." }
+    $catalog = Get-Content "$protected/001-widgets.catalog.yaml" -Raw
+    $pending = & $Program @Prefix catalog coverage "$protected.yaml" --catalog $protected --format json
+    if ($LASTEXITCODE -ne 1 -or '/properties/credentials' -cnotin ($pending | ConvertFrom-Json).groups[0].missingPaths) {
+        throw "$Name failed protected coverage."
+    }
+    foreach ($format in 'xlsx','html') {
+        $file = "$protected.$format"
+        $diagnosis = & $Program @Prefix render "$protected.yaml" --catalog $protected --format $format --output $file --json
+        if ($LASTEXITCODE) { throw "$Name failed protected $format rendering." }
+        $text = if ($format -eq 'xlsx') { & "$PSScriptRoot/Read-WorkbookForDistribution.ps1" $file } else { Get-Content $file -Raw }
+        if (($text -join "`n") -cnotmatch '(?:=|<strong>)\[MASKED\]' -or
+            (@($catalog, $pending, $diagnosis) + $text) -cmatch 'probeChild|probeValue') {
+            throw "$Name failed protected $format check."
+        }
+    }
+    Write-Host "$Name passed catalog editing, report values, API coverage and protected fields."
+}
+
+function Test-OfflineDemo([string]$Name, [string]$Program, [string[]]$Prefix, [string]$demo) {
     $drift = Get-Content -LiteralPath "$demo/snapshot.json" -Raw | ConvertFrom-Json
     $drift.resources.orders.properties.capacity = 11
     $drift | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath "$demo/drift.json" -Encoding utf8NoBOM
