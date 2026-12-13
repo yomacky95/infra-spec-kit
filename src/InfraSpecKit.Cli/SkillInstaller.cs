@@ -1,0 +1,104 @@
+using System.Text;
+
+namespace InfraSpecKit.Cli;
+
+internal static class SkillInstaller
+{
+    private const string Name = "use-infraspeckit";
+
+    internal static int Install(string project, string? agent, TextReader? input, TextWriter output, TextWriter error)
+    {
+        if (agent is null && input is not null)
+        {
+            output.WriteLine("Choose an agent: 1) Codex  2) Claude Code  3) GitHub Copilot");
+            agent = input.ReadLine()?.Trim().ToLowerInvariant();
+        }
+
+        var folder = agent switch
+        {
+            "1" or "codex" => ".agents",
+            "2" or "claude" => ".claude",
+            "3" or "copilot" => ".github",
+            _ => null
+        };
+        if (folder is null)
+        {
+            error.WriteLine("Choose an agent with --agent codex, claude or copilot.");
+            return 2;
+        }
+
+        bool codex = folder == ".agents";
+        try
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(project);
+            LocalFiles.EnsureLocal(project);
+            string root = Path.GetFullPath(project);
+            string home = Path.Combine(root, folder);
+            string parent = Path.Combine(home, "skills");
+            string destination = Path.Combine(parent, Name);
+            foreach (string path in new[] { root, home, parent })
+            {
+                if (Directory.CreateDirectory(path).Attributes.HasFlag(FileAttributes.ReparsePoint))
+                    throw new IOException();
+            }
+            if (Path.Exists(destination))
+            {
+                error.WriteLine($"Already exists: {folder}/skills/{Name}. No files overwritten.");
+                return 2;
+            }
+
+            // Publish the complete skill at once, without merging into an existing installation.
+            string staging = Path.Combine(parent, Path.GetRandomFileName());
+            Directory.CreateDirectory(staging);
+            try
+            {
+                Extract(staging, codex);
+                Directory.Move(staging, destination);
+            }
+            catch
+            {
+                Directory.Delete(staging, recursive: true);
+                throw;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            error.WriteLine("Cannot install skill. Check local project path, permissions, links and existing files.");
+            return 2;
+        }
+
+        output.WriteLine($"Installed {folder}/skills/{Name}/SKILL.md");
+        output.WriteLine($"Open the project and try: {(codex ? "$" : "/")}{Name} パラシを作って");
+        return 0;
+    }
+
+    private static void Extract(string directory, bool codex)
+    {
+        var assembly = typeof(SkillInstaller).Assembly;
+        const string prefix = "skill/";
+        foreach (string name in assembly.GetManifestResourceNames().Where(n => n.StartsWith(prefix, StringComparison.Ordinal)))
+        {
+            string relative = name[prefix.Length..];
+            if (!codex && relative == "agents/openai.yaml")
+                continue;
+
+            string path = Path.Combine(directory, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using var resource = assembly.GetManifestResourceStream(name) ?? throw new IOException();
+            using var target = File.Open(path, FileMode.CreateNew, FileAccess.Write);
+            if (relative == "SKILL.md")
+            {
+                // Localize the repository's links to the bundled copies of the same samples and schema.
+                using var reader = new StreamReader(resource);
+                string text = reader.ReadToEnd().Replace("](../../../", "](references/", StringComparison.Ordinal);
+                // The repository keeps the previous public example until both downloads are verified.
+                var example = System.Text.RegularExpressions.Regex.Match(text, @"(?<=dnx infraspeckit@)\d+\.\d+\.\d+");
+                if (example.Success)
+                    text = text.Replace(example.Value, assembly.GetName().Version!.ToString(3), StringComparison.Ordinal);
+                target.Write(Encoding.UTF8.GetBytes(text));
+            }
+            else
+                resource.CopyTo(target);
+        }
+    }
+}

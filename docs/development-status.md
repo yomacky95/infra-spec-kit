@@ -1,5 +1,14 @@
 # 開発状況
 
+## 2026-12-14 — プロジェクトへの Skill 導入（未リリース）
+
+[`skill install`](cli-reference.md#プロジェクトに-skill-を導入する) で Codex、Claude Code、GitHub Copilot のいずれかを選び、手順・入力スキーマ・ストレージの資料をローカルに導入できる。既存の同名フォルダーは保護する。公開済み 0.3.0 の機能には含まれない。
+
+- .NET SDK 10.0.401 の Release ビルドは警告・エラー0、394テスト合格。変更した C# の書式と Skill のメタデータを検査した。依存パッケージの変更なし。
+- ローカルの Tool と単体版6種を作成。Windows x64 で Tool（dnx・隔離したグローバル導入）と単体版の配布検査を実施し、3種類の導入先と同梱 JSON の照合を確認した。対話端末では Copilot を番号で選択して導入した。
+- 導入先の Skill を指定した試行で、日本語の要件から YAML・Excel・HTML を作成。Azure の公式資料を参照し、リソース名の未確定と `kind` の不足を確認した。確認はエージェントの手順であり、CLI の基本検証に ARM 定義の取得は追加していない。
+- 各製品での自動選択、他 OS での実行、Azure 実測、外部公開は未実施。次は各製品での呼び出しとリリース前の配布確認。
+
 ## 2026-12-14 — 0.3.0 公開
 
 [タグ v0.3.0 のリリース](https://github.com/yomacky95/infra-spec-kit/actions/runs/49129591287)が成功した。コミット `335588c` の [.NET Tool](https://www.nuget.org/packages/infraspeckit/0.3.0) と [単体版](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.3.0) を公開した。[Milestone v0.3.0](https://github.com/yomacky95/infra-spec-kit/milestone/10) は4件完了でクローズ。[#51](https://github.com/yomacky95/infra-spec-kit/issues/51) で公開後の案内を更新した。

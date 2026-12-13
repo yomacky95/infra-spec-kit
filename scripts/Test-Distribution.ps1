@@ -18,7 +18,6 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
         throw "$Name failed version check for $version."
     }
     $demo = "$Name-demo"
-    # Keep the host user as directory owner for cleanup after Linux container checks.
     $null = New-Item -ItemType Directory -Path "$work/$demo"
     $null = & $Program @Prefix init --output $demo
     if ($LASTEXITCODE -ne 0) { throw "$Name failed to initialize an offline demo." }
@@ -27,6 +26,19 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     $code = $LASTEXITCODE
     $again = (Get-FileHash -LiteralPath "$work/$demo/design.yaml","$work/$demo/snapshot.json").Hash
     if ($code -ne 2 -or $initial[0] -cne $again[0] -or $initial[1] -cne $again[1]) { throw "$Name failed init overwrite protection." }
+    foreach ($agent in 'codex','claude','copilot') {
+        $folder = @{ codex = '.agents'; claude = '.claude'; copilot = '.github' }[$agent]
+        $skill = "$demo/$folder/skills/use-infraspeckit"
+        $null = & $Program @Prefix skill install --agent $agent --output $demo
+        if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$skill/SKILL.md") -or
+            !(Test-Path -LiteralPath "$skill/references/azure.md") -or
+            (Test-Path -LiteralPath "$skill/agents/openai.yaml") -ne ($agent -eq 'codex')) {
+            throw "$Name failed skill installation for $agent."
+        }
+        $samples = "$skill/references/samples"
+        $null = & $Program @Prefix test "$samples/storage.yaml" --snapshot "$samples/offline/storage.json"
+        if ($LASTEXITCODE) { throw "$Name failed bundled sample for $agent." }
+    }
     Test-CatalogReports $Name $Program $Prefix $demo
     Test-OfflineDemo $Name $Program $Prefix $demo
 }
@@ -291,7 +303,11 @@ try {
         if ($Mode -eq 'Container') {
             if (!$IsLinux -or $Rid -notlike 'linux-*') { throw 'Container checks require native Linux.' }
             $image = 'mcr.microsoft.com/dotnet/runtime-deps:10.0-noble'
-            $prefix = @('run','--rm','--network=none','--volume',"${work}:/work",'--workdir','/work',
+            # Nested skill files on the bind mount must remain removable by the runner.
+            $owner = "$(id -u):$(id -g)"
+            if ($owner -notmatch '^\d+:\d+$') { throw 'Cannot identify the Linux runner user.' }
+            $prefix = @('run','--rm','--network=none','--user',$owner,'--env','HOME=/tmp',
+                '--volume',"${work}:/work",'--workdir','/work',
                 '--env','DOTNET_BUNDLE_EXTRACT_BASE_DIR=/tmp/bundle',$image,'sh','-ec',
                 'if command -v dotnet || test -d /usr/share/dotnet; then exit 99; fi; exec ./infraspeckit "$@"','sh')
             Test-Contract $Rid 'docker' $prefix

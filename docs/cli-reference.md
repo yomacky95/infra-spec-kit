@@ -2,6 +2,7 @@
 
 ```text
 infraspeckit init [--output <directory>]
+infraspeckit skill install [--agent codex|claude|copilot] [--output <project>]
 infraspeckit catalog scaffold <file> --output <directory>
 infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <version>] [--format text|json]
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
@@ -17,6 +18,30 @@ infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence 
 | 0 | 成功、ヘルプ、バージョン |
 | 1 | YAML、設計、カタログ定義、版の選択、組織ルールまたは厳密検証の違反 |
 | 2 | 引数、読み込み、出力、実行上のエラー。`--catalog` なしの `--strict` や `--catalog-version` を含む |
+
+## プロジェクトに Skill を導入する
+
+0.3.1 で追加。ソースから試す場合はリポジトリのルートで次のコマンドを実行し、対象プロジェクトを指定する。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- skill install --output ../my-project
+```
+
+導入機能のある CLI を使う場合、対象プロジェクト内で `infraspeckit skill install` を実行する。対話端末では番号かエージェント名を入力する。標準入力がリダイレクトされている場合は `--agent` が必要。`--output` はプロジェクトのルートで、既定は現在のフォルダー。
+
+| 選択 | 導入先 | 明示的に呼ぶ例 |
+| --- | --- | --- |
+| 1 / `--agent codex` | `.agents/skills/use-infraspeckit/` | [Codex CLI・IDE](https://learn.chatgpt.com/docs/build-skills) で `$use-infraspeckit` |
+| 2 / `--agent claude` | `.claude/skills/use-infraspeckit/` | [Claude Code](https://code.claude.com/docs/en/skills) で `/use-infraspeckit` |
+| 3 / `--agent copilot` | `.github/skills/use-infraspeckit/` | [GitHub Copilot（VS Code）](https://code.visualstudio.com/docs/agent-customization/agent-skills) で `/use-infraspeckit` |
+
+導入はローカルのみ。選んだ場所に SKILL.md、ARM 確認手順、設計スキーマ、ストレージの設計例・カタログ・保存 JSON を展開する。Codex には `agents/openai.yaml` も付く。[Copilot は他の2か所も探索する](https://docs.github.com/en/copilot/concepts/customizations/agent-skills)ため、すでに同じ Skill が見えている場合は追加導入不要。CLI 本体やエージェントの設定は変更しない。
+
+成功は終了 0。引数不正、既存の同名フォルダー、書き込み失敗は終了 2。上書きや削除はしない。更新内容を比べるには別の空きフォルダーに導入する。
+
+プロジェクトを開き直し、「東日本に Standard ZRS のストレージを1つ。パラシ作って」「同じ内容を HTML で作って」「この YAML と保存 JSON でインフラ単体テストして」と依頼できる。自動選択されない場合は上記の名前で呼ぶ。出力には別途 CLI の実行環境が必要で、既存の単体版や .NET Tool、.NET 10 SDK の `dnx` を利用できる。
+
+Azure の新規設計・変更・レビューではエージェントが [公式 ARM 定義](https://learn.microsoft.com/en-us/azure/templates/)と同じ版の GET 仕様を確認する。作成時の必須項目とテスト対象を分け、条件付き必須・不足・未確認を根拠とともに返す。公式資料を参照できない場合は未確認とする。非 Azure の設計は対象外。CLI の `validate` の検証範囲は変わらない。Azure の実測は[対象を明示した依頼](azure-test.md)がある場合に限る。
 
 ## 初期ファイルの生成
 

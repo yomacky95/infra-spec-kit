@@ -4,35 +4,45 @@
 
 [Azure 実測](https://github.com/yomacky95/infra-spec-kit/blob/main/docs/azure-test.md)は `test --azure` でローカル対応ファイルを明示した場合に限ります。この機能には Azure CLI のログインが必要です。実環境の変更は行いません。
 
-## [NuGet.org 版 0.3.0](https://www.nuget.org/packages/infraspeckit/0.3.0)
+## [NuGet.org 版 0.3.1](https://www.nuget.org/packages/infraspeckit/0.3.1)
 
 NuGet.org で所有者 `yomacky95` とバージョンを確認してから、.NET 10 SDK のある環境で実行します。単発で使う場合は次のコマンドを使います。
 
 ```sh
-dnx infraspeckit@0.3.0 -- --help
+dnx infraspeckit@0.3.1 -- --help
 ```
 
 継続して使う場合はグローバルツールとしてインストールできます。
 
 ```sh
-dotnet tool install --global infraspeckit --version 0.3.0
+dotnet tool install --global infraspeckit --version 0.3.1
 infraspeckit --help
 ```
+
+## AI エージェント用 Skill を導入する
+
+対象プロジェクトのフォルダーで次のコマンドを実行し、Codex、Claude Code、GitHub Copilot のいずれかを選びます。
+
+```sh
+dnx infraspeckit@0.3.1 -- skill install
+```
+
+自動化する場合は `--agent codex`、`--agent claude`、`--agent copilot` のいずれかを追加します。プロジェクトを開き直して「東日本に Standard ZRS のストレージを1つ。パラシを作って」と依頼できます。既存の同名 Skill は上書きしません。[導入先と使い方](https://github.com/yomacky95/infra-spec-kit/blob/v0.3.1/docs/cli-reference.md#プロジェクトに-skill-を導入する)も参照してください。
 
 ## ローカル配布物の実行方法
 
 - .NET Tool 版は .NET 10 SDK を使います。取得した nupkg があるディレクトリで次を実行します。指定したローカルフィードだけを参照します。
 
 ```sh
-dnx infraspeckit@0.3.0 --source . -- --help
-dotnet tool install --global infraspeckit --version 0.3.0 --source .
+dnx infraspeckit@0.3.1 --source . -- --help
+dotnet tool install --global infraspeckit --version 0.3.1 --source .
 ```
 
-- 単体版は OS と CPU に対応する ZIP の SHA-256 を照合し、空のフォルダーに展開します。Windows では以下のコマンド名を `.\infraspeckit.exe` に、Linux と macOS では `chmod +x ./infraspeckit` を実行したうえで `./infraspeckit` に読み替えます。実行時に同梱ライブラリをユーザー専用の書き込み可能な領域に展開します。OS のネイティブ依存が必要です。0.3.0 の単体版には配布用のコード署名・公証を施していません。
+- 単体版は OS と CPU に対応する ZIP の SHA-256 を照合し、空のフォルダーに展開します。Windows では以下のコマンド名を `.\infraspeckit.exe` に、Linux と macOS では `chmod +x ./infraspeckit` を実行したうえで `./infraspeckit` に読み替えます。実行時に同梱ライブラリをユーザー専用の書き込み可能な領域に展開します。OS のネイティブ依存が必要です。0.3.1 の単体版には配布用のコード署名・公証を施していません。
 
 ## 注文受付の設定に表示名を付ける
 
-架空の注文受付サービスが「同時に10件まで、外部からのアクセスは禁止」という設計どおりかを確認し、同じ設計から Excel と HTML を作ります。クラウド接続やソースコードは不要です。`dnx` の場合は各行の先頭の `infraspeckit` を `dnx infraspeckit@0.3.0 --` に置き換えてください。ローカルの nupkg を使う場合は `dnx infraspeckit@0.3.0 --source . --` にします。
+架空の注文受付サービスが「同時に10件まで、外部からのアクセスは禁止」という設計どおりかを確認し、同じ設計から Excel と HTML を作ります。クラウド接続やソースコードは不要です。`dnx` の場合は各行の先頭の `infraspeckit` を `dnx infraspeckit@0.3.1 --` に置き換えてください。ローカルの nupkg を使う場合は `dnx infraspeckit@0.3.1 --source . --` にします。
 
 ### 1. 設計とひな形を生成する
 
@@ -81,7 +91,7 @@ Excel の `widgets` シートと HTML の `orders-demo` で「同時に受け付
 
 ### Storage Account の例との違い
 
-注文受付は表示名だけを定義したため、`validate` の `unregisteredPaths` に2項目が残ります。[Storage Account の設計](https://github.com/yomacky95/infra-spec-kit/blob/v0.3.0/samples/storage.yaml)と[既存カタログ](https://github.com/yomacky95/infra-spec-kit/blob/v0.3.0/samples/catalogs/storage.catalog.yaml)をそれぞれ `storage.yaml`、`storage.catalog.yaml` として保存すると、同じ手順を試せます。
+注文受付は表示名だけを定義したため、`validate` の `unregisteredPaths` に2項目が残ります。[Storage Account の設計](https://github.com/yomacky95/infra-spec-kit/blob/v0.3.1/samples/storage.yaml)と[既存カタログ](https://github.com/yomacky95/infra-spec-kit/blob/v0.3.1/samples/catalogs/storage.catalog.yaml)をそれぞれ `storage.yaml`、`storage.catalog.yaml` として保存すると、同じ手順を試せます。
 
 ```sh
 infraspeckit catalog coverage storage.yaml --catalog storage.catalog.yaml
@@ -92,7 +102,7 @@ infraspeckit render storage.yaml --catalog storage.catalog.yaml --format html --
 
 こちらは7項目すべてに表示名があり、API の型定義は3項目です。残り4項目も「配置リージョン」などの名前で読めます。どちらの例も `validate --strict` では API 未登録項目があるため終了 1 になります。
 
-設計 1.0 / 1.1 とカタログ 1.0 は引き続き利用できます。順序が変わる配列には任意の [照合キー](https://github.com/yomacky95/infra-spec-kit/blob/v0.3.0/docs/specification-format.md#配列のキー照合) を指定できます。指定しない場合は従来どおり順序も検査します。
+設計 1.0 / 1.1 とカタログ 1.0 は引き続き利用できます。順序が変わる配列には任意の [照合キー](https://github.com/yomacky95/infra-spec-kit/blob/v0.3.1/docs/specification-format.md#配列のキー照合) を指定できます。指定しない場合は従来どおり順序も検査します。
 
 ## 最小例
 
