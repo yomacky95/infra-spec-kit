@@ -1,5 +1,7 @@
 # InfraSpecKit
 
+[![CI](https://github.com/yomacky95/infra-spec-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yomacky95/infra-spec-kit/actions/workflows/ci.yml) · [MIT](LICENSE)
+
 **1つの YAML から、インフラ設計書と構成テストを作成する .NET CLI です。**
 
 設計レビューでは Excel や HTML で設定の意味を読み、構築後は同じ YAML で構成を検査します。設計の変更と実環境の不一致を分けて追跡できます。リソースの作成・変更は行いません。
@@ -61,6 +63,23 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- render samples/targets.y
 - 開発や不具合報告は [コントリビューションガイド](CONTRIBUTING.md) を参照してください。
 
 [構想](docs/vision.md) · [要求](docs/requirements.md) · [アーキテクチャ](docs/architecture.md) · [ロードマップ](docs/roadmap.md)
+
+### 0.1.0 公開後のインストール例
+
+NuGet.org で公開元とバージョンを確認してから、.NET 10 SDK のある環境で実行します。単発で使う場合は次のコマンドを使います。
+
+```sh
+dnx infraspeckit@0.1.0 -- --help
+```
+
+継続して使う場合はグローバルツールとしてインストールできます。
+
+```sh
+dotnet tool install --global infraspeckit --version 0.1.0
+infraspeckit --help
+```
+
+.NET をインストールしていない環境では、[Releases](https://github.com/yomacky95/infra-spec-kit/releases) から OS と CPU に合う ZIP と `SHA256SUMS` を取得します。[検証・展開方法](packaging/README.md)と[公開手順](docs/release.md)を参照してください。
 
 ## ライセンス
 

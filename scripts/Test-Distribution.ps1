@@ -9,23 +9,8 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false # Exit codes 1 and 2 are test cases.
 $root = Split-Path -Parent $PSScriptRoot
 $feed = (Resolve-Path -LiteralPath $Candidates).Path
-$manifest = Get-Content -LiteralPath "$feed/manifest.json" -Raw | ConvertFrom-Json -AsHashtable
+$manifest = & "$PSScriptRoot/Read-Distribution.ps1" -Candidates $feed
 $version = $manifest.version
-$names = @('manifest.json', "infraspeckit.$version.nupkg") +
-    @($manifest.runtimes.Keys | ForEach-Object { "infraspeckit-$version-$_.zip" })
-$hashes = @{}
-foreach ($line in Get-Content -LiteralPath "$feed/SHA256SUMS") {
-    if ($line -cnotmatch '^([0-9a-f]{64})  ([a-z0-9.-]+)$' -or $hashes.ContainsKey($Matches[2])) {
-        throw 'Invalid checksum list.'
-    }
-    $hashes[$Matches[2]] = $Matches[1]
-}
-foreach ($name in $names) {
-    if (!$hashes[$name] -or (Get-FileHash -LiteralPath "$feed/$name").Hash -ne $hashes[$name]) {
-        throw "Checksum failure for $name."
-    }
-}
-if ($hashes.Count -ne $names.Count -or $manifest.runtimes.Count -ne 6) { throw 'Incomplete distribution.' }
 
 function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     $cases = @(

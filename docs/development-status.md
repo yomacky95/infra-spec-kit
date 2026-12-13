@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-13 — M9 リリース自動化
+
+- [#10](https://github.com/yomacky95/infra-spec-kit/issues/10) の後続として、[配布手順](release.md)と [ADR 0013](adr/0013-release.md) を追加。手動 CI で検証した同じファイルをプレビューし、承認済みの配布先にだけ送信する。既定は読み取り専用。README と同梱手順に公開後のインストール例を追加。
+- Windows の Release ビルドは警告・エラー0、280テスト成功。書式検査、依存台帳47件の照合、actionlint 1.7.12 で両ワークフローの検査に成功。オフラインで実行元・承認・タグ・改変検出、GitHub 応答を模擬したプレビューを確認。NuGet 依存の変更なし。
+- NuGet.org で `infraspeckit` の版一覧は HTTP 404。名前の予約・所有は未確認。マージ後に main の手動 CI と Release の preview を実行する。Public 化、報告窓口の開設、署名と対応環境の判断、Environment と Trusted Publishing の設定、本番認証・タグ作成・外部公開は未実施。
+
 ## 2026-12-13 — M8 後の初公開準備
 
 - [README](../README.md) の導入手順、[チュートリアル](tutorial.md)、[利用者向け Skill](../.agents/skills/use-infraspeckit/SKILL.md)、[貢献手順](../CONTRIBUTING.md) を整備。匿名サンプルで CLI 実行例15件を確認し、修正例の全9件合格と型違反をテストに追加した。2つの Skill で形式検査に成功。

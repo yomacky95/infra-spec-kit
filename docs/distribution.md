@@ -1,6 +1,6 @@
 # 配布候補の生成と公開判定
 
-[Issue #8](https://github.com/yomacky95/infra-spec-kit/issues/8)・[#9](https://github.com/yomacky95/infra-spec-kit/issues/9)・[#10](https://github.com/yomacky95/infra-spec-kit/issues/10) の手順。成果物の生成と一般公開は別の操作とする。公開、NuGet push、リリース作成、リポジトリ設定の変更は自動化していない。
+[Issue #8](https://github.com/yomacky95/infra-spec-kit/issues/8)・[#9](https://github.com/yomacky95/infra-spec-kit/issues/9)・[#10](https://github.com/yomacky95/infra-spec-kit/issues/10) の手順。成果物の生成と一般公開は別の操作とする。[M9 の手動配布](release.md)は確認済みの CI 成果物を使う。リポジトリの公開範囲や設定は変更しない。
 
 ## ローカルで再現する
 

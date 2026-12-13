@@ -2,6 +2,8 @@
 
 ## 0.1.0（未リリース）
 
+- [リリース手順](docs/release.md)と公開前のプレビューを追加。CI で検証した配布候補の SHA-256 とリリース対象を確認し、NuGet.org と GitHub Releases に個別に配布できるようにした。
+
 - [チュートリアル](docs/tutorial.md)と [AI エージェント向け Skill](.agents/skills/use-infraspeckit/SKILL.md) を追加。ローカル入出力を共通化し、診断と追加確認の機密情報保護を強化。配布物の依存・告知照合と公開前の Git 履歴検査を拡充。
 
 - `diff` による設計差分と、`test --report` の HTML 報告書、`--evidence` の JSON 出力を追加。機密キーに関する追加確認のパスと、機密項目の名前・値の組で値に含まれる子キーの保護を強化。
