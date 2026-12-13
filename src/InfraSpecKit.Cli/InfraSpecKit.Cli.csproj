@@ -20,6 +20,8 @@
     <PackageReference Include="Azure.Identity" />
     <PackageReference Include="System.CommandLine" />
     <EmbeddedResource Include="Html/Report.css" LogicalName="Report.css" />
+    <EmbeddedResource Include="../../samples/starter.yaml" LogicalName="design.yaml" />
+    <EmbeddedResource Include="../../samples/offline/starter.json" LogicalName="snapshot.json" />
     <ProjectReference Include="../InfraSpecKit.Core/InfraSpecKit.Core.csproj" />
     <ProjectReference Include="../InfraSpecKit.Excel/InfraSpecKit.Excel.csproj" />
   </ItemGroup>

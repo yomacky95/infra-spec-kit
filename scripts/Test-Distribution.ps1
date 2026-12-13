@@ -13,7 +13,16 @@ $manifest = & "$PSScriptRoot/Read-Distribution.ps1" -Candidates $feed
 $version = $manifest.version
 
 function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
+    $demo = "$Name-demo"
+    # Keep the host user as directory owner for cleanup after Linux container checks.
+    $null = New-Item -ItemType Directory -Path "$work/$demo"
+    $null = & $Program @Prefix init --output $demo
+    if ($LASTEXITCODE -ne 0) { throw "$Name failed to initialize an offline demo." }
     $cases = @(
+        @{ Arguments = @('validate',"$demo/design.yaml",'--format','json'); Exit = 0
+           Json = '{"valid":true,"diagnostics":[]}' }
+        @{ Arguments = @('render',"$demo/design.yaml",'--format','html','--json','--output',"$demo/design.html"); Exit = 0
+           Json = '{"valid":true,"diagnostics":[]}' }
         @{ Arguments = @('render','widgets.yaml','--format','html','--json','--output',"$Name.html"); Exit = 0
            Json = '{"valid":true,"diagnostics":[]}' }
         @{ Arguments = @('render','widgets.yaml','--format','test-spec','--json','--output',"$Name-tests.html"); Exit = 0
@@ -35,6 +44,7 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
         }
     }
     foreach ($case in @(
+        @{ Design = "$demo/design.yaml"; Snapshot = "$demo/snapshot.json"; Exit = 0; Status = 'PASS'; Reason = 'match' }
         @{ Design = 'storage.yaml'; Snapshot = 'storage.json'; Exit = 0; Status = 'PASS'; Reason = 'exists' }
         @{ Design = 'targets.yaml'; Snapshot = 'targets-drift.json'; Exit = 1; Status = 'FAIL'; Reason = 'notFound' }
         @{ Design = 'storage.yaml'; Snapshot = 'invalid.yaml'; Exit = 2; Status = 'ERROR'; Reason = 'invalidSnapshot' }

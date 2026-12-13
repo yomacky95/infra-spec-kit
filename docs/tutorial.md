@@ -2,6 +2,27 @@
 
 販売管理システムの匿名サンプルで、設計の検証、帳票の作成、不一致の調査、再テストを行います。Azure には接続しません。
 
+## 開発版で不一致を試す
+
+公開版 0.1.0 を使う場合は[準備](#準備)へ進んでください。`infraspeckit --help` に `init` がある版では、次の短い演習だけで合格と不一致を確認できます。
+
+新規または空の `demo` フォルダーを指定します。README で生成済みの場合は、`demo` の親フォルダーで最後の `test` だけを実行します。
+
+```sh
+infraspeckit init --output demo
+infraspeckit validate demo/design.yaml
+infraspeckit render demo/design.yaml --format html --output demo/design.html
+infraspeckit test demo/design.yaml --snapshot demo/snapshot.json
+```
+
+`demo/design.html` を開くと、注文を同時に10件まで受け付ける設計を確認できます。最後のコマンドは2件合格で終了 0 です。
+
+1. 演習用の `demo/snapshot.json` だけを開き、`"capacity": 10` を `"capacity": 11` に変更します。
+2. 最後の `test` だけを再実行します。`orders` の `/properties/capacity` が `valueMismatch` となり、1件合格、1件不一致で終了 1 になります。
+3. 値を 10 に戻して再実行し、再び合格することを確認します。実際の検査では元の保存データを編集しないでください。
+
+以降の演習は販売管理システムを使います。上記の2ファイルとは別のサンプルです。
+
 ## 準備
 
 1. [0.1.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.1.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。README の最初の構成テストを試した場合は、そのフォルダーを使えます。
