@@ -15,6 +15,10 @@ internal static partial class Redaction
 
     public static bool IsSensitive(string text) => SensitiveText().IsMatch(text);
 
+    // An escaped JSON Pointer can hide the slashes of a URL containing credentials.
+    public static bool IsProtectedIdentifier(string text) =>
+        text == Mask || IsSensitive(text.Replace("~1", "/").Replace("~0", "~"));
+
     public static bool HideChildren(JsonElement parent, string key) =>
         Key(key) || (key.Equals("value", StringComparison.OrdinalIgnoreCase) &&
             parent.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String && Key(name.GetString()!));

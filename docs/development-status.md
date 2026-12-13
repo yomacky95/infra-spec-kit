@@ -1,5 +1,14 @@
 # 開発状況
 
+## 2026-12-14 — M11 カタログの表示名の不足確認
+
+[#44](https://github.com/yomacky95/infra-spec-kit/issues/44) で [`catalog coverage`](cli-reference.md#表示名の不足を確認する) を追加した。帳票の日本語名を provider・リソース型・API 版別に集計し、テキストと [JSON](../schemas/catalog-coverage.schema.json) で報告する。[ADR 0018](adr/0018-catalog-coverage.md) に判定条件を記録した。
+
+- Release ビルドは警告・エラー0、385テスト合格。書式、リリース手順、依存台帳47件を確認した。依存の変更はない。
+- Windows x64 で注文受付のひな形、1項目の編集例、表示定義済みのサンプルを試し、不足2件・1件・0件と終了コード1・1・0を確認した。入力エラーは終了2。配布形式別の検査にも未編集と設定済みのケースを追加した。
+- 公開版 0.2.0 と開発版で Storage Account、架空の型、ポリシー違反、複数管理対象の `validate` を比較した。カタログなし・部分・厳密の計12通りで診断 JSON と終了コードが一致した。
+- 公開版 0.2.0 は新コマンドに未対応。次は [#45 導入手順と両配布形式の検証](https://github.com/yomacky95/infra-spec-kit/issues/45)。
+
 ## 2026-12-13 — M11 設計から表示カタログを生成
 
 [#43](https://github.com/yomacky95/infra-spec-kit/issues/43) で [`catalog scaffold`](cli-reference.md#表示カタログのひな形を生成する) を追加した。設計 1.0 / 1.1 から provider・型・API 版別に表示カタログ 1.1 を生成する。[ADR 0017](adr/0017-catalog-scaffold.md) にパスの取り出し方と制限を記録した。

@@ -38,6 +38,17 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
         ($match[0].unregisteredPaths -join ',') -cne '/properties/capacity,/properties/publicAccess') {
         throw "$Name generated catalog changed API coverage."
     }
+    $coverage = & $Program @Prefix catalog coverage "$demo/design.yaml" --catalog $catalogs --format json
+    if ($LASTEXITCODE -ne 1) { throw "$Name accepted unedited display names." }
+    $pending = ($coverage -join " " | ConvertFrom-Json)
+    if ($pending.status -cne 'incomplete' -or $pending.groups.Count -ne 1 -or
+        ($pending.groups[0].missingPaths -join ',') -cne '/properties/capacity,/properties/publicAccess') {
+        throw "$Name failed missing display name check."
+    }
+    $coverage = & $Program @Prefix catalog coverage storage.yaml --catalog storage.catalog.yaml --format json
+    if ($LASTEXITCODE -or ($coverage -join " " | ConvertFrom-Json).status -cne 'complete') {
+        throw "$Name failed complete display name check."
+    }
     $drift = Get-Content -LiteralPath "$demo/snapshot.json" -Raw | ConvertFrom-Json
     $drift.resources.orders.properties.capacity = 11
     $drift | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath "$demo/drift.json" -Encoding utf8NoBOM

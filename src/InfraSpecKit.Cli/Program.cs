@@ -37,12 +37,22 @@ public static class Program
         format.AcceptOnlyFromAmong(StringComparer.Ordinal, "text", "json");
         var catalog = new Option<string>("--catalog")
         {
-            Description = "Check types, allowed values and policies from local YAML. Report unregistered paths."
+            Description = "Local YAML file or directory with API, display and policy definitions."
         };
         var version = new Option<string>("--catalog-version")
         {
             Description = "Select an exact catalog version. Requires --catalog."
         };
+        var coverage = new Command("coverage", "List report paths missing a Japanese display name. Requires --catalog.")
+            { file, catalog, version, format };
+        coverage.Validators.Add(result =>
+        {
+            if (result.GetValue(catalog) is null)
+                result.AddError("Specify a catalog file or directory with --catalog.");
+        });
+        coverage.SetAction(parse => Coverage(parse.GetValue(file)!, parse.GetValue(catalog)!,
+            parse.GetValue(version), parse.GetValue(format)!, output));
+        catalogs.Add(coverage);
         var strict = new Option<bool>("--strict")
         {
             Description = "Reject unregistered paths, unknown types and API version mismatches. Requires --catalog."
@@ -96,6 +106,7 @@ public static class Program
         {
             error.WriteLine("Usage: infraspeckit init [--output <directory>]");
             error.WriteLine("       infraspeckit catalog scaffold <file> --output <directory>");
+            error.WriteLine("       infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <version>] [--format text|json]");
             error.WriteLine("       infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
             error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--report <file.html>] [--evidence <file.json>] [--baseline <before.yaml>]");
@@ -135,6 +146,53 @@ public static class Program
             error.WriteLine("Cannot read the local UTF-8 design or write catalogs. Use a new or empty local directory.");
             return 2;
         }
+    }
+
+    private static List<CatalogSource> ReadCatalogs(string path, out string reading)
+    {
+        var sources = new List<CatalogSource>();
+        reading = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+        foreach (var input in DefinitionFiles(path))
+        {
+            reading = Path.GetFileName(input);
+            sources.Add(new(reading, ReadUtf8(input)));
+        }
+        return sources;
+    }
+
+    private static int Coverage(string path, string catalog, string? version, string format, TextWriter output)
+    {
+        CatalogCoverage result;
+        try
+        {
+            result = CatalogCoverage.Check(ReadUtf8(path), ReadCatalogs(catalog, out _), version);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            result = new("error", [], ["ISK001"]);
+        }
+        catch (Exception)
+        {
+            result = new("error", [], ["ISK002"]);
+        }
+
+        if (format == "json")
+            output.WriteLine(JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
+        else if (result.Status == "error")
+            output.WriteLine($"Cannot check display names ({string.Join(", ", result.ErrorCodes)}). Check inputs with validate.");
+        else
+        {
+            foreach (var group in result.Groups)
+            {
+                string edition = group.CatalogVersion is null ? "" : $" {PlainText(group.CatalogVersion)}";
+                output.WriteLine($"{PlainText(group.Provider)} | {PlainText(group.ResourceType)} | API {PlainText(group.ApiVersion)}" +
+                    $" | {group.Status}{edition} | missing {group.MissingPaths.Count}/{group.TotalPaths}");
+                foreach (string pointer in group.MissingPaths)
+                    output.WriteLine($"  {PlainText(pointer)}");
+            }
+            output.WriteLine($"Display names: {result.Status}");
+        }
+        return result.Status switch { "complete" => 0, "incomplete" => 1, _ => 2 };
     }
 
     private static int Diff(string before, string after, string? report, string? evidence, TextWriter output, TextWriter error)
@@ -227,15 +285,7 @@ public static class Program
         {
             yaml = ReadUtf8(path);
             if (catalog is not null)
-            {
-                sources = [];
-                reading = Path.GetFileName(Path.TrimEndingDirectorySeparator(catalog));
-                foreach (var input in DefinitionFiles(catalog))
-                {
-                    reading = Path.GetFileName(input);
-                    sources.Add(new(reading, ReadUtf8(input)));
-                }
-            }
+                sources = ReadCatalogs(catalog, out reading);
             if (providers is not null)
             {
                 displays = [];

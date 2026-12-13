@@ -6,7 +6,7 @@
 
 カタログ形式 1.1 は開発版で利用できる。公開版 0.2.0 では[形式 1.0 の例](#部分カタログの例)を使う。カタログの `formatVersion` と設計 YAML の `version` は独立している。
 
-設計 YAML がある場合は [`catalog scaffold` でひな形を生成](cli-reference.md#表示カタログのひな形を生成する)し、表示名を編集できる。
+設計 YAML がある場合は [`catalog scaffold` でひな形を生成](cli-reference.md#表示カタログのひな形を生成する)し、表示名を編集できる。項目を追加した後やレビュー前には [`catalog coverage` で表示名の不足を確認](cli-reference.md#表示名の不足を確認する)できる。未編集のひな形も不足に含める。
 
 たとえば[注文受付の設計](../samples/starter.yaml)で `capacity` に日本語名を付けるには、次のファイルを用意する。設計値の `10` は設計 YAML にだけ記載する。
 
