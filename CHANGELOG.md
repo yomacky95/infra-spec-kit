@@ -1,5 +1,9 @@
 # 変更履歴
 
+## 未リリース
+
+- [`init`](docs/cli-reference.md#初期ファイルの生成) で架空のリソースの設計 YAML と保存 JSON を生成し、CLI 単体で最初の構成テストを試せるようにした。
+
 ## 0.1.0
 
 2026-12-13 初回リリース · [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.1.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.1.0)

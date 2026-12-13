@@ -13,7 +13,7 @@ internal static class LocalFiles
         return new UTF8Encoding(false, true).GetString(bytes.AsSpan().StartsWith(bom) ? bytes.AsSpan(bom.Length) : bytes);
     }
 
-    private static void EnsureLocal(string path)
+    internal static void EnsureLocal(string path)
     {
         if (path.Replace('\\', '/').StartsWith("//", StringComparison.Ordinal) ||
             path.Contains("://", StringComparison.Ordinal))

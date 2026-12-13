@@ -1,0 +1,23 @@
+version: "1.1"
+metadata:
+  project: 注文処理サービス
+  environment: demo
+targets:
+  - id: demo
+    name: サンプル環境
+    provider: example
+    scope:
+      accountId: example
+resources:
+  - id: orders
+    target: demo
+    name: orders-demo
+    type: Example.Provider/widgets
+    apiVersion: "2099-01-01"
+    design:
+      purpose: 注文データを一時保管する架空のリソース
+      rationale: 同時に10件までの注文を受け付け、外部には公開しない
+    expected:
+      properties:
+        capacity: 10
+        publicAccess: false

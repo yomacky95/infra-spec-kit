@@ -30,6 +30,20 @@ Result PASS | PASS 8 FAIL 0 ERROR 0 SKIP 0
 
 `reports/first.html` をブラウザーで開いてください。再実行時は別のファイル名を指定します。**既存の出力は上書きしません。**
 
+### 開発版でサンプルを生成する
+
+`init` は次版向けの機能です。公開済みの 0.1.0 では上の手順を使ってください。開発版の CLI があれば、ソース ZIP や外部カタログなしで試せます。
+
+```sh
+infraspeckit init --output demo
+cd demo
+infraspeckit validate design.yaml
+infraspeckit render design.yaml --format html --output design.html
+infraspeckit test design.yaml --snapshot snapshot.json
+```
+
+新規または空の `demo` に架空のリソースの設計と保存データを作ります。最初は2件とも合格します。[チュートリアル](docs/tutorial.md#開発版で不一致を試す)では1項目だけ不一致にする方法も紹介します。
+
 ## インストール
 
 以下の例では `infraspeckit` を使います。単発で実行する場合は、先頭の `infraspeckit` を `dnx infraspeckit@0.1.0 --` に置き換えてください。

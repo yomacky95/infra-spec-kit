@@ -30,6 +30,17 @@ dotnet tool install --global infraspeckit --version 0.1.0 --source .
 
 - 単体版は OS と CPU に対応する ZIP の SHA-256 を照合し、空のフォルダーに展開します。Windows では以下のコマンド名を `.\infraspeckit.exe` に、Linux と macOS では `chmod +x ./infraspeckit` を実行したうえで `./infraspeckit` に読み替えます。実行時に同梱ライブラリをユーザー専用の書き込み可能な領域に展開します。OS のネイティブ依存が必要です。0.1.0 の単体版には配布用のコード署名・公証を施していません。
 
+## CLI でサンプルを生成する
+
+`--help` に `init` がある版では、次の手順で架空のリソースを検査できます。出力先には新規または空のフォルダーを指定してください。0.1.0 を使う場合は次の最小例に進んでください。
+
+```sh
+infraspeckit init --output demo
+infraspeckit validate demo/design.yaml
+infraspeckit render demo/design.yaml --format html --output demo/design.html
+infraspeckit test demo/design.yaml --snapshot demo/snapshot.json
+```
+
 ## 最小例
 
 以下を UTF-8 で `design.yaml` に保存します。識別子は架空です。

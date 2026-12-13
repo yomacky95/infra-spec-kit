@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-13 — M10 初期ファイルの生成
+
+- [#31](https://github.com/yomacky95/infra-spec-kit/issues/31) の [`init`](cli-reference.md#初期ファイルの生成) を追加。CLI に同梱した架空の設計 1.1 と保存 JSON から、カタログやクラウド接続なしで検証・帳票・構成テストを試せる。既存の入力形式、スキーマ、依存、公開版 0.1.0 は変更していない。
+- Windows の Release ビルドは警告・エラー0、292テスト成功。空の作業先で引数なしの初期生成、HTML、2件合格、値を1つ変更した不一致（終了 1）、再生成の拒否（終了 2）を確認。書式、依存台帳47件、Skill の形式も検査した。
+- .NET Tool と単体版の共通の配布検査に初期生成から保存 JSON 比較までを追加。初期ファイルは新規または空のローカルディレクトリ専用。次は [#32 配列のキー照合](https://github.com/yomacky95/infra-spec-kit/issues/32)。
+
 ## 2026-12-13 — 0.1.0 公開と次版の計画
 
 - [手動 CI](https://github.com/yomacky95/infra-spec-kit/actions/runs/49079400511) で検証した `0a592cd` の成果物を [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.1.0) と [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.1.0) で公開。GitHub の添付9件は検証済み候補と SHA-256 が一致。単体版の配布用署名・公証と Windows・macOS の .NET 未導入端末での確認は未実施。

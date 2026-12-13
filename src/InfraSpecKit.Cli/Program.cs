@@ -18,6 +18,15 @@ public static class Program
     internal static int Run(string[] args, TextWriter output, TextWriter error,
         Func<string, string, Task<ComparisonResult>> azureTest)
     {
+        var directory = new Option<string>("--output")
+        {
+            Description = "New or empty local directory (default: current directory).",
+            DefaultValueFactory = _ => "."
+        };
+        var init = new Command("init", "Create design.yaml and snapshot.json for an offline test. Example: infraspeckit init --output demo")
+            { directory };
+        init.SetAction(parse => StarterFiles.Create(parse.GetValue(directory)!, output, error));
+
         var file = new Argument<string>("file");
         var format = new Option<string>("--format") { DefaultValueFactory = _ => "text" };
         format.AcceptOnlyFromAmong(StringComparer.Ordinal, "text", "json");
@@ -75,12 +84,13 @@ public static class Program
         });
         diff.SetAction(parse => Diff(parse.GetValue(before)!, parse.GetValue(after)!, parse.GetValue(report),
             parse.GetValue(evidence), output, error));
-        var root = new RootCommand("InfraSpecKit") { validate, render, test, diff };
+        var root = new RootCommand("InfraSpecKit") { init, validate, render, test, diff };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
             ((parsed.GetValue(version) is not null || parsed.GetValue(strict)) && parsed.GetValue(catalog) is null))
         {
-            error.WriteLine("Usage: infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
+            error.WriteLine("Usage: infraspeckit init [--output <directory>]");
+            error.WriteLine("       infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
             error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--report <file.html>] [--evidence <file.json>] [--baseline <before.yaml>]");
             error.WriteLine("       infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]");

@@ -1,6 +1,7 @@
 # CLI リファレンス
 
 ```text
+infraspeckit init [--output <directory>]
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
 infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--baseline <before.yaml>] [--report <file.html>] [--evidence <file.json>]
@@ -14,6 +15,12 @@ infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence 
 | 0 | 成功、ヘルプ、バージョン |
 | 1 | YAML、設計、カタログ定義、版の選択、組織ルールまたは厳密検証の違反 |
 | 2 | 引数、読み込み、出力、実行上のエラー。`--catalog` なしの `--strict` や `--catalog-version` を含む |
+
+## 初期ファイルの生成
+
+`infraspeckit init` は空のカレントディレクトリに、`infraspeckit init --output demo` は新規または空のローカルディレクトリに、[設計例](../samples/starter.yaml)を `design.yaml`、[保存データ](../samples/offline/starter.json)を `snapshot.json` として書き出す。公開版 0.1.0 には含まれない。
+
+両ファイルは CLI に同梱し、クラウド接続やカタログを使わない。成功時は終了 0 で、出力先の中で実行する検証・HTML 作成・比較の手順を表示する。ファイルやサブディレクトリのある出力先、URL・UNC 形式のパス、書き込み失敗、引数エラーは標準エラーに診断を出し、終了 2 とする。上書きオプションはない。
 
 ## 構成テスト
 

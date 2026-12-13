@@ -1,0 +1,10 @@
+{
+  "resources": {
+    "orders": {
+      "properties": {
+        "capacity": 10,
+        "publicAccess": false
+      }
+    }
+  }
+}
