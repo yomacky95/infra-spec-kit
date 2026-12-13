@@ -53,7 +53,7 @@ internal static class SkillInstaller
             try
             {
                 Extract(staging, codex);
-                Directory.Move(staging, destination);
+                Publish(staging, destination);
             }
             catch
             {
@@ -70,6 +70,23 @@ internal static class SkillInstaller
         output.WriteLine($"Installed {folder}/skills/{Name}/SKILL.md");
         output.WriteLine($"Open the project and try: {(codex ? "$" : "/")}{Name} パラシを作って");
         return 0;
+    }
+
+    private static void Publish(string staging, string destination)
+    {
+        // A transient open handle on Windows can block the rename just after extraction.
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                Directory.Move(staging, destination);
+                return;
+            }
+            catch (IOException) when (OperatingSystem.IsWindows() && attempt < 4 && !Path.Exists(destination))
+            {
+                Thread.Sleep(50 << attempt);
+            }
+        }
     }
 
     private static void Extract(string directory, bool codex)

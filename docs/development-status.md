@@ -9,6 +9,10 @@
 - 導入先の Skill を指定した試行で、日本語の要件から YAML・Excel・HTML を作成。Azure の公式資料を参照し、リソース名の未確定と `kind` の不足を確認した。確認はエージェントの手順であり、CLI の基本検証に ARM 定義の取得は追加していない。
 - 各製品での自動選択、他 OS での実行、Azure 実測、外部公開は未実施。次は各製品での呼び出しとリリース前の配布確認。
 
+### 0.3.1 リリース前の追加検査
+
+[PR #53](https://github.com/yomacky95/infra-spec-kit/pull/53) で Linux の配布検査をホストと同じ UID・GID で実行するようにし、コンテナが作成したファイルの後片付けを含めて6環境で合格した。Windows ではローカルで導入を繰り返すと一時フォルダーの移動時にアクセス拒否が35回中3回発生した。導入先が存在しない場合に限り Windows の移動処理を最大4回再試行するよう変更し、150回の導入に成功。Release ビルド、394テスト、書式検査にも合格した。
+
 ## 2026-12-14 — 0.3.0 公開
 
 [タグ v0.3.0 のリリース](https://github.com/yomacky95/infra-spec-kit/actions/runs/49129591287)が成功した。コミット `335588c` の [.NET Tool](https://www.nuget.org/packages/infraspeckit/0.3.0) と [単体版](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.3.0) を公開した。[Milestone v0.3.0](https://github.com/yomacky95/infra-spec-kit/milestone/10) は4件完了でクローズ。[#51](https://github.com/yomacky95/infra-spec-kit/issues/51) で公開後の案内を更新した。
