@@ -12,13 +12,8 @@ public static class CatalogScaffold
     // Use only paths from the protected report model. Never serialize a resource or a parameter.
     public static IReadOnlyList<CatalogSource> Create(Design design)
     {
-        var groups = design.Resources
-            .GroupBy(r => new CatalogKey(r.Target?.Provider ?? design.Provider, r.Type, r.ApiVersion))
-            .OrderBy(g => g.Key.Provider, StringComparer.Ordinal)
-            .ThenBy(g => g.Key.ResourceType, StringComparer.Ordinal)
-            .ThenBy(g => g.Key.ApiVersion, StringComparer.Ordinal);
         var files = new List<CatalogSource>();
-        foreach (var group in groups)
+        foreach (var group in CatalogKey.Groups(design))
         {
             var key = group.Key;
             var yaml = new StringBuilder();
@@ -28,7 +23,7 @@ public static class CatalogScaffold
                 .Append("apiVersion: ").Append(Quote(key.ApiVersion)).Append("\ndisplay:\n");
 
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var parameter in group.SelectMany(r => r.Parameters))
+            foreach (var parameter in group.SelectMany(item => item.Resource.Parameters))
             {
                 if (!seen.Add(parameter.Path))
                     continue;
@@ -56,8 +51,7 @@ public static class CatalogScaffold
 
     private static string Quote(string text)
     {
-        // Check credentials even when a URL's slashes have been escaped in a JSON Pointer.
-        if (text == Redaction.Mask || Redaction.IsSensitive(text.Replace("~1", "/").Replace("~0", "~")))
+        if (Redaction.IsProtectedIdentifier(text))
             throw new InvalidDataException();
         return JsonSerializer.Serialize(text, Strings);
     }

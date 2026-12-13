@@ -23,6 +23,8 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 
 `catalog scaffold` はカタログなしの `ReadDesign` から帳票と共通の保護済みパスを得る。Core の `CatalogScaffold` が照合キーごとにパスをまとめ、生成した全ファイルを `Catalog.Read` で再検証してから CLI に渡す。CLI はローカル出力を担当し、途中で失敗した場合は今回作成したファイルだけを取り消す。
 
+`catalog coverage` は指定したカタログを使って `ReadDesign` を実行する。Core の `CatalogCoverage` がひな形と共通の単位で帳票の表示名を集計し、CLI がテキストまたは [JSON](../schemas/catalog-coverage.schema.json) に変換する。API 未登録パスの一覧はこの判定に使わない。
+
 ## 帳票出力
 
 `render` と `validate` は同じ検証処理を通る。`ReadDesign` は検証に成功した場合だけ、同じ JSON 値と照合済みカタログを `DesignReader` に渡す。マスキング・表示情報の解決と Excel の書式設定を分離する。CLI が出力先を管理し、Core は Excel ライブラリに依存しない。
@@ -55,3 +57,4 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 - [0012 設計差分と判定の関連付け](adr/0012-review-evidence.md)
 - [0013 CI 成果物の配布と公開承認](adr/0013-release.md) · [0014 タグ起点の配布](adr/0014-tag-release.md)
 - [0016 表示定義だけのカタログ](adr/0016-display-only-catalogs.md) · [0017 表示カタログの生成](adr/0017-catalog-scaffold.md)
+- [0018 帳票の表示名の不足確認](adr/0018-catalog-coverage.md)

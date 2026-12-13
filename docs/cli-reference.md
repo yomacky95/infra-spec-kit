@@ -3,6 +3,7 @@
 ```text
 infraspeckit init [--output <directory>]
 infraspeckit catalog scaffold <file> --output <directory>
+infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <version>] [--format text|json]
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
 infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--baseline <before.yaml>] [--report <file.html>] [--evidence <file.json>]
@@ -50,6 +51,46 @@ dotnet run --project src/InfraSpecKit.Cli -- render samples/starter.yaml --catal
 - 型制約や組織ルールは推定しない。生成直後は全項目が API 未登録となる。`--strict` の結果は表示名を編集しても変わらない。
 
 成功は終了 0。設計の検証失敗やカタログに変換できない入力（空白の入った型、マスクされたパスなど）は終了 1。引数の誤り、入出力や実行上の失敗は終了 2。エラーは標準エラーに表示する。
+
+## 表示名の不足を確認する
+
+開発版の `catalog coverage` は、設計 YAML と明示したカタログを読み、Excel・HTML 帳票で日本語名が付かない設定パスを列挙する。ファイルの作成や更新、クラウド接続は行わない。公開版 0.2.0 は未対応。
+
+上の手順で注文数だけを編集した場合は、同じディレクトリを指定する。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- catalog coverage samples/starter.yaml --catalog reports/catalogs
+```
+
+```text
+example | Example.Provider/widgets | API 2099-01-01 | matched draft | missing 1/2
+  /properties/publicAccess
+Display names: incomplete
+```
+
+`missing 1/2` は2項目のうち1項目に表示名が必要という意味。対象パスの `name.ja` を「外部からのアクセス」に変えて再実行すると `complete` になる。英語名のみ、パスと同じ仮名、保護のため非表示になった名前は不足として扱う。日本語の文字種や翻訳の品質は判定しない。
+
+### CI での確認
+
+リポジトリのルートで Release ビルド済みの場合、次の例は [表示定義済みのカタログ](../samples/display-catalogs/starter.catalog.yaml) を使うため終了 0 になる。自分の設計とカタログに置き換え、CI で終了コードをそのまま扱える。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -c Release --no-build -- catalog coverage samples/starter.yaml --catalog samples/display-catalogs --format json
+```
+
+| 終了 | `status` | 確認する内容 |
+| --- | --- | --- |
+| 0 | `complete` | 全グループで表示名が揃った |
+| 1 | `incomplete` | `groups[].missingPaths` を確認。型未登録や API 版不一致の場合は対応する定義を用意する |
+| 2 | `error` | 入力や検証の問題で集計できない。`groups` は空で、`errorCodes` に原因を示す。引数自体が不正な場合は標準エラーに使い方を表示し、JSON は出さない |
+
+[出力スキーマ](../schemas/catalog-coverage.schema.json) の `groups` は provider・リソース型・API 版の順に文字列の序数順で並ぶ。`totalPaths` はその組み合わせで帳票に現れるパスの重複を除いた件数。`missingPaths` は各リソースの `expected` を起点とする JSON Pointer を重複なく序数順で返す。配列の添字は設計上の位置を示す。
+
+各グループの `status` は `matched`（適用した版は `catalogVersion`）、`notFound`（型未登録）、`apiVersionMismatch`（API 版不一致）のいずれか。後二者は他の定義を流用せず、全項目を不足とする。複数のカタログ版が該当する場合は `--catalog-version` で指定する。指定先の破損・重複、選択した版がない場合、設計や組織ルールの違反は終了 2 になる。[診断コード](validation-rules.md) と同じ入力での `validate` を確認する。
+
+設定値、照合キーの実値、論理 ID は表示しない。自動保護と**一致した**カタログの機密指定は親パスまでを対象とする。型、版、パス自体を安全に表示できない場合は `protectedIdentifier` で集計を停止する。マップのキーに秘密を含めない。
+
+表示名を付けても API の検証範囲は変わらない。API の定義漏れは別途 `validate --catalog <path> --strict` で検査する。`catalog coverage` では `--strict` を受け付けない。
 
 ## 構成テスト
 
@@ -154,4 +195,4 @@ dotnet run --project src/InfraSpecKit.Cli -- render samples/starter.yaml --catal
 
 [実行手順](../README.md)・[診断コード](validation-rules.md)
 
-`catalog list`、`catalog describe`、`catalog coverage` は候補であり、現行 CLI では使用できない。
+`catalog list`、`catalog describe` は候補であり、現行 CLI では使用できない。

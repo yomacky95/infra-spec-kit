@@ -6,7 +6,7 @@
 
 [Milestone v0.3.0](https://github.com/yomacky95/infra-spec-kit/milestone/10) では、独自リソースの表示カタログを作りやすくする。公開時期は未定。
 
-開発版では `init` で作った設計から [`catalog scaffold` でひな形を生成](cli-reference.md#表示カタログのひな形を生成する)し、`/properties/capacity` に「同時に受け付ける注文数」と名付けて Excel と HTML に表示できる。[カタログ 1.1](catalog-format.md#表示名だけで始める) では表示定義だけで帳票を作れる。続いて、表示名の不足確認に対応する。
+開発版では `init` で作った設計から [`catalog scaffold` でひな形を生成](cli-reference.md#表示カタログのひな形を生成する)し、`/properties/capacity` に「同時に受け付ける注文数」と名付けて Excel と HTML に表示できる。[カタログ 1.1](catalog-format.md#表示名だけで始める) では表示定義だけで帳票を作れる。[`catalog coverage`](cli-reference.md#表示名の不足を確認する) で未編集の項目や、新しく追加された項目の表示名を確認できる。
 
 | Issue | 完了の目安 |
 | --- | --- |
@@ -15,7 +15,7 @@
 | [#44 表示名の不足確認](https://github.com/yomacky95/infra-spec-kit/issues/44) | 設計の追加項目について、命名が必要な箇所を人と CI が確認できる |
 | [#45 導入手順と配布検証](https://github.com/yomacky95/infra-spec-kit/issues/45) | .NET Tool と単体版でひな形から帳票までを試し、0.2.0 との互換性を確認する |
 
-#42 の後で #43 と #44 を進め、#45 でまとめて検証する。業務上の意味と制約は利用者が定義する。クラウドへの接続や特定の型に依存する処理は追加しない。
+#45 で #42〜#44 の導入手順と両配布形式の互換性をまとめて検証する。業務上の意味と制約は利用者が定義する。クラウドへの接続や特定の型に依存する処理は追加しない。
 
 ## M10 — 0.2.0 の実績
 

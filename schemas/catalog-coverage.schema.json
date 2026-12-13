@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InfraSpecKit catalog display coverage 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "groups", "errorCodes"],
+  "properties": {
+    "status": { "enum": ["complete", "incomplete", "error"] },
+    "groups": { "type": "array", "items": { "$ref": "#/$defs/group" } },
+    "errorCodes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^(ISK[0-9]{3}|protectedIdentifier)$" }
+    }
+  },
+  "if": { "properties": { "status": { "const": "error" } } },
+  "then": {
+    "properties": { "groups": { "maxItems": 0 }, "errorCodes": { "minItems": 1 } }
+  },
+  "else": {
+    "properties": { "groups": { "minItems": 1 }, "errorCodes": { "maxItems": 0 } },
+    "if": { "properties": { "status": { "const": "complete" } } },
+    "then": { "properties": { "groups": { "items": { "properties": { "missingPaths": { "maxItems": 0 } } } } } },
+    "else": { "properties": { "groups": { "contains": { "properties": { "missingPaths": { "minItems": 1 } } } } } }
+  },
+  "$defs": {
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "resourceType", "apiVersion", "status", "catalogVersion", "totalPaths", "missingPaths"],
+      "properties": {
+        "provider": { "type": "string", "minLength": 1 },
+        "resourceType": { "type": "string", "minLength": 1 },
+        "apiVersion": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["matched", "notFound", "apiVersionMismatch"] },
+        "catalogVersion": { "type": ["string", "null"], "minLength": 1 },
+        "totalPaths": { "type": "integer", "minimum": 1 },
+        "missingPaths": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^/(?:[^~]|~[01])*$" }
+        }
+      },
+      "if": { "properties": { "status": { "const": "matched" } } },
+      "then": { "properties": { "catalogVersion": { "type": "string" } } },
+      "else": { "properties": { "catalogVersion": { "type": "null" }, "missingPaths": { "minItems": 1 } } }
+    }
+  }
+}

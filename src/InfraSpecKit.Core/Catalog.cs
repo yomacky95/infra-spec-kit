@@ -5,7 +5,17 @@ namespace InfraSpecKit.Core;
 
 public sealed record CatalogSource(string File, string Yaml);
 
-internal sealed record CatalogKey(string Provider, string ResourceType, string ApiVersion);
+internal sealed record CatalogKey(string Provider, string ResourceType, string ApiVersion)
+{
+    // Keep the index for the corresponding catalog match in the validation result.
+    public static IEnumerable<IGrouping<CatalogKey, (int Index, DesignResource Resource)>> Groups(Design design) =>
+        design.Resources.Select((resource, index) => (Index: index, Resource: resource))
+            .GroupBy(item => new CatalogKey(item.Resource.Target?.Provider ?? design.Provider,
+                item.Resource.Type, item.Resource.ApiVersion))
+            .OrderBy(g => g.Key.Provider, StringComparer.Ordinal)
+            .ThenBy(g => g.Key.ResourceType, StringComparer.Ordinal)
+            .ThenBy(g => g.Key.ApiVersion, StringComparer.Ordinal);
+}
 
 internal sealed record Catalog(
     CatalogKey Key, string Version, string File, string? ResourceLabel,
