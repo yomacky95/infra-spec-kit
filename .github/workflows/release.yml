@@ -1,0 +1,107 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful manual CI run ID on main
+        required: true
+        type: string
+      tag:
+        description: Version tag (e.g. v0.1.0)
+        required: true
+        type: string
+      destination:
+        description: Preview or publish to one approved destination
+        type: choice
+        required: true
+        default: preview
+        options: [preview, nuget, github]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: infraspeckit-release
+  cancel-in-progress: false
+
+env:
+  CANDIDATE_RUN: ${{ inputs.run_id }}
+  RELEASE_TAG: ${{ inputs.tag }}
+
+jobs:
+  preview:
+    if: github.repository == 'yomacky95/infra-spec-kit' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify candidate and preview release notes
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/Prepare-Release.ps1 -Mode preview
+      - name: Reject publication from private repositories
+        if: inputs.destination != 'preview' && github.event.repository.visibility != 'public'
+        run: exit 1
+
+  nuget:
+    needs: preview
+    if: inputs.destination == 'nuget' && github.event.repository.visibility == 'public'
+    environment: nuget
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Recheck approval, tag and original files
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_RUN_ID: ${{ vars.APPROVED_RUN_ID }}
+        run: ./scripts/Prepare-Release.ps1 -Mode nuget
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Push the tested tool once
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "artifacts/release/packages/infraspeckit.${RELEASE_TAG#v}.nupkg" \
+            --source https://api.nuget.org/v3/index.json
+
+  github-release:
+    needs: preview
+    if: inputs.destination == 'github' && github.event.repository.visibility == 'public'
+    environment: github-release
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Recheck approval, tag and original files
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_RUN_ID: ${{ vars.APPROVED_RUN_ID }}
+        run: ./scripts/Prepare-Release.ps1 -Mode github
+      - name: Create release with all files covered by SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$RELEASE_TAG" --verify-tag --title "InfraSpecKit $RELEASE_TAG" \
+            --notes-file artifacts/release/notes.md artifacts/release/packages/*

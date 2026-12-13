@@ -12,6 +12,7 @@
 | [M6](https://github.com/yomacky95/infra-spec-kit/milestone/6) | 汎用 JSON 比較とオフライン構成テスト | [#12 保存 JSON 比較](https://github.com/yomacky95/infra-spec-kit/issues/12) |
 | [M7](https://github.com/yomacky95/infra-spec-kit/milestone/7) | 読み取り専用の Azure 実測取得 | [#13 ARM GET](https://github.com/yomacky95/infra-spec-kit/issues/13) |
 | [M8](https://github.com/yomacky95/infra-spec-kit/milestone/8) | テスト報告書・差分・エビデンス | [#14 報告書と差分](https://github.com/yomacky95/infra-spec-kit/issues/14) |
+| M9 | [OSS 初公開とリリース自動化](release.md) | [#10 配布候補の生成と検証](https://github.com/yomacky95/infra-spec-kit/issues/10) の後続。公開は別途承認 |
 
 ## 実装の順序
 
@@ -24,6 +25,6 @@
 
 M1〜M8 はマージ済み。初公開準備では [初回の操作](tutorial.md)、[AI エージェントによる利用](../.agents/skills/use-infraspeckit/SKILL.md)、[配布物と履歴の検査](distribution.md#公開前の確認) を確認する。残っている確認事項は [開発状況](development-status.md) を参照する。
 
-M4 の検証が終わるまでは Private で開発する。0.1.0 の初公開前に README の再現性、実際の同梱物とライセンス、脆弱性の報告窓口を確認する。Git の全履歴、Issues、PR、Actions のログと成果物も機密情報の検査対象とする。
+初公開の準備中は Private で開発する。0.1.0 の初公開前に README の再現性、実際の同梱物とライセンス、脆弱性の報告窓口を確認する。Git の全履歴、Issues、PR、Actions のログと成果物も機密情報の検査対象とする。
 
 M4 の完了は公開判断の材料となる。Public 化、NuGet.org へのパッケージ送信、GitHub Releases の公開はそれぞれ所有者の明示承認を得て行う。

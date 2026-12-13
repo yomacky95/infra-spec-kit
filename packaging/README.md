@@ -4,7 +4,22 @@
 
 [Azure 実測](https://github.com/yomacky95/infra-spec-kit/blob/main/docs/azure-test.md)は `test --azure` でローカル対応ファイルを明示した場合に限ります。この機能には Azure CLI のログインが必要です。実環境の変更は行いません。
 
-## 実行方法
+## NuGet.org で 0.1.0 が公開されている場合
+
+NuGet.org で公開元とバージョンを確認してから、.NET 10 SDK のある環境で実行します。単発で使う場合は次のコマンドを使います。
+
+```sh
+dnx infraspeckit@0.1.0 -- --help
+```
+
+継続して使う場合はグローバルツールとしてインストールできます。
+
+```sh
+dotnet tool install --global infraspeckit --version 0.1.0
+infraspeckit --help
+```
+
+## ローカル配布物の実行方法
 
 - .NET Tool 版は .NET 10 SDK を使います。取得した nupkg があるディレクトリで次を実行します。公開前のローカルフィードだけを参照します。
 
