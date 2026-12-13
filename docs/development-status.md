@@ -1,6 +1,14 @@
 # 開発状況
 
-## 2026-12-14 — プロジェクトへの Skill 導入（未リリース）
+## 2026-12-14 — 0.3.1 公開
+
+[タグ v0.3.1 のリリース](https://github.com/yomacky95/infra-spec-kit/actions/runs/49138749066)が成功した。[PR #53](https://github.com/yomacky95/infra-spec-kit/pull/53) と [#54](https://github.com/yomacky95/infra-spec-kit/pull/54) を含むコミット `aa1b681` から [.NET Tool](https://www.nuget.org/packages/infraspeckit/0.3.1) と [単体版](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.3.1) を公開した。
+
+- タグの CI で6環境の検査に合格した。同梱ランタイムは .NET 10.0.16。成果物 `16686463512` のハッシュ・版・コミットを確認し、GitHub Releases の添付9件、SHA256SUMS の8件、リリースノートを照合した。NuGet.org の所有者と署名を確認し、署名を除く59ファイルが一致した。
+- 公開後に Windows x64 で NuGet.org の `dnx` と GitHub Releases の単体版を実行した。両方で Codex、Claude Code、GitHub Copilot 向けの導入、Excel と HTML の日本語表示、同梱の構成テスト8件合格を確認した。注文受付の例は初回2件合格、変更時1件不一致、復元後2件合格。表示カタログの未編集2件も確認した。
+- 公開版での各エージェントの自動選択、Azure 実測、他 OS での公開後の再実行は未確認。配布用のコード署名と macOS 公証は未実施。
+
+## 2026-12-14 — プロジェクトへの Skill 導入（公開前の検査）
 
 [`skill install`](cli-reference.md#プロジェクトに-skill-を導入する) で Codex、Claude Code、GitHub Copilot のいずれかを選び、手順・入力スキーマ・ストレージの資料をローカルに導入できる。既存の同名フォルダーは保護する。公開済み 0.3.0 の機能には含まれない。
 

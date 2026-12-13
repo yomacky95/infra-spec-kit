@@ -1,6 +1,10 @@
 # ロードマップ
 
-[0.3.0](../CHANGELOG.md#030) は 2026-12-14 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
+[0.3.1](../CHANGELOG.md#031) は 2026-12-14 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
+
+## 0.3.1 の実績
+
+[PR #53](https://github.com/yomacky95/infra-spec-kit/pull/53) で、プロジェクト内にエージェント用の Skill と資料を導入する [`skill install`](cli-reference.md#プロジェクトに-skill-を導入する) を追加した。Codex、Claude Code、GitHub Copilot を選択できる。Azure の設計をレビューするときは、エージェントが公式 ARM 定義の必須項目を確認する。
 
 ## M11 — 0.3.0 の実績
 

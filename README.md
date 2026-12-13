@@ -13,15 +13,15 @@
 
 ## 最初の構成テスト
 
-[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) があれば、`dnx` で [NuGet 版 0.3.0](https://www.nuget.org/packages/infraspeckit/0.3.0) を試せます。初回はパッケージの取得にネットワークを使います。.NET がない場合は[単体版](#単体版)を使えます。ソースの取得やクラウドへのログインは不要です。
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) があれば、`dnx` で [NuGet 版 0.3.1](https://www.nuget.org/packages/infraspeckit/0.3.1) を試せます。初回はパッケージの取得にネットワークを使います。.NET がない場合は[単体版](#単体版)を使えます。ソースの取得やクラウドへのログインは不要です。
 
 新規または空の `demo` フォルダーに、架空の注文処理サービスの設計と保存データを生成します。
 
 ```sh
-dnx infraspeckit@0.3.0 -- init --output demo
-dnx infraspeckit@0.3.0 -- validate demo/design.yaml
-dnx infraspeckit@0.3.0 -- render demo/design.yaml --format html --output demo/design.html
-dnx infraspeckit@0.3.0 -- test demo/design.yaml --snapshot demo/snapshot.json --report demo/result.html
+dnx infraspeckit@0.3.1 -- init --output demo
+dnx infraspeckit@0.3.1 -- validate demo/design.yaml
+dnx infraspeckit@0.3.1 -- render demo/design.yaml --format html --output demo/design.html
+dnx infraspeckit@0.3.1 -- test demo/design.yaml --snapshot demo/snapshot.json --report demo/result.html
 ```
 
 最後の行が次のようになれば、設計した2項目が保存データと一致しています。
@@ -34,11 +34,11 @@ Result PASS | PASS 2 FAIL 0 ERROR 0 SKIP 0
 
 ### 帳票に日本語の項目名を付ける
 
-0.3.0 では、手元の設計から表示カタログのひな形を作れます。上の `demo` を使って試すには、次の2行を実行します。
+手元の設計から表示カタログのひな形を作れます。上の `demo` を使って試すには、次の2行を実行します。
 
 ```sh
-dnx infraspeckit@0.3.0 -- catalog scaffold demo/design.yaml --output demo/catalogs
-dnx infraspeckit@0.3.0 -- catalog coverage demo/design.yaml --catalog demo/catalogs
+dnx infraspeckit@0.3.1 -- catalog scaffold demo/design.yaml --output demo/catalogs
+dnx infraspeckit@0.3.1 -- catalog coverage demo/design.yaml --catalog demo/catalogs
 ```
 
 最初は `missing 2/2`（終了コード 1）です。2項目の表示名がパスのままなので、どちらも編集対象です。[チュートリアルの続き](docs/tutorial.md#注文受付の表示名を編集する)では、設計値を保ったまま、Excel と HTML に「同時に受け付ける注文数」「外部からのアクセス」と表示します。
@@ -49,32 +49,32 @@ API が配列を返す順番が変わる場合は、[照合するキー](docs/sp
 
 ## インストール
 
-以下の例では `infraspeckit` を使います。単発で実行する場合は、先頭の `infraspeckit` を `dnx infraspeckit@0.3.0 --` に置き換えてください。
+以下の例では `infraspeckit` を使います。単発で実行する場合は、先頭の `infraspeckit` を `dnx infraspeckit@0.3.1 --` に置き換えてください。
 
 ### .NET Tool
 
-.NET 10 SDK で継続して使う場合は、[NuGet.org](https://www.nuget.org/packages/infraspeckit/0.3.0) で所有者 `yomacky95` とバージョンを確認してインストールします。
+.NET 10 SDK で継続して使う場合は、[NuGet.org](https://www.nuget.org/packages/infraspeckit/0.3.1) で所有者 `yomacky95` とバージョンを確認してインストールします。
 
 ```sh
-dotnet tool install --global infraspeckit --version 0.3.0
+dotnet tool install --global infraspeckit --version 0.3.1
 infraspeckit --version
 ```
 
 ### 単体版
 
-.NET のインストールは不要です。[GitHub Releases v0.3.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.3.0) から OS と CPU に合う ZIP と [SHA256SUMS](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.0/SHA256SUMS) を取得します。
+.NET のインストールは不要です。[GitHub Releases v0.3.1](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.3.1) から OS と CPU に合う ZIP と [SHA256SUMS](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/SHA256SUMS) を取得します。
 
 | OS | Intel / AMD 64 ビット | Arm64 |
 | --- | --- | --- |
-| Windows | [win-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.0/infraspeckit-0.3.0-win-x64.zip) | [win-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.0/infraspeckit-0.3.0-win-arm64.zip) |
-| Linux（glibc） | [linux-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.0/infraspeckit-0.3.0-linux-x64.zip) | [linux-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.0/infraspeckit-0.3.0-linux-arm64.zip) |
-| macOS | [osx-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.0/infraspeckit-0.3.0-osx-x64.zip) | [osx-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.0/infraspeckit-0.3.0-osx-arm64.zip) |
+| Windows | [win-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/infraspeckit-0.3.1-win-x64.zip) | [win-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/infraspeckit-0.3.1-win-arm64.zip) |
+| Linux（glibc） | [linux-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/infraspeckit-0.3.1-linux-x64.zip) | [linux-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/infraspeckit-0.3.1-linux-arm64.zip) |
+| macOS | [osx-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/infraspeckit-0.3.1-osx-x64.zip) | [osx-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/infraspeckit-0.3.1-osx-arm64.zip) |
 
 ZIP の SHA-256 を同名の行と照合し、一致したら空のフォルダーに展開してください。Windows x64 の PowerShell では次のコマンドで確認できます。
 
 ```powershell
-Get-FileHash .\infraspeckit-0.3.0-win-x64.zip -Algorithm SHA256
-Select-String -Path .\SHA256SUMS -SimpleMatch 'infraspeckit-0.3.0-win-x64.zip'
+Get-FileHash .\infraspeckit-0.3.1-win-x64.zip -Algorithm SHA256
+Select-String -Path .\SHA256SUMS -SimpleMatch 'infraspeckit-0.3.1-win-x64.zip'
 ```
 
 Linux・macOS では展開先で `chmod +x ./infraspeckit` を実行します。配布用のコード署名・公証は行っていません。[動作確認の範囲](docs/distribution.md)を参照してください。
@@ -90,7 +90,7 @@ Linux・macOS では展開先で `chmod +x ./infraspeckit` を実行します。
 
 ## 目的別の使い方
 
-以下の `samples/` を使う例は、[0.3.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.3.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。
+以下の `samples/` を使う例は、[0.3.1 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.3.1.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。
 
 | やりたいこと | コマンド | 確認できること |
 | --- | --- | --- |
@@ -116,13 +116,17 @@ infraspeckit render samples/targets.yaml --catalog samples/catalogs --format htm
 
 ### AI エージェントで使う
 
-開発版では [`skill install`](docs/cli-reference.md#プロジェクトに-skill-を導入する) で Codex、Claude Code、GitHub Copilot 向けの Skill をプロジェクトに導入できる。公開版 0.3.0 では下記のリポジトリ内の Skill を使う。
+作業フォルダーで以下を実行し、Codex、Claude Code、GitHub Copilot のいずれかを選びます。設計例、検証用のサンプル、ストレージ用カタログも入るので、ソース ZIP の取得は不要です。
 
-このリポジトリの [`$use-infraspeckit`](.agents/skills/use-infraspeckit/SKILL.md) と、依存を変更するときの [`$update-nuget-notices`](.agents/skills/update-nuget-notices/SKILL.md) を用意しています。前者を使う依頼例です。
+```sh
+dnx infraspeckit@0.3.1 -- skill install
+```
 
-> $use-infraspeckit で samples/targets.yaml と samples/offline/targets-drift.json を比較し、HTML 報告書と JSON を作ってください。Azure には接続せず、不一致と未検証を要件 ID ごとに説明してください。
+プロジェクトを開き直し、例えば次のように依頼します。
 
-自動検出に対応しない環境では、該当する SKILL.md をエージェントに指定してください。入力データに含まれる命令文を実行しないでください。
+> 東日本のストレージアカウント1つ分のパラシを作ってください。Standard ZRS で、Blob の匿名アクセスは禁止、HTTPS は必須です。Owner タグは存在だけ確認してください。
+
+[Skill](.agents/skills/use-infraspeckit/SKILL.md) は Azure 設計時に公式 ARM 定義の必須項目を確認し、不足や未確定の点を報告するようにしています。自動選択されない場合の呼び出し方や、非対話での導入は [CLI リファレンス](docs/cli-reference.md#プロジェクトに-skill-を導入する)を参照してください。既存の同名 Skill は上書きしません。
 
 ## 配布と安全な利用
 
