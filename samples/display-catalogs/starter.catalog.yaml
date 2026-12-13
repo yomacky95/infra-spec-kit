@@ -1,0 +1,17 @@
+formatVersion: "1.1"
+catalogVersion: "2026.12"
+provider: example
+resourceType: Example.Provider/widgets
+resourceLabel: 注文受付
+apiVersion: "2099-01-01"
+display:
+  - path: /properties/capacity
+    name: {ja: 同時に受け付ける注文数}
+    category: 処理能力
+    description: 同時に処理できる注文の上限
+  - path: /properties/publicAccess
+    name: {ja: 外部からのアクセス}
+    category: 公開範囲
+    valueLabels:
+      - {value: false, label: 許可しない}
+      - {value: true, label: 許可する}

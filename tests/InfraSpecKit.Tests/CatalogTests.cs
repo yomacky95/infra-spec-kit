@@ -11,9 +11,94 @@ public class CatalogTests
     private static readonly string Spec = Sample("widgets.yaml");
     private static readonly string Widgets = Sample("catalogs/widgets.catalog.yaml");
     private static readonly string Storage = Sample("catalogs/storage.catalog.yaml");
+    private static readonly string StorageDisplay = Sample("display-catalogs/storage.catalog.yaml");
 
     private static ValidationResult Validate(string yaml) =>
         SpecificationValidator.Validate(Spec, "spec.yaml", [new("catalog.yaml", yaml)]);
+
+    [Theory]
+    [InlineData("1.0", "display: [{path: /a, name: {ja: A}}]", "ISK201", "/properties")]
+    [InlineData("1.1", "", "ISK201", "/properties")]
+    [InlineData("1.1", "policy: [{path: /a, required: true}]", "ISK201", "/properties")]
+    [InlineData("1.1", "display: []", "ISK204", "/display")]
+    [InlineData("1.1", "display: null", "ISK203", "/display")]
+    [InlineData("1.1", "display: [{path: /a, name: {}}]", "ISK204", "/display/0/name")]
+    [InlineData("1.1", "display: [{path: /a, name: {ja: A}}, {path: /a, name: {ja: B}}]", "ISK301", "/display/1/path")]
+    [InlineData("1.1", "properties: []\ndisplay: [{path: /a, name: {ja: A}}]", "ISK204", "/properties")]
+    public void RejectsInvalidDisplayCatalogs(string version, string sections, string code, string path)
+    {
+        string header = $"""
+            formatVersion: "{version}"
+            catalogVersion: v1
+            provider: azure
+            resourceType: Example.Provider/widgets
+            apiVersion: "2099-01-01"
+            """;
+        var result = Validate(header + "\n" + sections);
+        var error = Assert.Single(result.Diagnostics);
+        Assert.Equal((code, path), (error.Code, error.Path));
+        Assert.Null(result.Catalogs);
+    }
+
+    [Fact]
+    public void Format11StillAcceptsApiDefinitionsWithoutDisplay()
+    {
+        var result = Validate("""
+            formatVersion: "1.1"
+            catalogVersion: v1
+            provider: azure
+            resourceType: Example.Provider/widgets
+            apiVersion: "2099-01-01"
+            properties: [{path: /properties/capacity, type: integer}]
+            """);
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(["/properties/featureEnabled"], Assert.Single(result.Catalogs!).UnregisteredPaths);
+    }
+
+    [Fact]
+    public void PolicyMaskPreventsValueLabelsFromRevealingTheValueWithoutApiDefinitions()
+    {
+        string yaml = StorageDisplay.TrimEnd() + "\npolicy: [{path: /location, sensitive: true}]";
+        var result = SpecificationValidator.ReadDesign(Sample("storage.yaml"), "spec.yaml",
+            out var design, [new("display.yaml", yaml)]);
+        Assert.Empty(result.Diagnostics);
+        var location = Assert.Single(design!.Resources).Parameters.Single(p => p.Path == "/location");
+        Assert.True(location.IsMasked);
+        Assert.Equal("[MASKED]", location.Value);
+        Assert.Equal("[MASKED]", location.DisplayValue);
+    }
+
+    [Fact]
+    public void FormatVersionDoesNotDisambiguateCatalogsOrOverrideApiVersion()
+    {
+        string spec = Sample("storage.yaml");
+        var display = new CatalogSource("display.yaml", StorageDisplay);
+        var duplicate = SpecificationValidator.Validate(spec, "spec.yaml", [new("api.yaml", Storage), display]);
+        Assert.Equal("ISK303", Assert.Single(duplicate.Diagnostics).Code);
+
+        string other = spec.Replace("2025-08-01", "2025-08-02");
+        var result = SpecificationValidator.ReadDesign(other, "spec.yaml", out var design, [display]);
+        Assert.Equal("apiVersionMismatch", Assert.Single(result.Catalogs!).Status);
+        Assert.Equal("/location", Assert.Single(design!.Resources).Parameters[0].Name);
+        var strict = SpecificationValidator.Validate(other, "spec.yaml", [display], strict: true);
+        Assert.Equal("ISK408", Assert.Single(strict.Diagnostics).Code);
+    }
+
+    [Fact]
+    public void DisplayCanBeExtendedWithPolicyAndApiConstraintsIndependently()
+    {
+        string spec = Sample("storage.yaml");
+        string yaml = StorageDisplay.TrimEnd() + "\npolicy: [{path: /location, forbiddenValues: [japaneast]}]";
+        ValidationResult Check(string catalog) =>
+            SpecificationValidator.Validate(spec, "spec.yaml", [new("catalog.yaml", catalog)]);
+
+        var policy = Check(yaml);
+        Assert.Equal("ISK405", Assert.Single(policy.Diagnostics).Code);
+        Assert.Contains("/location", Assert.Single(policy.Catalogs!).UnregisteredPaths);
+        var combined = Check(yaml + "\nproperties: [{path: /location, type: integer}]");
+        Assert.Equal(["ISK402", "ISK405"], combined.Diagnostics.Select(d => d.Code));
+        Assert.DoesNotContain("/location", Assert.Single(combined.Catalogs!).UnregisteredPaths);
+    }
 
     [Theory]
     [InlineData("[{value: 1, label: a}, {value: 1.0, label: b}]", "ISK307")]

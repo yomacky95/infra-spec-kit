@@ -30,6 +30,25 @@ public sealed class HtmlRenderTests : IDisposable
         Assert.Single(doc.Descendants("section"), s => (string?)s.Attribute("id") == id);
 
     [Theory]
+    [InlineData("starter.yaml", "html", "外部からのアクセス", "許可しない")]
+    [InlineData("starter.yaml", "test-spec", "外部からのアクセス", "false")]
+    [InlineData("storage.yaml", "html", "配置リージョン", "東日本")]
+    [InlineData("storage.yaml", "test-spec", "配置リージョン", "japaneast")]
+    public void DisplayOnlyCatalogLabelsRowsAndPreservesTestValues(string file, string format,
+        string name, string primary)
+    {
+        string yaml = File.ReadAllText(Sample(file)).Replace("expected:", "expected:\n      password: hidden-value");
+        File.WriteAllText(PathTo(file), yaml);
+        Render(format, PathTo(file), "report.html", 0, "--catalog", Sample("display-catalogs"));
+        string html = File.ReadAllText(PathTo("report.html"));
+        Assert.DoesNotContain("hidden-value", html);
+        var section = Section(XDocument.Parse(html), "r01");
+        Assert.Contains("[MASKED]", section.Value);
+        var row = Assert.Single(section.Descendants("tr"), r => r.Value.Contains(name));
+        Assert.Equal(primary, row.Descendants("strong").Single().Value);
+    }
+
+    [Theory]
     [InlineData("html", false)]
     [InlineData("html", true)]
     [InlineData("test-spec", false)]

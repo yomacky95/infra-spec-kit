@@ -114,6 +114,22 @@ public sealed class RenderTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("starter.yaml", "注文受付", "処理能力", "同時に受け付ける注文数", "10", "同時に処理できる注文の上限")]
+    [InlineData("storage.yaml", "ストレージ アカウント", "基本設定", "配置リージョン", "東日本", "データを保存する主なリージョン")]
+    public void DisplayOnlyCatalogPopulatesParameterSheet(string file, string title, string category,
+        string name, string value, string description)
+    {
+        string yaml = File.ReadAllText(Sample(file)).Replace("expected:", "expected:\n      password: hidden-value");
+        Render(Input(file, yaml), 0, "--catalog", Sample("display-catalogs"));
+        using var book = new XLWorkbook(Output);
+        var sheet = book.Worksheet(title);
+        var row = Assert.Single(sheet.RowsUsed(), r => r.Cell(2).GetString() == name);
+        Assert.Equal([category, name, value, description], row.Cells(1, 4).Select(c => c.GetString()));
+        Assert.Contains(sheet.CellsUsed(), c => c.GetString() == "[MASKED]");
+        Assert.DoesNotContain(book.Worksheets.SelectMany(s => s.CellsUsed()), c => c.GetString().Contains("hidden-value"));
+    }
+
     [Fact]
     public void HistorySampleLinksTheOverviewAndDatedDetails()
     {
@@ -334,6 +350,7 @@ public sealed class RenderTests : IDisposable
         Render(Sample("invalid.yaml"), 1);
         Render(Sample("widgets.yaml"), 1, "--catalog", Sample("invalid-catalog.yaml"));
         Render(Sample("widgets.yaml"), 1, "--catalog", Sample("catalogs"), "--strict");
+        Render(Sample("starter.yaml"), 1, "--catalog", Sample("display-catalogs"), "--strict");
         Render(Sample("missing.yaml"), 2);
         Assert.Empty(Directory.GetFiles(directory));
     }

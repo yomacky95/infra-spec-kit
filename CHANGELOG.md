@@ -1,5 +1,9 @@
 # 変更履歴
 
+## 未リリース
+
+- [カタログ形式 1.1](docs/catalog-format.md#表示名だけで始める) で、API の型定義を用意せずに Excel・HTML 設計書とテスト仕様書に表示名を付けられるようにした。形式 1.0 も引き続き使用できる。
+
 ## 0.2.0
 
 2026-12-13 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.2.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.2.0)

@@ -119,7 +119,7 @@ infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence 
 }
 ```
 
-`matched` は型と版に一致する定義があることを示す。検証の成否は `valid` で判定する。`notFound`（型未登録）と `apiVersionMismatch`（API 版不一致）では file と catalogVersion が null になり、そのリソースの設計値と組織ルールは検査しない。
+`matched` は型と版に一致する定義があることを示す。[表示名だけのカタログ](catalog-format.md#表示名だけで始める)でも一致する。検証の成否は `valid` で、API 定義の対象外は `unregisteredPaths` で確認する。`notFound`（型未登録）と `apiVersionMismatch`（API 版不一致）では file と catalogVersion が null になり、そのリソースの設計値と組織ルールは検査しない。
 
 `unregisteredPaths` は各 `expected` からの JSON Pointer。値の末端（空のマップ・配列を含む）のうち、API 定義に一致するパスがないものを列挙する。定義済みパスの親コンテナは除く。値そのものは出力しない。
 

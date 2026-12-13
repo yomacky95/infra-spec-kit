@@ -45,6 +45,27 @@ public class CliTests
     }
 
     [Theory]
+    [InlineData("starter.yaml", 2, "/properties/capacity")]
+    [InlineData("storage.yaml", 7, "/location")]
+    public void DisplayOnlyCatalogReportsEveryPathAsUnregistered(string file, int count, string labeledPath)
+    {
+        string catalog = Sample("display-catalogs");
+        var partial = ResultJson(Sample(file), 0, "--catalog", catalog);
+        var match = Assert.Single(partial.GetProperty("catalogs").EnumerateArray());
+        Assert.Equal("matched", match.GetProperty("status").GetString());
+        var paths = match.GetProperty("unregisteredPaths").EnumerateArray().Select(p => p.GetString()).ToArray();
+        Assert.Equal(count, paths.Length);
+        Assert.Contains(labeledPath, paths);
+
+        var strict = ResultJson(Sample(file), 1, "--catalog", catalog, "--strict");
+        Assert.Equal(partial.GetProperty("catalogs").GetRawText(), strict.GetProperty("catalogs").GetRawText());
+        var diagnostics = strict.GetProperty("diagnostics").EnumerateArray().ToArray();
+        Assert.All(diagnostics, d => Assert.Equal("ISK406", d.GetProperty("code").GetString()));
+        Assert.Equal(paths.Order(StringComparer.Ordinal).Select(p => "/resources/0/expected" + p),
+            diagnostics.Select(d => d.GetProperty("path").GetString()));
+    }
+
+    [Theory]
     [InlineData("invalid-catalog.yaml", 1, "ISK301")]
     [InlineData("no-definition.yaml", 2, "ISK001")]
     [InlineData("https://example.invalid/catalog.yaml", 2, "ISK001")]
