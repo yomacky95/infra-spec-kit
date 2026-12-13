@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> 現在の配布は [タグからのリリース](tag-release.md) を参照。以下は 0.1.0 の初回配布時の記録で、旧ワークフロー専用の入力や承認変数は現在使わない。
+
 # 0.1.0 の配布手順
 
 [CI](../.github/workflows/ci.yml) が生成し、6 環境で検証した同じファイルを使う。[Release](../.github/workflows/release.yml) は手動専用。タグや PR のマージでは公開されない。初回は次の順で進める。

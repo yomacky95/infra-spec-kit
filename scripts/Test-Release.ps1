@@ -16,38 +16,61 @@ function Assert-Rejected([scriptblock]$Check, [string]$Reason) {
 
 $repo = 'yomacky95/infra-spec-kit'
 $commit = 'a' * 40
-$run = @{
-    id = 123
-    path = '.github/workflows/ci.yml'
-    event = 'workflow_dispatch'
-    head_repository = @{ full_name = $repo }
-    head_branch = 'main'
-    head_sha = $commit
-    status = 'completed'
-    conclusion = 'success'
-    run_attempt = 1
+$version = Get-ReleaseVersion
+$tag = "v$version"
+$ref = "refs/tags/$tag"
+foreach ($mode in 'check','preview','nuget','github') {
+    Assert-ReleaseSource $repo push $ref $commit $tag $mode
+    Assert-Rejected { Assert-ReleaseSource $repo push refs/heads/main $commit $tag $mode } 'Use a new tag'
+    Assert-Rejected { Assert-ReleaseSource $repo push "$ref-beta" $commit $tag $mode } 'Use a new tag'
+    Assert-Rejected { Assert-ReleaseSource $repo pull_request $ref $commit $tag $mode } 'Use a new tag'
+    Assert-Rejected { Assert-ReleaseSource $repo workflow_dispatch $ref $commit $tag $mode } 'Use a new tag'
+    if ($mode -in 'check','preview') {
+        Assert-ReleaseSource $repo workflow_dispatch refs/heads/main $commit $tag $mode
+    } else {
+        Assert-Rejected { Assert-ReleaseSource $repo workflow_dispatch refs/heads/main $commit $tag $mode } 'Use a new tag'
+    }
 }
-$asset = @{ id = 456; name = 'infraspeckit-candidates'; expired = $false; digest = 'sha256:' + ('0' * 64) }
-Assert-ReleaseSource $run $asset $repo $commit '123'
-foreach ($field in $run.Keys) {
-    $invalid = $run.Clone()
-    $invalid[$field] = 'other'
-    Assert-Rejected { Assert-ReleaseSource $invalid $asset $repo $commit '123' } 'Use a fresh'
+foreach ($invalid in 'v1.0','v01.2.3','v1.2.3-beta','v1.2.3+extra',"v1.2.3`n") {
+    Assert-Rejected { Assert-ReleaseSource $repo push "refs/tags/$invalid" $commit $invalid preview } 'Invalid release'
 }
+Assert-Rejected { Assert-ReleaseSource fork push $ref $commit $tag preview } 'Invalid release'
+Assert-Rejected { Assert-ReleaseSource $repo push $ref bad $tag preview } 'Invalid release'
+
+$asset = @{
+    name = 'infraspeckit-candidates'
+    id = 456
+    expired = $false
+    digest = 'sha256:' + ('0' * 64)
+    workflow_run = @{ id = 123; head_sha = $commit }
+}
+Assert-ReleaseArtifact $asset 456 123 $commit
 foreach ($field in $asset.Keys) {
     $invalid = $asset.Clone()
     $invalid[$field] = 'other'
-    Assert-Rejected { Assert-ReleaseSource $run $invalid $repo $commit '123' } 'Missing, expired'
+    Assert-Rejected { Assert-ReleaseArtifact $invalid 456 123 $commit } 'Expected the original'
 }
-Assert-Publication public 123 123 $commit $commit
-Assert-Rejected { Assert-Publication private 123 123 $commit $commit } 'Publication requires'
-Assert-Rejected { Assert-Publication public '' 123 $commit $commit } 'Publication requires'
-Assert-Rejected { Assert-Publication public '' '' $commit $commit } 'Publication requires'
-Assert-Rejected { Assert-Publication public 124 123 $commit $commit } 'Publication requires'
-Assert-Rejected { Assert-Publication public 123 123 ('b' * 40) $commit } 'Publication requires'
+Assert-Rejected { Assert-ReleaseArtifact $asset 457 123 $commit } 'Expected the original'
+Assert-Rejected { Assert-ReleaseArtifact $asset 456 124 $commit } 'Expected the original'
+Assert-Rejected { Assert-ReleaseArtifact $asset 456 123 ('b' * 40) } 'Expected the original'
 
-$version = ([xml](Get-Content -Raw "$PSScriptRoot/../Directory.Build.props")).Project.PropertyGroup.Version
-$tag = "v$version"
+$targets = @(@{ name = 'nuget'; id = 1 }, @{ name = 'github-release'; id = 2 })
+$reviews = @(@{ state = 'approved'; environments = $targets })
+foreach ($target in $targets) {
+    $name = $target.name
+    $protected = $target.Clone()
+    $protected.protection_rules = @(@{ type = 'required_reviewers'; reviewers = @(@{ type = 'User' }) })
+    Assert-Publication public $name $protected $reviews
+    Assert-Rejected { Assert-Publication private $name $protected $reviews } 'Publication requires'
+    Assert-Rejected { Assert-Publication public $name $target $reviews } 'Publication requires'
+    Assert-Rejected { Assert-Publication public $name $protected @() } 'Publication requires'
+    Assert-Rejected { Assert-Publication public $name $protected @{ state = 'rejected'; environments = $targets } } 'Publication requires'
+    $other = $targets | Where-Object name -ne $name
+    Assert-Rejected { Assert-Publication public $name $protected @{ state = 'approved'; environments = @($other) } } 'Publication requires'
+    $protected.id = 3
+    Assert-Rejected { Assert-Publication public $name $protected $reviews } 'Publication requires'
+}
+
 $manifest = @{ version = $version; commit = $commit }
 $changelog = Get-Content -Raw "$PSScriptRoot/../CHANGELOG.md"
 $notes = Get-ReleaseNotes $manifest $commit $tag ($changelog + "`n## Previous`nOld version")

@@ -6,6 +6,11 @@
 - 公開前に `684b229` の[手動 CI](https://github.com/yomacky95/infra-spec-kit/actions/runs/49071067670)で8ジョブと280テストが成功。[プレビュー](https://github.com/yomacky95/infra-spec-kit/actions/runs/49071431628)は成功し、両公開ジョブはスキップされた。取得した候補のハッシュ、配布文書、Windows での dnx・グローバル導入・単体版を確認した。
 - 次はブランチとタグの保護、[配布環境と Trusted Publishing](release.md) の設定、署名・公証と対応環境の判断。配布対象のコミットで手動 CI とプレビューを再実行する。タグ作成、NuGet.org 送信、GitHub Releases 公開は未実施。
 
+## 2026-12-13 — タグからのリリースと配布先別の承認
+
+- [ADR 0014](adr/0014-tag-release.md) に従い、安定版の新規タグで CI とプレビューを開始し、その後で配布先ごとの承認を求める。[現行手順](tag-release.md) では手動実行は main の予行演習に限定する。アプリの版と NuGet 依存は変更していない。
+- Windows で Release ビルドは警告・エラー0、280テスト成功。書式、依存台帳47件、actionlint 1.7.12 と公開条件の検査が成功。既存の v0.1.0 のタグ、配布物、両環境の承認記録で読み取り専用の照合を行った。新規タグでの起動と承認後の実配布は未実施。
+
 ## 2026-12-13 — M9 リリース自動化
 
 - [#10](https://github.com/yomacky95/infra-spec-kit/issues/10) の後続として、[配布手順](release.md)と [ADR 0013](adr/0013-release.md) を追加。手動 CI で検証した同じファイルをプレビューし、承認済みの配布先にだけ送信する。既定は読み取り専用。README と同梱手順に公開後のインストール例を追加。
