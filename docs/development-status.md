@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-13 — ソース公開と脆弱性の非公開報告
+
+- ソースコードを Public に変更。[非公開報告](../SECURITY.md)を有効化し、公開ページの報告ボタンと未ログイン時のサインイン画面への遷移を確認した。報告は送信していない。Secret scanning、Push protection、Dependabot alerts、Dependabot security updates は有効。
+- 公開前に `684b229` の[手動 CI](https://github.com/yomacky95/infra-spec-kit/actions/runs/49071067670)で8ジョブと280テストが成功。[プレビュー](https://github.com/yomacky95/infra-spec-kit/actions/runs/49071431628)は成功し、両公開ジョブはスキップされた。取得した候補のハッシュ、配布文書、Windows での dnx・グローバル導入・単体版を確認した。
+- 次はブランチとタグの保護、[配布環境と Trusted Publishing](release.md) の設定、署名・公証と対応環境の判断。配布対象のコミットで手動 CI とプレビューを再実行する。タグ作成、NuGet.org 送信、GitHub Releases 公開は未実施。
+
 ## 2026-12-13 — M9 リリース自動化
 
 - [#10](https://github.com/yomacky95/infra-spec-kit/issues/10) の後続として、[配布手順](release.md)と [ADR 0013](adr/0013-release.md) を追加。手動 CI で検証した同じファイルをプレビューし、承認済みの配布先にだけ送信する。既定は読み取り専用。README と同梱手順に公開後のインストール例を追加。
