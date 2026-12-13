@@ -62,6 +62,8 @@
 
 ## 更新と検証
 
+[配布候補の生成](../scripts/New-Distribution.ps1)でも、Tool 内の依存マニフェストと各 RID のビルドが出力した `.deps.json` にある NuGet 依存を版ごとに照合する。「製品」の行と第三者告知に一致しない依存があれば生成を停止する。テスト専用の行だけでは配布を許可しない。ランタイムパックは別途 [配布手順](distribution.md) で検査する。
+
 Azure.Identity 1.21.0 の推移依存に含まれる System.Security.Cryptography.ProtectedData 4.5.0 は、旧形式の nuspec にライセンス URL が記載されている。この版は同梱の LICENSE.TXT（MIT）と THIRD-PARTY-NOTICES.TXT を確認し、両ファイルの SHA-256 が一致する場合のみ台帳に反映する。別の版への変更時は再確認する。
 
 追加・更新・削除のたびに、リポジトリのルートで次の手順を実施する。依存管理用スクリプトには PowerShell 7 を使う。

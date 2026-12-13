@@ -16,8 +16,32 @@ function Read-PackageEntry($Zip, [string]$Name) {
     try { $reader.ReadToEnd() } finally { $reader.Dispose() }
 }
 
+function Test-BundledPackages([string]$Name, [string]$DependencyJson) {
+    $manifest = $DependencyJson | ConvertFrom-Json -AsHashtable
+    $packages = @($manifest.libraries.Keys | Where-Object { $manifest.libraries[$_].type -eq 'package' })
+    if (!$packages.Count) { throw "Missing package inventory in $Name." }
+    foreach ($key in $packages) {
+        if (!$productPackages.Contains($key)) {
+            throw "Review $key in $Name. It is absent from the product inventory or the notices."
+        }
+    }
+    Write-Host "$Name checked $($packages.Count) dependency versions against product notices."
+}
+
 Push-Location $root
 try {
+    # Resolve distribution-specific dependencies against the reviewed product set, excluding test tools.
+    $notices = Get-Content -LiteralPath 'THIRD-PARTY-NOTICES.md' -Raw
+    $productPackages = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($line in Get-Content -LiteralPath 'docs/dependencies.md') {
+        if ($line -match '^\| \[([^\]]+)\]\([^)]+\) \| ([^ ]+) \| 製品 \|') {
+            $id = $Matches[1]
+            $packageVersion = $Matches[2]
+            if ($notices.Contains("| $id | $packageVersion |")) {
+                [void]$productPackages.Add("$id/$packageVersion")
+            }
+        }
+    }
     $project = 'src/InfraSpecKit.Cli'
     $sdk = Invoke-Sdk --version
     if ($sdk -notlike '10.*') { throw 'Use the .NET 10 SDK.' }
@@ -37,6 +61,7 @@ try {
     $tool = Join-Path $stage.FullName "infraspeckit.$version.nupkg"
     $zip = [IO.Compression.ZipFile]::OpenRead($tool)
     try {
+        Test-BundledPackages 'Tool' (Read-PackageEntry $zip 'tools/net10.0/any/infraspeckit.deps.json')
         $metadata = ([xml](Read-PackageEntry $zip 'infraspeckit.nuspec')).package.metadata
         $settings = ([xml](Read-PackageEntry $zip 'tools/net10.0/any/DotnetToolSettings.xml')).DotNetCliTool
         if ($metadata.id -cne 'infraspeckit' -or $metadata.version -cne $version -or
@@ -60,6 +85,7 @@ try {
         if ($files.Count -ne 1 -or $files[0].Name -cne $exe) { throw "Expected one executable for $rid." }
 
         # Read the actual bundled version, not the SDK version or the newest cached package.
+        Test-BundledPackages $rid (Get-Content -Raw "$build/bin/InfraSpecKit.Cli/release_$rid/infraspeckit.deps.json")
         $config = Get-Content -Raw "$build/bin/InfraSpecKit.Cli/release_$rid/infraspeckit.runtimeconfig.json" | ConvertFrom-Json
         $framework = $config.runtimeOptions.includedFrameworks
         if (@($framework).Count -ne 1 -or $framework.name -ne 'Microsoft.NETCore.App' -or

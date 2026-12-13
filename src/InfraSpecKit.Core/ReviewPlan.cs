@@ -87,7 +87,7 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
             return;
         else if (sensitive)
             kind = "changed";
-        else if (Catalog.ValueType(before) != Catalog.ValueType(after))
+        else if (StrictJson.TypeName(before) != StrictJson.TypeName(after))
             kind = "typeChanged";
         else if (before.ValueKind == JsonValueKind.Object)
         {

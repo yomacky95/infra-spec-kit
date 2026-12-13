@@ -12,6 +12,13 @@ public sealed record Diagnostic(
 
 public sealed record ValidationResult(IReadOnlyList<Diagnostic> Diagnostics)
 {
+    public IReadOnlyList<Diagnostic> Diagnostics { get; init; } = Diagnostics.Select(d => d with
+    {
+        File = Redaction.Text(d.File),
+        Path = Redaction.Pointer(d.Path),
+        ResourceId = d.ResourceId is null ? null : Redaction.Text(d.ResourceId)
+    }).ToArray();
+
     [JsonPropertyOrder(-1)]
     public bool Valid => Diagnostics.Count == 0;
 

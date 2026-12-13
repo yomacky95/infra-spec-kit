@@ -8,6 +8,7 @@
     <ProjectReference Include="../../src/InfraSpecKit.Cli/InfraSpecKit.Cli.csproj" />
     <None Include="../../samples/**/*.yaml" Link="samples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../samples/offline/*.json" Link="samples/offline/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/tutorial.md" Link="tutorial.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/snapshot.schema.json;../../schemas/test-result.schema.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/azure-bindings.schema.json" Link="azure-bindings.schema.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/evidence.schema.json" Link="evidence.schema.json" CopyToOutputDirectory="PreserveNewest" />

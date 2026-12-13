@@ -55,7 +55,7 @@ internal static class DesignReader
                 RequirementIds = requirements,
                 Assertions = item.TryGetProperty("assertions", out var assertions)
                     ? assertions.EnumerateArray().Select(a => new DesignAssertion(Text(a, "id"),
-                        Text(a, "path"), Text(a, "operator"), Text(a, "description"))).ToArray()
+                        Redaction.AssertionPath(Text(a, "path")), Text(a, "operator"), Text(a, "description"))).ToArray()
                     : []
             });
         }
@@ -73,7 +73,7 @@ internal static class DesignReader
 
     private static void Collect(JsonElement value, string path, bool mask, Catalog? catalog, List<DesignParameter> rows)
     {
-        mask |= catalog is not null && (Sensitive(catalog.Properties, path) || Sensitive(catalog.Policy, path));
+        mask |= catalog?.IsSensitive(path) == true;
         if (!mask && value.ValueKind == JsonValueKind.Object && value.EnumerateObject().Any())
         {
             foreach (var field in value.EnumerateObject())
@@ -123,14 +123,11 @@ internal static class DesignReader
             if (display.TryGetProperty("order", out var position))
                 order = position.GetDouble();
         }
-        rows.Add(new(category, label, Redaction.Text(path), Catalog.ValueType(value), text, shown, description, order)
+        rows.Add(new(category, label, Redaction.Text(path), StrictJson.TypeName(value), text, shown, description, order)
         {
             IsMasked = mask
         });
     }
-
-    private static bool Sensitive(IReadOnlyDictionary<string, JsonElement> rules, string path) =>
-        rules.TryGetValue(path, out var rule) && rule.TryGetProperty("sensitive", out var flag) && flag.GetBoolean();
 
     private static string Text(JsonElement obj, string key, string fallback = "") =>
         obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(key, out var value)

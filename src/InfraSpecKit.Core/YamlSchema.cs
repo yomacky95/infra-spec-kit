@@ -51,11 +51,7 @@ internal sealed class YamlSchema
             string path = failure.InstanceLocation.ToString();
             var mark = reader.Position(path);
             var value = failure.InstanceLocation.Evaluate(root)!.Value;
-            string actual = value.ValueKind switch
-            {
-                JsonValueKind.True or JsonValueKind.False => "boolean",
-                _ => value.ValueKind.ToString().ToLowerInvariant()
-            };
+            string actual = StrictJson.TypeName(value);
 
             Diagnostic Error(string code, string message, string? expected = null, string? suggestion = null) =>
                 new(code, file, message, path, mark?.Line, mark?.Column, ResourceId(root, path),

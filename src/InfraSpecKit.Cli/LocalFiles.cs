@@ -1,0 +1,63 @@
+using System.Text;
+
+namespace InfraSpecKit.Cli;
+
+// Keep path checks at the I/O boundary, including calls from validate and render.
+internal static class LocalFiles
+{
+    internal static string ReadUtf8(string path)
+    {
+        EnsureLocal(path);
+        var bytes = File.ReadAllBytes(path);
+        var bom = Encoding.UTF8.Preamble;
+        return new UTF8Encoding(false, true).GetString(bytes.AsSpan().StartsWith(bom) ? bytes.AsSpan(bom.Length) : bytes);
+    }
+
+    private static void EnsureLocal(string path)
+    {
+        if (path.Replace('\\', '/').StartsWith("//", StringComparison.Ordinal) ||
+            path.Contains("://", StringComparison.Ordinal))
+            throw new ArgumentException("Use a local path.");
+    }
+
+    internal static IEnumerable<string> DefinitionFiles(string path)
+    {
+        EnsureLocal(path);
+        if (!Directory.Exists(path))
+            return [path];
+
+        return Directory.EnumerateFiles(path)
+            .Where(p => Path.GetExtension(p).Equals(".yaml", StringComparison.OrdinalIgnoreCase)
+                || Path.GetExtension(p).Equals(".yml", StringComparison.OrdinalIgnoreCase))
+            .Order(StringComparer.Ordinal);
+    }
+
+    internal static void CheckDestination(string destination, string extension)
+    {
+        EnsureLocal(destination);
+        if (!Path.GetExtension(destination).Equals(extension, StringComparison.OrdinalIgnoreCase)
+            || File.Exists(destination) || Directory.Exists(destination))
+            throw new IOException();
+    }
+
+    internal static void Save(string destination, Action<Stream> write)
+    {
+        EnsureLocal(destination);
+        string path = Path.GetFullPath(destination);
+        string directory = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(directory);
+        string temp = Path.Combine(directory, Path.GetRandomFileName());
+        var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+        try
+        {
+            using (stream)
+                write(stream);
+            File.Move(temp, path);
+        }
+        catch
+        {
+            File.Delete(temp);
+            throw;
+        }
+    }
+}

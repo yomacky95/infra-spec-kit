@@ -131,7 +131,8 @@ public static class SpecificationValidator
             }
             var paths = validator.ValidateExpected(resource.GetProperty("expected"), match, strict);
             resolved?.Add(match);
-            matches.Add(new(path, status, match?.File, match?.Version, paths));
+            matches.Add(new(path, status, match is null ? null : Redaction.Text(match.File),
+                match is null ? null : Redaction.Text(match.Version), paths));
         }
 
         return new(errors.OrderBy(d => d.Path, StringComparer.Ordinal)

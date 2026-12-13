@@ -2,6 +2,8 @@
 
 ## 0.1.0（未リリース）
 
+- [チュートリアル](docs/tutorial.md)と [AI エージェント向け Skill](.agents/skills/use-infraspeckit/SKILL.md) を追加。ローカル入出力を共通化し、診断と追加確認の機密情報保護を強化。配布物の依存・告知照合と公開前の Git 履歴検査を拡充。
+
 - `diff` による設計差分と、`test --report` の HTML 報告書、`--evidence` の JSON 出力を追加。機密キーに関する追加確認のパスと、機密項目の名前・値の組で値に含まれる子キーの保護を強化。
 
 - `test --azure` による明示的な ARM GET と設計値の比較を追加。Azure CLI のログインを使用し、取得失敗を ERROR として報告。
