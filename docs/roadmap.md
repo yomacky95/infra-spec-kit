@@ -1,12 +1,12 @@
 # ロードマップ
 
-[0.2.0](../CHANGELOG.md#020) は 2026-12-13 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
+[0.3.0](../CHANGELOG.md#030) は 2026-12-14 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
 
-## M11 — 0.3.0 の計画
+## M11 — 0.3.0 の実績
 
-[Milestone v0.3.0](https://github.com/yomacky95/infra-spec-kit/milestone/10) では、独自リソースの表示カタログを作りやすくする。公開時期は未定。
+[Milestone v0.3.0](https://github.com/yomacky95/infra-spec-kit/milestone/10) の全4件が完了した。独自リソースの設計から表示カタログを生成し、帳票の表示名を確認できる。
 
-開発版では `init` で作った設計から [`catalog scaffold` でひな形を生成](cli-reference.md#表示カタログのひな形を生成する)し、`/properties/capacity` に「同時に受け付ける注文数」と名付けて Excel と HTML に表示できる。[カタログ 1.1](catalog-format.md#表示名だけで始める) では表示定義だけで帳票を作れる。[`catalog coverage`](cli-reference.md#表示名の不足を確認する) で未編集の項目や、新しく追加された項目の表示名を確認できる。
+`init` で作った設計から [`catalog scaffold` でひな形を生成](cli-reference.md#表示カタログのひな形を生成する)し、`/properties/capacity` に「同時に受け付ける注文数」と名付けて Excel と HTML に表示できる。[カタログ 1.1](catalog-format.md#表示名だけで始める) では表示定義だけで帳票を作れる。[`catalog coverage`](cli-reference.md#表示名の不足を確認する) で未編集の項目や、新しく追加された項目の表示名を確認できる。
 
 | Issue | 完了の目安 |
 | --- | --- |
@@ -15,7 +15,7 @@
 | [#44 表示名の不足確認](https://github.com/yomacky95/infra-spec-kit/issues/44) | 設計の追加項目について、命名が必要な箇所を人と CI が確認できる |
 | [#45 導入手順と配布検証](https://github.com/yomacky95/infra-spec-kit/issues/45) | .NET Tool と単体版でひな形から帳票までを試し、0.2.0 との互換性を確認する |
 
-[#45 の導入例](distribution.md#注文受付の帳票を試す)と[互換性の検証記録](development-status.md)を用意した。業務上の意味と制約は利用者が定義する。候補のマージ後に[公開前の確認](tag-release.md)を行う。
+[注文受付の例](tutorial.md#表示カタログを生成する)と[公開版の検証記録](development-status.md)を参照。業務上の意味と制約は利用者が定義する。
 
 ## M10 — 0.2.0 の実績
 

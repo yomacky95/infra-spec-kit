@@ -26,10 +26,10 @@ infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence 
 
 ## 表示カタログのひな形を生成する
 
-開発版の `catalog scaffold` は、ローカルの設計 YAML 1.0 / 1.1 を検証し、[カタログ形式 1.1](catalog-format.md#表示名だけで始める) のファイルを生成する。公開版 0.2.0 は未対応。以下はリポジトリのルートから実行する例。
+0.3.0 で追加した `catalog scaffold` は、ローカルの設計 YAML 1.0 / 1.1 を検証し、[カタログ形式 1.1](catalog-format.md#表示名だけで始める) のファイルを生成する。以下は[サンプルの準備](tutorial.md#準備)を済ませたフォルダーで実行する。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- catalog scaffold samples/starter.yaml --output reports/catalogs
+infraspeckit catalog scaffold samples/starter.yaml --output reports/catalogs
 ```
 
 `reports/catalogs/001-widgets.catalog.yaml` を開き、`path` はそのままで、`name.ja` を読みやすい名前に置き換える。初期値は元のパスと同じなので、未編集の項目は帳票の表示が変わらない。
@@ -40,8 +40,8 @@ dotnet run --project src/InfraSpecKit.Cli -- catalog scaffold samples/starter.ya
 ```
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- validate samples/starter.yaml --catalog reports/catalogs --format json
-dotnet run --project src/InfraSpecKit.Cli -- render samples/starter.yaml --catalog reports/catalogs --output reports/orders-labeled.xlsx
+infraspeckit validate samples/starter.yaml --catalog reports/catalogs --format json
+infraspeckit render samples/starter.yaml --catalog reports/catalogs --output reports/orders-labeled.xlsx
 ```
 
 - `--output` は必須。新規または空のローカルディレクトリを指定する。再生成する場合は別の場所に出力し、編集済みの定義と比較する。既存カタログの自動更新や結合は行わない。
@@ -54,12 +54,12 @@ dotnet run --project src/InfraSpecKit.Cli -- render samples/starter.yaml --catal
 
 ## 表示名の不足を確認する
 
-開発版の `catalog coverage` は、設計 YAML と明示したカタログを読み、Excel・HTML 帳票で日本語名が付かない設定パスを列挙する。ファイルの作成や更新、クラウド接続は行わない。公開版 0.2.0 は未対応。
+0.3.0 で追加した `catalog coverage` は、設計 YAML と明示したカタログを読み、Excel・HTML 帳票で日本語名が付かない設定パスを列挙する。ファイルの作成や更新、クラウド接続は行わない。
 
 上の手順で注文数だけを編集した場合は、同じディレクトリを指定する。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- catalog coverage samples/starter.yaml --catalog reports/catalogs
+infraspeckit catalog coverage samples/starter.yaml --catalog reports/catalogs
 ```
 
 ```text
@@ -72,10 +72,10 @@ Display names: incomplete
 
 ### CI での確認
 
-リポジトリのルートで Release ビルド済みの場合、次の例は [表示定義済みのカタログ](../samples/display-catalogs/starter.catalog.yaml) を使うため終了 0 になる。自分の設計とカタログに置き換え、CI で終了コードをそのまま扱える。
+次の例は [表示定義済みのカタログ](../samples/display-catalogs/starter.catalog.yaml) を使うため終了 0 になる。自分の設計とカタログに置き換え、CI で終了コードをそのまま扱える。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -c Release --no-build -- catalog coverage samples/starter.yaml --catalog samples/display-catalogs --format json
+infraspeckit catalog coverage samples/starter.yaml --catalog samples/display-catalogs --format json
 ```
 
 | 終了 | `status` | 確認する内容 |
