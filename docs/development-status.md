@@ -1,5 +1,14 @@
 # 開発状況
 
+## 2026-12-20 — 0.6.0 のリリース準備
+
+[準備 Issue #81](https://github.com/yomacky95/infra-spec-kit/issues/81) で CLI と[同梱 README](../packaging/README.md) を 0.6.0 に更新した。[変更履歴](../CHANGELOG.md) に [#77 の機密項目と判定の検査](https://github.com/yomacky95/infra-spec-kit/issues/77)、[#78 の旧版比較と6環境での照合](https://github.com/yomacky95/infra-spec-kit/issues/78)、0.5.0 からの更新方法を記載した。既存の入力ファイルは変換不要。
+
+- Windows x64、.NET SDK 10.0.401 で Release ビルドは警告・エラー各0件、全481テストに合格。依存台帳47件、書式、リリース手順の検査に合格し、推移的依存を含む NuGet の脆弱性照会で該当なし。
+- GitHub の両配布先で必須承認者、バージョンタグの許可、管理者によるバイパスの無効化を確認した。
+
+この段階では未公開。マージ後に[リリース手順](tag-release.md)に沿って旧版比較、公開前検査とプレビューを実施する。両配布先の実物を確認するまで公開版の導入例は 0.5.0 を維持する。
+
 ## 2026-12-20 — v0.6.0 に向けた旧版比較と配布形式の照合
 
 [#78](https://github.com/yomacky95/infra-spec-kit/issues/78) で [旧版比較](distribution.md#公開版との互換性) を事前検査と表示名付きのテスト報告書に広げた。Windows x64、SDK 10.0.401、PowerShell 7.6.9 で、[#79](https://github.com/yomacky95/infra-spec-kit/pull/79) マージ後の `097797a` から生成した候補を照合した。公開版の ZIP は GitHub の SHA-256、nupkg は NuGet の署名、各 CLI はタグのコミットを検査した。
