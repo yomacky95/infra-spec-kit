@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace InfraSpecKit.Core;
 
 public sealed record PreflightDiagnostic(string Code, string? Path = null, long? Line = null, long? Column = null);
@@ -7,12 +9,20 @@ public sealed record PreflightResult(string Status, int AssertionsChecked, IRead
     public string Scope { get; init; } = "design";
     public bool TestExecuted => false;
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? NotChecked { get; init; }
+
     public static PreflightResult Check(string yaml) => Check(yaml, null);
 
-    public static PreflightResult Check(string yaml, string? snapshot)
+    public static PreflightResult Check(string yaml, string? snapshot) => Check(yaml, snapshot, out _);
+
+    public static PreflightResult CheckDesign(string yaml, out IReadOnlyList<ResourceTest>? resources) =>
+        Check(yaml, null, out resources);
+
+    private static PreflightResult Check(string yaml, string? snapshot, out IReadOnlyList<ResourceTest>? resources)
     {
         string scope = snapshot is null ? "design" : "snapshot";
-        var resources = ResourceTest.Prepare(yaml, out var validation);
+        resources = ResourceTest.Prepare(yaml, out var validation);
         if (resources is null)
         {
             // Only missing-field pointers are built entirely from schema keys and array indices.

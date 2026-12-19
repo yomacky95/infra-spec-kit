@@ -20,6 +20,10 @@
 - `preflight` は対応だけを調べる。設計上の対象は配列の添字で示す。意図した除外だけなら `incomplete`、不備もあれば `invalid` とし、どちらも終了 1。値の相違は成否に影響しない。
 - `test` は同じ対応を使い、入力全体の不備は従来どおり `invalidSnapshot` とする。応答の不足や型違反はリソースごとの ERROR、明示的な除外は SKIP として扱い、他の応答は比較する。
 
-## 後続の拡張
+## Azure 対応表の指定（2026-12-20）
 
-[Azure 対応表](https://github.com/yomacky95/infra-spec-kit/issues/59)を追加する際は、`--snapshot` と `--azure` を任意かつ排他にする。両方の指定は引数エラーとする。Azure 固有の照合は CLI 側に保ち、正常な対応表でも認証や ARM GET に進まない。
+[Issue #59](https://github.com/yomacky95/infra-spec-kit/issues/59) で [`preflight --azure`](../azure-test.md#対応表のオフライン検査) を追加した。`--snapshot` と `--azure` は任意かつ排他。両方の指定はファイルを読む前に引数エラーとする。
+
+- Core は設計の基本検証と式の解析結果、検証済みの対象を返す。CLI の `ArmBindings` が [ARM GET の送信前の照合](0011-arm-get.md)を両コマンドで共有する。Core に Azure の型や認証依存を追加しない。
+- 事前検査はローカル照合で完結する。実測処理を呼び出す経路を持たず、対応表が有効でも Azure CLI の起動、認証、通信、値比較を行わない。存在・権限・GET 応答の安全性は未確認としてテキストと JSON に明記する。
+- 事前検査では対象の添字と定型の理由だけを報告する。`test --azure` は全件の対応が有効な場合だけ認証に進み、対応の不備は従来どおり `invalidBindings` を返す。

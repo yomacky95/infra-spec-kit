@@ -1,5 +1,15 @@
 # 開発状況
 
+## 2026-12-20 — Azure 対応表のオフライン検査
+
+[Issue #59](https://github.com/yomacky95/infra-spec-kit/issues/59) で開発版の [`preflight --azure`](azure-test.md#対応表のオフライン検査) を追加した。CLI の `ArmBindings` で実測前と同じ対応確認を行い、認証や取得には進まない。実 ID と入力内容を出さず、設計上の位置と定型の理由を返す。存在・権限・GET 応答の安全性は判定外。
+
+- Release ビルドは警告・エラー0件。全469テスト、NuGet 台帳47件、公開手順のソース検査、書式検査に合格した。依存関係の変更はない。
+- ダミーの複数対象や不正な対応表で事前検査の実測処理・認証・HTTP 呼び出しが0件になることを確認した。従来の `test --azure` の正常な GET と不備のある対応表の全件拒否もモックで確認した。
+- Windows x64 でローカル作成した .NET Tool と単体版を、Azure CLI を PATH から外した環境で検証した。正常、API 版違い、子リソース、論理 ID 違い、キー重複、JSON 破損、ファイル欠落の7ケースでテキスト・JSON・終了コードが一致し、JSON はスキーマに適合した。
+
+Azure 実測は行っていない。次は [#60 旧版比較と配布検証](https://github.com/yomacky95/infra-spec-kit/issues/60)。
+
 ## 2026-12-20 — 保存 JSON の事前検査
 
 [Issue #58](https://github.com/yomacky95/infra-spec-kit/issues/58) で開発版に [`preflight --snapshot`](offline-test.md#保存-json-の事前検査) を追加した。`test` と同じ対応付けで、入力不備と意図的な除外を区別する。設計側の位置を示し、未知のキー・保存値・例外原文を出力しない。設計単体の操作と既存の `test` の判定・順序を維持した。

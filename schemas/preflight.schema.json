@@ -1,11 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "InfraSpecKit design and snapshot preflight",
+  "title": "InfraSpecKit offline preflight",
   "type": "object",
   "additionalProperties": false,
   "required": ["scope", "testExecuted", "status", "assertionsChecked", "diagnostics"],
   "properties": {
-    "scope": { "enum": ["design", "snapshot"] },
+    "scope": { "enum": ["design", "snapshot", "azure"] },
+    "notChecked": { "const": ["resourceExistence", "permissions", "getResponseSafety"] },
     "testExecuted": { "const": false },
     "status": { "enum": ["ready", "invalid", "incomplete", "error"] },
     "assertionsChecked": { "type": "integer", "minimum": 0 },
@@ -41,28 +42,72 @@
               },
               {
                 "properties": {
-                  "code": { "enum": ["invalidJson", "duplicateKey", "invalidSnapshot", "invalidSkipped", "unexpectedResource", "unknownSkipped"] },
+                  "code": { "enum": ["invalidJson", "duplicateKey"] },
                   "path": { "type": "null" }
                 }
               },
-              {
-                "properties": {
-                  "code": { "enum": ["missingResource", "invalidResource", "conflictingSkipped", "excluded", "duplicateSkipped"] },
-                  "path": { "pattern": "^/resources/[0-9]+$" }
-                },
-                "if": { "properties": { "code": { "const": "duplicateSkipped" } } },
-                "else": { "properties": { "path": { "type": "string" } } }
-              }
+              { "$ref": "#/$defs/snapshot" },
+              { "$ref": "#/$defs/azure" }
             ]
           }
         ]
       }
     }
   },
-  "if": { "properties": { "scope": { "const": "design" } } },
+  "$defs": {
+    "snapshot": {
+      "oneOf": [
+        {
+          "properties": {
+            "code": { "enum": ["invalidSnapshot", "invalidSkipped", "unexpectedResource", "unknownSkipped"] },
+            "path": { "type": "null" }
+          }
+        },
+        {
+          "properties": {
+            "code": { "enum": ["missingResource", "invalidResource", "conflictingSkipped", "excluded", "duplicateSkipped"] },
+            "path": { "pattern": "^/resources/[0-9]+$" }
+          },
+          "if": { "properties": { "code": { "const": "duplicateSkipped" } } },
+          "else": { "properties": { "path": { "type": "string" } } }
+        }
+      ]
+    },
+    "azure": {
+      "oneOf": [
+        {
+          "properties": {
+            "code": { "enum": ["invalidBindings", "unexpectedBinding"] },
+            "path": { "type": "null" }
+          }
+        },
+        {
+          "properties": {
+            "code": { "enum": [
+              "unsupportedProvider", "invalidLogicalId", "missingBinding", "invalidBinding",
+              "invalidApiVersion", "apiVersionMismatch", "invalidResourceId", "duplicateResourceId",
+              "restrictedType", "resourceTypeMismatch", "nameMismatch", "resourceGroupMismatch",
+              "invalidSubscription", "subscriptionMismatch", "placeholderConflict"
+            ] },
+            "path": { "type": "string", "pattern": "^/resources/[0-9]+$" }
+          }
+        }
+      ]
+    }
+  },
+  "if": { "properties": { "scope": { "const": "azure" } } },
   "then": {
-    "properties": {
-      "diagnostics": { "items": { "properties": { "code": { "pattern": "^(ISK[0-5][0-9]{2}|invalidOrUnsupportedPath)$" } } } }
+    "required": ["notChecked"],
+    "properties": { "diagnostics": { "items": { "not": { "$ref": "#/$defs/snapshot" } } } }
+  },
+  "else": {
+    "not": { "required": ["notChecked"] },
+    "properties": { "diagnostics": { "items": { "not": { "$ref": "#/$defs/azure" } } } },
+    "if": { "properties": { "scope": { "const": "design" } } },
+    "then": {
+      "properties": {
+        "diagnostics": { "items": { "properties": { "code": { "pattern": "^(ISK[0-5][0-9]{2}|invalidOrUnsupportedPath)$" } } } }
+      }
     }
   },
   "oneOf": [

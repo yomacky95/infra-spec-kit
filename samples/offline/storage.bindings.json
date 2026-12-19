@@ -1,0 +1,8 @@
+{
+  "resources": {
+    "storage-main": {
+      "resourceId": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-sample-prod/providers/Microsoft.Storage/storageAccounts/stsampleprod001",
+      "apiVersion": "2025-08-01"
+    }
+  }
+}

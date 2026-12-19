@@ -178,7 +178,6 @@ public sealed partial class PreflightTests : IDisposable
 
     [Theory]
     [InlineData("--format", "hidden-format")]
-    [InlineData("--azure", "hidden-file")]
     [InlineData("--catalog", "hidden-file")]
     public void InvalidArgumentsWriteOnlyUsage(string option, string value)
     {

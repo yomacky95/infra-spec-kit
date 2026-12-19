@@ -80,9 +80,7 @@ public static class Program
         validate.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(format)!,
             parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output, parse.GetValue(providers)));
         var snapshot = new Option<string>("--snapshot") { Description = "Local JSON responses by resource ID." };
-        var preflight = new Command("preflight", "Check the design, assertion paths and optional snapshot mapping offline without comparing values.")
-            { file, snapshot, format };
-        preflight.SetAction(parse => Preflight(parse.GetValue(file)!, parse.GetValue(snapshot), parse.GetValue(format)!, output));
+        var preflight = PreflightCommand.Create(file, snapshot, format, output);
         var destination = new Option<string>("--output") { Required = true, Description = "New local .xlsx or .html file." };
         var kind = new Option<string>("--format") { DefaultValueFactory = _ => "xlsx" };
         kind.AcceptOnlyFromAmong(StringComparer.Ordinal, "xlsx", "html", "test-spec");
@@ -128,7 +126,7 @@ public static class Program
             error.WriteLine("       infraspeckit catalog scaffold <file> --output <directory>");
             error.WriteLine("       infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <version>] [--format text|json]");
             error.WriteLine("       infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
-            error.WriteLine("       infraspeckit preflight <file> [--snapshot <file.json>] [--format text|json]");
+            error.WriteLine("       infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.json>] [--format text|json]");
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
             error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--report <file.html>] [--evidence <file.json>] [--baseline <before.yaml>]");
             error.WriteLine("       infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]");
@@ -214,57 +212,6 @@ public static class Program
             output.WriteLine($"Display names: {result.Status}");
         }
         return result.Status switch { "complete" => 0, "incomplete" => 1, _ => 2 };
-    }
-
-    private static int Preflight(string file, string? snapshot, string format, TextWriter output)
-    {
-        PreflightResult result;
-        bool reading = true;
-        try
-        {
-            string yaml = ReadUtf8(file);
-            string? data = snapshot is null ? null : ReadUtf8(snapshot);
-            reading = false;
-            result = PreflightResult.Check(yaml, data);
-        }
-        catch (Exception)
-        {
-            result = new("error", 0, [new(reading ? "ISK001" : "ISK002")])
-            { Scope = snapshot is null ? "design" : "snapshot" };
-        }
-
-        if (format == "json")
-            output.WriteLine(JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
-        else
-        {
-            foreach (var diagnostic in result.Diagnostics)
-            {
-                string location = diagnostic.Line is null ? "" : $" ({diagnostic.Line},{diagnostic.Column})";
-                string detail = diagnostic.Code switch
-                {
-                    "invalidOrUnsupportedPath" => $"{diagnostic.Path} Use a supported exists JSONPath.",
-                    "invalidJson" => "Check the JSON syntax and Unicode in the snapshot.",
-                    "duplicateKey" => "Remove duplicate JSON keys from the snapshot.",
-                    "invalidSnapshot" => "Use a resources object and optional skipped array only.",
-                    "invalidSkipped" => "Use an array of logical IDs for skipped.",
-                    "unexpectedResource" => "The snapshot contains an ID not in the design.",
-                    "unknownSkipped" => "The skipped list contains an ID not in the design.",
-                    "duplicateSkipped" => $"Remove repeated IDs from skipped. {diagnostic.Path}".TrimEnd(),
-                    "conflictingSkipped" => $"{diagnostic.Path} Found in both resources and skipped.",
-                    "missingResource" => $"{diagnostic.Path} Missing from resources and skipped.",
-                    "invalidResource" => $"{diagnostic.Path} Expected a response object.",
-                    "excluded" => $"{diagnostic.Path} Explicitly excluded from the test.",
-                    "ISK201" => $"{diagnostic.Path} Required property is missing.",
-                    "ISK001" when snapshot is not null => "Cannot read the local UTF-8 design or snapshot.",
-                    "ISK001" => "Cannot read the local UTF-8 design.",
-                    "ISK002" => "Cannot complete the design check.",
-                    _ => "Check the design with validate."
-                };
-                output.WriteLine($"{diagnostic.Code}{location}: {detail}");
-            }
-            output.WriteLine($"Preflight ({result.Scope}): {result.Status} | Assertion paths checked: {result.AssertionsChecked} | Test not run.");
-        }
-        return result.Status switch { "ready" => 0, "invalid" or "incomplete" => 1, _ => 2 };
     }
 
     private static int Diff(string before, string after, string? report, string? evidence, TextWriter output, TextWriter error)
