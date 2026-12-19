@@ -4,7 +4,7 @@
 
 ## ローカルで再現する
 
-コミット済みのクリーンなチェックアウト、.NET 10 SDK、PowerShell 7、Git を使う。最初の復元と RID ごとのランタイムパック取得には通信が必要。対象ディレクトリは新規にする。検証用ファイルと中間出力は Git 管理外に置く。
+コミット済みのクリーンなチェックアウト、.NET 10 SDK、PowerShell 7.4 以降、Git を使う。配布検査と旧版比較で [PowerShell 7.4 からの Test-Json](https://learn.microsoft.com/powershell/scripting/whats-new/what-s-new-in-powershell-74) を使ってスキーマを検証する。最初の復元と RID ごとのランタイムパック取得には通信が必要。対象ディレクトリは新規にする。検証用ファイルと中間出力は Git 管理外に置く。
 
 ```powershell
 dotnet restore
@@ -52,7 +52,16 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 各配布形式で `init` を実行し、生成した設計と保存 JSON だけで検証、HTML 出力、構成テストの合格を確認する。その他のオフライン構成テストでは、匿名の保存 JSON を使って合格、差異と除外、入力破損の3通りの終了コード・判定・理由を確認する。設計差分だけの出力と、テスト時の HTML 報告書とエビデンス JSON にも同じ配布検査を適用する。Azure 実測モードは、不正な対応ファイルを認証前に拒否することを配布版で検査する。Azure CLI は実測時に別途必要で、配布物に含めない。
 
-0.3.1 からは [`skill install`](cli-reference.md#プロジェクトに-skill-を導入する) で Codex、Claude Code、GitHub Copilot の各導入先に Skill と参照資料を展開する。Codex 専用のメタデータの有無と、同梱のストレージ設計と保存 JSON でテストが合格することを確認する。
+開発版は各モードで同じ[事前検査](../scripts/Test-PreflightDistribution.ps1)を行う。Azure の認証情報は不要。入力は匿名サンプルと一時コピーに限定し、実測は行わない。テキストと JSON で終了コード、未実測の表示、標準出力と標準エラーへの識別子や値の漏れを検査する。JSON は[スキーマ](../schemas/preflight.schema.json)と照合し、診断位置、式の件数と `testExecuted: false` も確認する。
+
+| 入力 | 期待する結果 |
+| --- | --- |
+| Storage の設計のみ、または[ダミーの Azure 対応表](../samples/offline/storage.bindings.json)付き | 0・ready。Azure では存在・権限・GET 応答の安全性が未確認 |
+| 未対応の式、API 版違い、保存 JSON に未知の ID | 1・invalid。入力内容を出さずに理由を示す |
+| 意図的な除外、またはファイル欠落 | 除外は 1・incomplete、読込失敗は 2・error |
+| 架空型の容量を 0 から 42、Storage の HTTPS 限定を true から false にした保存 JSON | どちらも 0・ready。同じ入力で `test --snapshot` は 1・FAIL、変更パスに限り `valueMismatch` |
+
+0.3.1 からは [`skill install`](cli-reference.md#プロジェクトに-skill-を導入する) で Codex、Claude Code、GitHub Copilot の各導入先に Skill と参照資料を展開する。Codex 専用のメタデータの有無と、同梱のストレージ設計と保存 JSON でテストが合格することを確認する。各導入先で SKILL.md を編集した後、再導入が終了 2 で拒否され、編集内容が残ることも確認する。
 
 0.3.0 からは [`catalog scaffold`](cli-reference.md#表示カタログのひな形を生成する) の出力に同梱 README の YAML 例を反映し、[`catalog coverage`](cli-reference.md#表示名の不足を確認する) の不足2件・終了1から不足0件・終了0への変化を確認する。注文受付と Storage Account の両方で、API 未登録件数と Excel・HTML の表示名と値の組み合わせを照合する。さらに架空の機密項目を加え、ひな形・不足一覧・帳票出力時の診断・帳票に子キーと値が出ないことを確認する。
 
@@ -62,15 +71,34 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 ## 公開版との互換性
 
-[比較スクリプト](../scripts/Compare-Distribution.ps1)は 0.2.0 と 0.3.0 の実行ファイルを引数で受け取る。検証済みの配布物を使い、Git に `v0.2.0` タグがある状態で実行する。通常の CI は旧版のダウンロードを必要としない。Windows の .NET Tool での例（PowerShell 7.4 以降）。
+所有者が [比較スクリプト](../scripts/Compare-Distribution.ps1) を .NET Tool と単体版で実行する。通常の CI は旧版を取得しない。Git に `v0.2.0` と `v0.3.1` のタグを用意し、旧版は NuGet.org の署名または GitHub Releases の ZIP の SHA-256 を、候補版はマニフェストと SHA-256 を確認する。各版を別の場所に展開する。版番号が同じ場合もあるので Tool のパッケージキャッシュを分ける。
+
+Windows x64 の例。検証済みの nupkg を版ごとに `artifacts/0.2.0`、`artifacts/0.3.1`、`artifacts/candidates` に置き、対応する ZIP を `artifacts/native-0.2.0`、`artifacts/native-0.3.1`、`artifacts/native-candidates` に展開しておく。毎回新しいディレクトリを使う。
 
 ```powershell
-dotnet tool install infraspeckit --version 0.2.0 --tool-path artifacts/old-tool --source https://api.nuget.org/v3/index.json
-dotnet tool install infraspeckit --version 0.3.0 --tool-path artifacts/new-tool --source artifacts/candidates
-pwsh -File scripts/Compare-Distribution.ps1 -Published artifacts/old-tool/infraspeckit.exe -Candidate artifacts/new-tool/infraspeckit.exe
+$saved = $env:NUGET_PACKAGES
+try {
+    foreach ($dir in '0.2.0','0.3.1','candidates') {
+        $env:NUGET_PACKAGES = "$PWD/artifacts/cache-$dir"
+        $version = if ($dir -eq 'candidates') { (Get-Content artifacts/candidates/manifest.json -Raw | ConvertFrom-Json).version } else { $dir }
+        dotnet tool install infraspeckit --version $version --tool-path "artifacts/tool-$dir" --source "artifacts/$dir"
+        if ($LASTEXITCODE) { throw "Install failed for $dir" }
+    }
+} finally { $env:NUGET_PACKAGES = $saved }
+foreach ($form in 'tool','native') {
+    foreach ($version in '0.2.0','0.3.1') {
+        pwsh -File scripts/Compare-Distribution.ps1 -PublishedVersion $version -Published "artifacts/$form-$version/infraspeckit.exe" -Candidate "artifacts/$form-candidates/infraspeckit.exe"
+        if ($LASTEXITCODE) { throw "Check $form against $version" }
+    }
+}
 ```
 
-単体版ではそれぞれの ZIP を別々に展開し、同じ引数に各実行ファイルを指定する。スクリプトは旧版のコミットをタグに照合し、そのタグの設計・カタログ・保存 JSON をソースツリー外で両版に渡す。部分検証、厳密検証、組織ルール違反、キー照合、不正入力を含む14ケースで標準出力の JSON と終了コードを比較する。診断・判定・設計差分を含むエビデンスは両版のスキーマで検証する。Storage Account と配送先配列については Excel のシート名・セル位置・値と、HTML 設計書・テスト仕様書の本文全体も比較する。検査結果と制限は[開発記録](development-status.md)を参照。
+旧版の識別情報はタグ、候補版は Directory.Build.props の版と HEAD に一致しなければ停止する。旧タグの設計・カタログ・保存 JSON をソースツリー外で両版に渡す。部分検証、厳密検証、組織ルール違反、キー照合、不正入力を含む14ケースで終了コード、診断、判定、設計差分を含むエビデンスを照合し、双方の JSON を両版のスキーマで検証する。
+
+- 0.2.0（指定省略時）は従来の JSON 一致に加え、Storage と配送先配列の Excel のシート名・セル位置・値、HTML 設計書・テスト仕様書の本文全体を比較する。
+- 0.3.1 は診断の説明文と提案を除く JSON の構造と値を比較する。ひな形の表示名不足2件、編集済みの不足0件、表示専用カタログで API 未登録2件の計17ケース。さらに Excel・HTML の表示名と値、3種類の Skill 導入先と上書き保護を確認する。Skill の文面や ZIP 全体の一致は求めない。
+
+旧版では `preflight` を実行しない。差が出たら対象の版・コミット、形式、直前のコマンド、期待と実際の終了コード・診断・判定の違い、移行の要否を[開発記録](development-status.md)に残す。非公開の識別子や値は記録しない。
 
 ## 対応候補と制限
 

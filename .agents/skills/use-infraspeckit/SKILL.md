@@ -37,6 +37,18 @@ infraspeckit render design.yaml --catalog catalogs --format test-spec --output r
 
 必要なコマンドだけを実行する。引数は個別に渡し、出力は新しいローカルパスにする。`valid`、診断の code・path・line、`unregisteredPaths`、版不一致を確認する。検証と描画には同じカタログを使い、指定された厳密検証は弱めない。生成ファイルを確認してリンクを返す。
 
+## 実行前の点検
+
+「テストの準備だけ確認して」なら、`infraspeckit --help` に `preflight` がある場合に限り、次のうち依頼に合う一つを実行する。未対応ならその旨を伝え、`validate` で確認できる範囲を明示する。実測や値の照合には進まない。
+
+```sh
+infraspeckit preflight design.yaml --format json
+infraspeckit preflight design.yaml --snapshot observed.json --format json
+infraspeckit preflight design.yaml --azure bindings.json --format json
+```
+
+設計と式を点検し、必要な場合だけ保存 JSON または Azure 対応表の一方を加える。終了 0（`ready`）でも値の一致は未確認。終了 1 は `invalid`（不備）か `incomplete`（除外あり）、2 は読込失敗など。診断の code・path と未確認範囲を報告し、`testExecuted: false` を合格として扱わない。Azure 対応表の点検はオフラインで、リソースの存在・権限・GET 応答の安全性は確認できない。
+
 ## テストと設計差分
 
 ```sh
