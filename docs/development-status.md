@@ -1,5 +1,17 @@
 # 開発状況
 
+## 2026-12-20 — 0.6.0 公開と配布物の検証
+
+[公開後の確認 #83](https://github.com/yomacky95/infra-spec-kit/issues/83) で、[タグ実行の全12ジョブ](https://github.com/yomacky95/infra-spec-kit/actions/runs/50543652300)が成功し、両配布先の CLI が `0.6.0+d22e5af11bff5c6e3577f37b95fa77b628c8f2ac` を返すことを確認した。[導入例](../README.md#インストール)、[チュートリアル](tutorial.md)、利用者向け Skill、[変更履歴](../CHANGELOG.md#060) を公開版に合わせた。
+
+- 公開前に同じコミットから Windows x64 で生成した .NET Tool と単体版を旧版と比較した。各形式で 0.2.0 と14件、0.3.1 と17件、0.4.0 と24件、0.5.0 と25件の判定やエビデンスが一致した。
+- [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.6.0) の添付9件の SHA-256 と本文がタグ実行の成果物と一致した。ソース ZIP のサンプルなど25ファイルもタグと照合した。
+- [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.6.0) のリポジトリ署名を検証し、署名を除く59ファイルが GitHub の nupkg と一致した。空のキャッシュで `dnx` と隔離環境でのグローバルインストールを確認した。
+- Windows x64 で公開版の `dnx` と単体版を実行した。初期サンプルは2件合格、保存値の変更で1件不一致、復元後に2件合格。Excel と HTML の表示名、Skill の導入と上書き拒否も確認した。
+- [複数対象の例](tutorial.md#3-不一致を再現する)は合格6件、不一致2件、除外1件で終了 1、修正後は9件合格で終了 0。カタログの有無と配布形式を変えてもエビデンス JSON はバイト単位で一致した。
+
+タグ実行では6環境で両形式を検査した。公開後の実行確認は Windows x64 に限り、Azure への接続は行っていない。Windows・macOS の .NET 未導入端末での検証と単体版の署名・公証は未実施。
+
 ## 2026-12-20 — 0.6.0 のリリース準備
 
 [準備 Issue #81](https://github.com/yomacky95/infra-spec-kit/issues/81) で CLI と[同梱 README](../packaging/README.md) を 0.6.0 に更新した。[変更履歴](../CHANGELOG.md) に [#77 の機密項目と判定の検査](https://github.com/yomacky95/infra-spec-kit/issues/77)、[#78 の旧版比較と6環境での照合](https://github.com/yomacky95/infra-spec-kit/issues/78)、0.5.0 からの更新方法を記載した。既存の入力ファイルは変換不要。

@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 0.6.0（未リリース）
+## 0.6.0
+
+2026-12-20 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.6.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.6.0)
 
 - 既存プロジェクトの更新に向け、[互換性検査](docs/distribution.md#公開版との互換性)を拡充した。従来の 0.2.0 と 0.3.1 に加え、0.4.0 の事前検査と 0.5.0 の表示名付きテスト報告書を比較する。
 - Windows、Linux、macOS の x64 と Arm64 で、同じ入力に対する .NET Tool と単体版の終了コード、判定 JSON、エビデンスを照合する。各環境で Skill の上書き拒否も検査する。
