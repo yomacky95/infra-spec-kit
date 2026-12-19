@@ -19,7 +19,7 @@
 | 順序 | 確認すること | 完了の目安 |
 | --- | --- | --- |
 | 1 | [#85](https://github.com/yomacky95/infra-spec-kit/issues/85) 検査の再現性、[#86](https://github.com/yomacky95/infra-spec-kit/issues/86) 互換性 | 製品への影響と検査側の問題を切り分け、維持する引数、入力、判定、理由コード、JSON、終了コードを明記する |
-| 2 | [#87](https://github.com/yomacky95/infra-spec-kit/issues/87) 旧版比較、[#88](https://github.com/yomacky95/infra-spec-kit/issues/88) 利用手順 | 直前の 0.6.0 と候補版を両配布形式で比較し、架空型と Storage の設計から帳票・判定・差分までを追える |
+| 2 | [#87](https://github.com/yomacky95/infra-spec-kit/issues/87) 旧版比較、[#88](https://github.com/yomacky95/infra-spec-kit/issues/88) 利用手順 | 直前の 0.6.0 と候補版を両配布形式で比較し、[架空型と Storage の設計から帳票・判定・差分まで](workflow-acceptance.md)を追える |
 | 2 | [#89](https://github.com/yomacky95/infra-spec-kit/issues/89) Azure、[#90](https://github.com/yomacky95/infra-spec-kit/issues/90) 配布環境 | 模擬応答と実測、CI と .NET 未導入端末での検査を区別し、正式対応範囲と単体版の署名・公証方針を明示する |
 | 2 | [#91](https://github.com/yomacky95/infra-spec-kit/issues/91) 機密情報と依存関係 | 保護対象の出力を確認し、採用する依存・同梱ランタイムの告知、脆弱性、配布条件を確認する |
 | 3 | [#92](https://github.com/yomacky95/infra-spec-kit/issues/92) 公開判断 | 対象コミットで検査をやり直し、[プレビューと承認設定](tag-release.md)を確認して公開可否と根拠を記録する |

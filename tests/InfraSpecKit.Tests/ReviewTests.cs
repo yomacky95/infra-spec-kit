@@ -275,8 +275,12 @@ public sealed class ReviewTests : IDisposable
                 "--baseline", Sample("change-history.yaml"), "--format", "json",
                 "--report", Local(name + ".html"), "--evidence", Local(name + ".json"), .. options]);
 
+        var catalogs = Directory.CreateDirectory(Local("catalogs"));
+        foreach (var file in Directory.GetFiles(Sample("catalogs"), "*.yaml"))
+            File.Copy(file, Path.Combine(catalogs.FullName, Path.GetFileName(file)));
+        string[] options = ["--catalog", catalogs.FullName, "--catalog-version", "2026.12"];
         var plain = Review("plain");
-        Assert.Equal(plain, Review("named", "--catalog", Sample("catalogs"), "--catalog-version", "2026.12"));
+        Assert.Equal(plain, Review("named", options));
         Assert.Equal(File.ReadAllBytes(Local("plain.json")), File.ReadAllBytes(Local("named.json")));
         Assert.DoesNotContain("Blob の匿名アクセス", Report("plain.html").Root!.Value);
         var html = Report("named.html");
@@ -304,6 +308,15 @@ public sealed class ReviewTests : IDisposable
         Assert.DoesNotContain("許可しない", html.Root.Value);
         Assert.DoesNotContain("容量", html.Root.Value);
         Assert.Contains("要件全体の合否は判定しません", html.Root.Value);
+
+        string storage = Local("catalogs/storage.catalog.yaml");
+        const string original = "Blob の匿名アクセス";
+        const string renamed = "匿名読み取りの許可";
+        File.WriteAllText(storage, File.ReadAllText(storage).Replace(original, renamed, StringComparison.Ordinal));
+
+        Assert.Equal(plain, Review("renamed", options));
+        Assert.Equal(File.ReadAllBytes(Local("named.json")), File.ReadAllBytes(Local("renamed.json")));
+        Assert.Equal(html.Root.Value.Replace(original, renamed, StringComparison.Ordinal), Report("renamed.html").Root!.Value);
     }
 
     [Theory]
