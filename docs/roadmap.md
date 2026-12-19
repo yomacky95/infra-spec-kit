@@ -14,7 +14,7 @@
 
 ### M15 — 1.0.0 の公開条件
 
-[棚卸し結果](development-status.md#2026-12-20--100-の公開条件の棚卸し)を起点に、まず [#85](https://github.com/yomacky95/infra-spec-kit/issues/85) のスキーマ参照エラーを切り分ける。並行して [#86](https://github.com/yomacky95/infra-spec-kit/issues/86) で互換性の範囲を決める。公開判断の記録は [#92](https://github.com/yomacky95/infra-spec-kit/issues/92) に集約する。
+[棚卸し結果](development-status.md#2026-12-20--100-の公開条件の棚卸し)と [CLI 1.0 の互換性](compatibility.md)を基に、候補版を検証する。公開判断の記録は [#92](https://github.com/yomacky95/infra-spec-kit/issues/92) に集約する。
 
 | 順序 | 確認すること | 完了の目安 |
 | --- | --- | --- |

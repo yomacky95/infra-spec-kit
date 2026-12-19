@@ -1,5 +1,7 @@
 # CLI リファレンス
 
+[CLI 1.0 の互換性](compatibility.md)に、各操作の既定値、終了コード、出力の読み分けと検証例をまとめています。
+
 ```text
 infraspeckit init [--output <directory>]
 infraspeckit skill install [--agent codex|claude|copilot] [--output <project>]
@@ -233,7 +235,7 @@ infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bind
 
 ## 外部カタログを使う場合
 
-カタログ未指定時は基本構造とリソース ID の一意性を検査し、成功時の JSON は従来どおり `{"valid":true,"diagnostics":[]}` となる。`expected` 内の値は検査しない。
+カタログ未指定時も、基本構造、論理 ID の一意性、管理対象の参照、`expected` 内の配列に対するキー照合の指定を検査する。成功時の JSON は `{"valid":true,"diagnostics":[]}` となる。型別の API 制約や組織ルールはカタログを指定した範囲で検査する。
 
 `--catalog` で[カタログ](catalog-format.md)のファイルまたはディレクトリを指定する。`--catalog-version` はその中のカタログ版を固定する。API 版は常に設計 YAML に従う。部分検証（`partial`）では定義された型・許容値・必須項目・禁止値を検査する。`--strict`（`strict`）では API 未登録パス、未登録の型、API 版の不一致もエラーとする。
 
