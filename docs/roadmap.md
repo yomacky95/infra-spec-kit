@@ -1,6 +1,6 @@
 # ロードマップ
 
-[0.5.0](../CHANGELOG.md#050) は 2026-12-20 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
+[0.6.0](../CHANGELOG.md#060) は 2026-12-20 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
 
 ## 1.0 のゴール
 
@@ -10,16 +10,16 @@
 
 ### 現状と優先順位
 
-公開版は 0.5.0。次の [v0.6.0](https://github.com/yomacky95/infra-spec-kit/milestone/13) では、既存プロジェクトが CLI 更新の影響を確認できるようにする。[互換性の範囲](requirements.md#互換性の範囲)に沿って差異を評価し、公開判断は配布対象コミットで検査をやり直した後に行う。
+次の [v1.0.0](https://github.com/yomacky95/infra-spec-kit/milestone/14) に向けて、[互換性の範囲](requirements.md#互換性の範囲)とサポートする実行環境を確定する。0.6.0 の検査結果と未検証の条件を分けて、公開可否を判断する。
 
-### M14 — 0.6.0 に向けた検証
+### M14 — 0.6.0 の実績
 
 | Issue | これまでの範囲 | 追加した検査 |
 | --- | --- | --- |
 | [#77 機密項目と判定](https://github.com/yomacky95/infra-spec-kit/issues/77) | Storage の正常系、キー付き配列、個別の帳票と診断 | カタログなしで診断から帳票・エビデンスまで疑似秘密を検査。値の型・欠落・配列順・追加確認を保存 JSON と模擬 ARM で照合 |
 | [#78 互換性と配布](https://github.com/yomacky95/infra-spec-kit/issues/78) | 0.2.0 と 0.3.1 の旧版比較、Linux x64 の Tool と6環境の単体版の個別検査 | [0.4.0 と 0.5.0 の比較](distribution.md#公開版との互換性)、[6環境での両形式の照合](distribution.md#検査モード)、各形式の Skill 上書き拒否 |
 
-Windows と macOS の .NET 未導入端末での検証、配布用の署名・公証は残っている。1.0 の公開判断では[検証済みの範囲](development-status.md#2026-12-20--v060-に向けた旧版比較と配布形式の照合)を明示する。
+[Milestone v0.6.0](https://github.com/yomacky95/infra-spec-kit/milestone/13) の[公開準備 #81](https://github.com/yomacky95/infra-spec-kit/issues/81) に続き、[公開後の確認 #83](https://github.com/yomacky95/infra-spec-kit/issues/83) で NuGet 版と Windows x64 単体版の判定を照合した。[検証記録](development-status.md)にある通り、Windows と macOS の .NET 未導入端末での検証と、単体版の署名・公証は残っている。
 
 ### M13 — 0.5.0 の実績
 
