@@ -120,13 +120,13 @@ infraspeckit catalog coverage samples/starter.yaml --catalog samples/display-cat
 
 ## 構成テストの事前検査
 
-開発版で追加。公開版 0.3.1 には含まれない。設計 YAML から構成テストの準備と追加検査の式を確認する。任意で[保存 JSON](offline-test.md#保存-json-の事前検査)か [Azure 対応表](azure-test.md#対応表のオフライン検査)の片方を指定できる。両方の指定は引数エラー。リポジトリのルートから次の例を試せる。
+0.4.0 で追加。設計 YAML から構成テストの準備と追加検査の式を確認する。任意で[保存 JSON](offline-test.md#保存-json-の事前検査)か [Azure 対応表](azure-test.md#対応表のオフライン検査)の片方を指定できる。両方の指定は引数エラー。[公開版 CLI](../README.md#インストール) と[サンプル](tutorial.md#準備)を用意し、`samples` の親フォルダーで実行する。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- preflight samples/storage.yaml
-dotnet run --project src/InfraSpecKit.Cli -- preflight samples/widgets.yaml --format json
-dotnet run --project src/InfraSpecKit.Cli -- preflight samples/storage.yaml --snapshot samples/offline/storage.json --format json
-dotnet run --project src/InfraSpecKit.Cli -- preflight samples/storage.yaml --azure samples/offline/storage.bindings.json --format json
+infraspeckit preflight samples/storage.yaml
+infraspeckit preflight samples/widgets.yaml --format json
+infraspeckit preflight samples/storage.yaml --snapshot samples/offline/storage.json --format json
+infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bindings.json --format json
 ```
 
 `validate` と同じ基本検証を通った後、各 `assertions` の `exists` 式を [test と同じ規則](offline-test.md)で解析する。ルート、子の名前、単一の配列添字、ワイルドカードを使用できる。上限は 1024 UTF-16 コード単位かつ64段。例えば `$.tags.Owner` は使用でき、再帰を含む `$..Owner` は終了 1 になる。値の比較や項目の存在確認は行わない。

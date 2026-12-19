@@ -4,10 +4,10 @@
 
 ## 対応表のオフライン検査
 
-開発版の [`preflight --azure`](cli-reference.md#構成テストの事前検査) は、設計 YAML とローカルの対応表を照合する。Azure CLI やログインは不要。認証、通信、設定値の比較は行わない。リポジトリのルートで次のコマンドを実行できる。
+0.4.0 で追加した [`preflight --azure`](cli-reference.md#構成テストの事前検査) は、設計 YAML とローカルの対応表を照合する。Azure CLI やログインは不要。認証、通信、設定値の比較は行わない。[サンプル](tutorial.md#準備)の `samples` があるフォルダーで実行する。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- preflight samples/storage.yaml --azure samples/offline/storage.bindings.json --format json
+infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bindings.json --format json
 ```
 
 [同梱の対応表](../samples/offline/storage.bindings.json)は架空の ID を使った事前検査専用の例。実測には使用しない。手元の設計と照合するときは、2つのパスを自分の YAML と対応ファイルに置き換える。

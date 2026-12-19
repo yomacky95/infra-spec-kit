@@ -22,8 +22,8 @@ pwsh -File scripts/Test-Distribution.ps1 -Mode Tool
 
 | ファイル | 内容 |
 | --- | --- |
-| infraspeckit.0.3.1.nupkg | .NET Tool。CLI、依存 DLL、README、MIT ライセンス、第三者告知 |
-| `infraspeckit-0.3.1-<RID>.zip` | 自己完結型実行ファイル、README、本体と依存のライセンス・告知、同梱ランタイム固有のライセンス・告知 |
+| infraspeckit.0.4.0.nupkg | .NET Tool。CLI、依存 DLL、README、MIT ライセンス、第三者告知 |
+| `infraspeckit-0.4.0-<RID>.zip` | 自己完結型実行ファイル、README、本体と依存のライセンス・告知、同梱ランタイム固有のライセンス・告知 |
 | manifest.json | 版、Git コミット、SDK、RID ごとのランタイム版 |
 | SHA256SUMS | 上記各ファイルの SHA-256。配布元の真正性は別途確認する |
 
@@ -31,9 +31,9 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 ## 注文受付の帳票を試す
 
-0.3.1 の [同梱 README](../packaging/README.md#注文受付の設定に表示名を付ける) に、`init` からひな形の編集、表示名の確認、Excel と HTML の出力までの手順がある。0.2.0 は `catalog` とカタログ形式 1.1 に未対応。配布形式ごとに別の空の作業ディレクトリで試す。
+0.4.0 の [同梱 README](../packaging/README.md#注文受付の設定に表示名を付ける) に、`init` からひな形の編集、表示名の確認、Excel と HTML の出力までの手順がある。0.2.0 は `catalog` とカタログ形式 1.1 に未対応。配布形式ごとに別の空の作業ディレクトリで試す。
 
-- .NET Tool は検証用の nupkg を置いた場所で `dnx infraspeckit@0.3.1 --source . --` に続けて各コマンドを実行する。
+- .NET Tool は検証用の nupkg を置いた場所で `dnx infraspeckit@0.4.0 --source . --` に続けて各コマンドを実行する。
 - 単体版は展開したディレクトリで `.\infraspeckit.exe` または `./infraspeckit` を使う。
 - 比較用の [Storage Account](../samples/storage.yaml) と [カタログ 1.0](../samples/catalogs/storage.catalog.yaml) は同じ作業ディレクトリにコピーする。すべてローカルで完結し、Azure には接続しない。
 
@@ -52,7 +52,7 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 各配布形式で `init` を実行し、生成した設計と保存 JSON だけで検証、HTML 出力、構成テストの合格を確認する。その他のオフライン構成テストでは、匿名の保存 JSON を使って合格、差異と除外、入力破損の3通りの終了コード・判定・理由を確認する。設計差分だけの出力と、テスト時の HTML 報告書とエビデンス JSON にも同じ配布検査を適用する。Azure 実測モードは、不正な対応ファイルを認証前に拒否することを配布版で検査する。Azure CLI は実測時に別途必要で、配布物に含めない。
 
-開発版は各モードで同じ[事前検査](../scripts/Test-PreflightDistribution.ps1)を行う。Azure の認証情報は不要。入力は匿名サンプルと一時コピーに限定し、実測は行わない。テキストと JSON で終了コード、未実測の表示、標準出力と標準エラーへの識別子や値の漏れを検査する。JSON は[スキーマ](../schemas/preflight.schema.json)と照合し、診断位置、式の件数と `testExecuted: false` も確認する。
+0.4.0 からは各モードで同じ[事前検査](../scripts/Test-PreflightDistribution.ps1)を行う。Azure の認証情報は不要。入力は匿名サンプルと一時コピーに限定し、実測は行わない。テキストと JSON で終了コード、未実測の表示、標準出力と標準エラーへの識別子や値の漏れを検査する。JSON は[スキーマ](../schemas/preflight.schema.json)と照合し、診断位置、式の件数と `testExecuted: false` も確認する。
 
 | 入力 | 期待する結果 |
 | --- | --- |

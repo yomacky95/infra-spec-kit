@@ -2,7 +2,7 @@
 
 注文受付の設計で合格と不一致を試し、設定項目に日本語の名前を付けて Excel と HTML を作ります。後半は販売管理システムの匿名サンプルを使って、不一致の調査と再テストを行います。Azure には接続しません。
 
-[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@0.3.1 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `0.3.1` で始まることを確認します。
+[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@0.4.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `0.4.0` で始まることを確認します。
 
 ## AI エージェントにパラシを依頼する場合
 
@@ -16,19 +16,20 @@ infraspeckit skill install
 
 ## 不一致を試す
 
-新規または空の `demo` フォルダーを指定します。README で生成済みの場合は、`demo` の親フォルダーで最後の `test` だけを実行します。
+新規または空の `demo` フォルダーを指定します。README で生成済みの場合は、`demo` の親フォルダーで最後の `preflight` と `test` の2行を実行します。
 
 ```sh
 infraspeckit init --output demo
 infraspeckit validate demo/design.yaml
 infraspeckit render demo/design.yaml --format html --output demo/design.html
+infraspeckit preflight demo/design.yaml --snapshot demo/snapshot.json
 infraspeckit test demo/design.yaml --snapshot demo/snapshot.json
 ```
 
-`demo/design.html` を開くと、注文を同時に10件まで受け付ける設計を確認できます。最後のコマンドは2件合格で終了 0 です。
+`demo/design.html` を開くと、注文を同時に10件まで受け付ける設計を確認できます。`preflight` は設計と保存データの対応を確認し、`ready` と `Test not run.` を表示します。次の `test` が値を比較し、2件合格で終了 0 になります。
 
 1. 演習用の `demo/snapshot.json` だけを開き、`"capacity": 10` を `"capacity": 11` に変更します。
-2. 最後の `test` だけを再実行します。`orders` の `/properties/capacity` が `valueMismatch` となり、1件合格、1件不一致で終了 1 になります。
+2. 最後の2行を再実行します。保存データの対象は同じなので `preflight` は引き続き `ready` になります。`test` では `orders` の `/properties/capacity` が `valueMismatch` となり、1件合格、1件不一致で終了 1 になります。
 3. 値を 10 に戻して再実行し、再び合格することを確認します。実際の検査では元の保存データを編集しないでください。
 
 ## 表示カタログを生成する
@@ -86,7 +87,7 @@ infraspeckit validate demo/design.yaml --catalog demo/orders.yaml --format json
 
 ## 準備
 
-[0.3.1 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.3.1.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
+[0.4.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.4.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 
@@ -121,6 +122,14 @@ infraspeckit render samples/targets.yaml --catalog samples/catalogs --format tes
 未登録パスが表示されたら、カタログがその設定の型や制約を定義しているか確認します。表示名が付いていても型が未定義の場合があります。
 
 ## 3. 不一致を再現する
+
+まず、保存データの検査対象を確認します。
+
+```sh
+infraspeckit preflight samples/targets.yaml --snapshot samples/offline/targets-drift.json --format json
+```
+
+終了 1 の `incomplete` は意図的な除外があることを示します。`excluded` の位置 `/resources/2` は設計の3件目 `network-monitor` です。この演習では除外を確認したうえで、残る2つのリソースを比較します。
 
 ```sh
 infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.json --report reports/tutorial/review.html --evidence reports/tutorial/evidence.json

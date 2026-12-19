@@ -27,11 +27,11 @@ infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.
 
 ## 保存 JSON の事前検査
 
-開発版の [`preflight`](cli-reference.md#構成テストの事前検査) は、設計と保存 JSON が同じ対象を指しているかを検査する。認証は不要。次の例はどちらも終了 1 になるが、確認できる内容が異なる。
+0.4.0 で追加した [`preflight`](cli-reference.md#構成テストの事前検査) は、設計と保存 JSON が同じ対象を指しているかを検査する。認証は不要。次の例はどちらも終了 1 になるが、確認できる内容が異なる。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- preflight samples/targets.yaml --snapshot samples/offline/targets-drift.json --format json
-dotnet run --project src/InfraSpecKit.Cli -- test samples/targets.yaml --snapshot samples/offline/targets-drift.json
+infraspeckit preflight samples/targets.yaml --snapshot samples/offline/targets-drift.json --format json
+infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.json
 ```
 
 1. 事前検査では、設計の3件目（`/resources/2`）に `excluded` が付き、状態は `incomplete` になる。追加検査の式を解析するが、応答の中の値やタグの存在は調べない。
