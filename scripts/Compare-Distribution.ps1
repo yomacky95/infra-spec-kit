@@ -4,7 +4,7 @@
 param(
     [Parameter(Mandatory)][string]$Published,
     [Parameter(Mandatory)][string]$Candidate,
-    [ValidateSet('0.2.0','0.3.1','0.4.0','0.5.0')][string]$PublishedVersion = '0.2.0'
+    [ValidateSet('0.2.0','0.3.1','0.4.0','0.5.0','0.6.0')][string]$PublishedVersion = '0.2.0'
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -184,7 +184,20 @@ try {
             }
         }
     }
-    Write-Host "Matched $($cases.Count) CLI cases and evidence against both schema sets."
+    $count = $cases.Count
+    if ([version]$PublishedVersion -ge [version]'0.6.0') {
+        # diff has no --format json. Compare its evidence, not its human-readable summary.
+        Write-Host 'Comparing diff change-history.yaml targets.yaml --evidence <file>'
+        foreach ($side in 'old','new') {
+            $exe = if ($side -eq 'old') { $old } else { $new }
+            $null = & $exe diff change-history.yaml targets.yaml --evidence "$side-diff.json"
+            if ($LASTEXITCODE -ne 0) { throw "Unexpected diff exit $LASTEXITCODE on $side." }
+            & "$PSScriptRoot/Test-DesignDiffDistribution.ps1" -Diff "$side-diff.json" -Review "$side.json"
+        }
+        Assert-Output evidence (Get-Content 'old-diff.json' -Raw) (Get-Content 'new-diff.json' -Raw)
+        $count++
+    }
+    Write-Host "Matched $count CLI cases and evidence against both schema sets."
 
     # Full report comparisons belong to the original 0.2.0 baseline only.
     if ($PublishedVersion -ne '0.2.0') { return }
