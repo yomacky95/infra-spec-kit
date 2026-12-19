@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-20 — 設計から報告書までの受け入れ検査
+
+[#88](https://github.com/yomacky95/infra-spec-kit/issues/88) の[再現手順と目視結果](workflow-acceptance.md)を記録した。新しい作業場所で架空型の表示名追加、Storage の部分・厳密検証と版不一致を確認した。単一対象と複数対象で保存データを修正すると、それぞれ8件、9件が合格し、設計差分は1件、8件のままだった。取得失敗は模擬応答で確認した。
+
+[報告書テスト](../tests/InfraSpecKit.Tests/ReviewTests.cs)で表示名だけを変え、判定 JSON とエビデンスが変わらないことを確認した。Release の全482件が合格。Excel の印刷レイアウトと Edge で背景なしの表示と長い変更履歴を確認した。製品コード、スキーマ、依存関係に変更はない。
+
 ## 2026-12-20 — 0.6.0 との比較と単独の設計差分
 
 [#87](https://github.com/yomacky95/infra-spec-kit/issues/87) で[旧版比較](distribution.md#公開版との互換性)に 0.6.0 を追加した。[#86 マージ後の e0e91c1](https://github.com/yomacky95/infra-spec-kit/commit/e0e91c189ba88e08f67e78e5038394d0f62ecbc4) から生成した候補を、Windows x64、SDK 10.0.401、PowerShell 7.6.9 で検査した。旧版は NuGet の署名と GitHub の ZIP の SHA-256、候補はマニフェストと全チェックサムを照合した。各版を別の場所に展開し、Tool のキャッシュを分離した。
