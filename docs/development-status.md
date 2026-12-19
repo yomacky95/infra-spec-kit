@@ -1,5 +1,14 @@
 # 開発状況
 
+## 2026-12-20 — 0.4.0 のリリース準備
+
+[v0.4.0](https://github.com/yomacky95/infra-spec-kit/milestone/11) の開発 Issue #57〜#60 が完了した。CLI の版と[同梱 README](../packaging/README.md) を 0.4.0 に更新し、[変更履歴](../CHANGELOG.md)に事前検査の使い方、未確認範囲と移行方法を記載した。設計・カタログ・保存 JSON・Azure 対応表の変換は不要。
+
+- Windows x64、.NET SDK 10.0.401 で Release ビルドは警告・エラー0件、全469テストに合格。依存台帳47件、書式、リリース手順を確認し、推移的依存を含む NuGet の脆弱性照会で該当なし。
+- NuGet.org と GitHub Releases について、GitHub の両環境で必須承認者、バージョンタグの許可、管理者バイパス無効を確認した。
+
+この段階では未公開。[リリース手順](tag-release.md)に沿ってマージ後のコミットで旧版比較と公開前検査を行い、両配布先の実物を検証するまで公開版の導入例は 0.3.1 を維持する。
+
 ## 2026-12-20 — 事前検査の配布検証と旧版比較
 
 [#60](https://github.com/yomacky95/infra-spec-kit/issues/60) で [配布検査](distribution.md#検査モード)に開発版の事前検査を追加し、[旧版比較](distribution.md#公開版との互換性)を 0.2.0 と 0.3.1 に対応させた。Skill は CLI の対応を確認してから事前検査を案内する。公開版の利用例は 0.3.1 のまま。
