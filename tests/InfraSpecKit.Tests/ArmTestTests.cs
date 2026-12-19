@@ -9,7 +9,7 @@ using Xunit;
 
 namespace InfraSpecKit.Tests;
 
-public sealed class ArmTestTests
+public sealed partial class ArmTestTests
 {
     private const string Subscription = "11111111-1111-1111-1111-111111111111";
     private const string Prefix = "/subscriptions/" + Subscription + "/resourceGroups/rg-sample-prod/providers/";
@@ -193,6 +193,9 @@ public sealed class ArmTestTests
             .Replace("Microsoft.Network/virtualNetworks", "Microsoft.Fiction/widgets");
         string alternate = NetworkId.Replace(Subscription, second).Replace("Microsoft.Network/virtualNetworks", "Microsoft.Fiction/widgets");
         string map = Both.Replace(NetworkId, alternate);
+        Assert.Empty(CheckOffline(yaml, map, 0));
+        Assert.Equal(new PreflightDiagnostic("placeholderConflict", "/resources/1"),
+            Assert.Single(CheckOffline(yaml.Replace("SUBSCRIPTION_B", "SUBSCRIPTION_A"), map, 1)));
         using var handler = new FakeHandler(i => i == 1 ? Ok(Response) :
             Ok("""{"properties":{"addressSpace":{"addressPrefixes":["10.0.0.0/16"]}}}"""));
         var result = await ArmTest.RunAsync(yaml, map, new FakeCredential(), handler);

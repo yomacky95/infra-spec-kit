@@ -12,7 +12,7 @@ public static class StrictJson
 
     public static JsonDocument Parse(string text) => Parse(text, false);
 
-    internal static JsonDocument? TryParse(string text, out bool duplicateKeys)
+    public static JsonDocument? TryParse(string text, out bool duplicateKeys)
     {
         duplicateKeys = false;
         try

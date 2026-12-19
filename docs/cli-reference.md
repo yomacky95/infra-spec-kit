@@ -6,7 +6,7 @@ infraspeckit skill install [--agent codex|claude|copilot] [--output <project>]
 infraspeckit catalog scaffold <file> --output <directory>
 infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <version>] [--format text|json]
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
-infraspeckit preflight <file> [--snapshot <file.json>] [--format text|json]
+infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.json>] [--format text|json]
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
 infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--baseline <before.yaml>] [--report <file.html>] [--evidence <file.json>]
 infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]
@@ -120,12 +120,13 @@ infraspeckit catalog coverage samples/starter.yaml --catalog samples/display-cat
 
 ## 構成テストの事前検査
 
-開発版で追加。公開版 0.3.1 には含まれない。設計 YAML から構成テストの準備と追加検査の式を確認する。`--snapshot` を付けると[保存 JSON の対応](offline-test.md#保存-json-の事前検査)も確認できる。リポジトリのルートから試せる。
+開発版で追加。公開版 0.3.1 には含まれない。設計 YAML から構成テストの準備と追加検査の式を確認する。任意で[保存 JSON](offline-test.md#保存-json-の事前検査)か [Azure 対応表](azure-test.md#対応表のオフライン検査)の片方を指定できる。両方の指定は引数エラー。リポジトリのルートから次の例を試せる。
 
 ```sh
 dotnet run --project src/InfraSpecKit.Cli -- preflight samples/storage.yaml
 dotnet run --project src/InfraSpecKit.Cli -- preflight samples/widgets.yaml --format json
 dotnet run --project src/InfraSpecKit.Cli -- preflight samples/storage.yaml --snapshot samples/offline/storage.json --format json
+dotnet run --project src/InfraSpecKit.Cli -- preflight samples/storage.yaml --azure samples/offline/storage.bindings.json --format json
 ```
 
 `validate` と同じ基本検証を通った後、各 `assertions` の `exists` 式を [test と同じ規則](offline-test.md)で解析する。ルート、子の名前、単一の配列添字、ワイルドカードを使用できる。上限は 1024 UTF-16 コード単位かつ64段。例えば `$.tags.Owner` は使用でき、再帰を含む `$..Owner` は終了 1 になる。値の比較や項目の存在確認は行わない。
@@ -134,7 +135,7 @@ dotnet run --project src/InfraSpecKit.Cli -- preflight samples/storage.yaml --sn
 | --- | --- | --- |
 | 0 | ready | 指定した範囲で問題を検出しなかった。追加検査0件も含む |
 | 1 | incomplete | 保存 JSON に意図的な除外だけがある。全件除外を含む |
-| 1 | invalid | 設計・式・保存 JSON の構造や対応に不備がある。除外と不備が混在する場合も含む |
+| 1 | invalid | 設計・式・保存 JSON・Azure 対応表の構造や対応に不備がある。除外と不備が混在する場合も含む |
 | 2 | error | 入力を読み取れない（ISK001）、または処理を完了できない（ISK002）。引数エラー時は使い方を標準エラーに出し、JSON は生成しない |
 
 既定はテキスト。`--format json` では[事前検査スキーマ](../schemas/preflight.schema.json)に従う JSON 文書1個を標準出力に書く。Storage の例のコピーで `$.tags.Owner` を `$..Owner` に変更した場合の結果を示す。
@@ -153,9 +154,8 @@ dotnet run --project src/InfraSpecKit.Cli -- preflight samples/storage.yaml --sn
 
 - `assertionsChecked` は不正な式を含む解析件数。基本検証で失敗した場合は 0。[診断コード](validation-rules.md)と、取得できた行・列（1 始まり）を行・列・コード・パス順に返す。必須項目の欠落（ISK201）には欠けた項目のパスを付ける。
 - 式の診断はリソースと追加検査の記載順。`path` は設計内の JSON Pointer（添字は 0 始まり）で、式の原文や論理 ID は出力しない。
-- `scope` は設計だけなら `design`、`--snapshot` 指定時は `snapshot`。`testExecuted` は常に `false`。認証・通信は行わない。API 制約や組織ルールは別途 `validate --catalog`、構成の合否は `test` で確認する。
-
-現段階で `preflight` は `--azure` に未対応。今後も `--snapshot` との同時指定は引数エラーとする。[設計方針](adr/0019-preflight.md)を参照。
+- `scope` は設計だけなら `design`、`--snapshot` 指定時は `snapshot`、`--azure` 指定時は `azure`。`testExecuted` は常に `false`。認証・通信は行わない。API 制約や組織ルールは別途 `validate --catalog`、構成の合否は `test` で確認する。
+- `azure` の場合だけ `notChecked` に未確認事項が入る。リソースの存在、権限、GET 応答の安全性は `ready` でも未確認。[設計方針](adr/0019-preflight.md)を参照。
 
 ## 構成テスト
 
