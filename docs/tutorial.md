@@ -2,7 +2,7 @@
 
 注文受付の設計で合格と不一致を試し、設定項目に日本語の名前を付けて Excel と HTML を作ります。後半は販売管理システムの匿名サンプルを使って、不一致の調査と再テストを行います。Azure には接続しません。
 
-[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@0.4.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `0.4.0` で始まることを確認します。
+[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@0.5.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `0.5.0` で始まることを確認します。
 
 ## AI エージェントにパラシを依頼する場合
 
@@ -87,7 +87,7 @@ infraspeckit validate demo/design.yaml --catalog demo/orders.yaml --format json
 
 ## 準備
 
-[0.4.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.4.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
+[0.5.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.5.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 
@@ -132,7 +132,7 @@ infraspeckit preflight samples/targets.yaml --snapshot samples/offline/targets-d
 終了 1 の `incomplete` は意図的な除外があることを示します。`excluded` の位置 `/resources/2` は設計の3件目 `network-monitor` です。この演習では除外を確認したうえで、残る2つのリソースを比較します。
 
 ```sh
-infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.json --report reports/tutorial/review.html --evidence reports/tutorial/evidence.json
+infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.json --catalog samples/catalogs --report reports/tutorial/review.html --evidence reports/tutorial/evidence.json
 ```
 
 このコマンドは意図的に終了コード 1 を返します。PowerShell では直後に `$LASTEXITCODE`、bash では `echo $?` で確認できます。
@@ -141,14 +141,16 @@ infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.
 Result FAIL | PASS 6 FAIL 2 ERROR 0 SKIP 1
 ```
 
-`review.html` の「要確認」を開き、[保存データ](../samples/offline/targets-drift.json)と設計を見比べてください。
+手順2と同じカタログを指定したので、`review.html` の「要確認」に設計書の項目名と元のパスが並びます。論理 ID `storage-app` を選び、詳細の理由コードを確認してから、[保存データ](../samples/offline/targets-drift.json)と設計を見比べてください。
 
 | 対象 | 判定 | 調査のポイント |
 | --- | --- | --- |
-| `storage-app` の `/properties/allowBlobPublicAccess` | FAIL | 設計は false、保存データは true |
-| `storage-app` の `TAG-001` | FAIL | タグに Owner がない |
-| `network-monitor` | SKIP | 保存データの skipped に明示されている |
+| `storage-app` の「Blob の匿名アクセス」 | FAIL | `valueMismatch`。`/properties/allowBlobPublicAccess` が設計では false、保存データでは true |
+| `storage-app` の追加確認 `TAG-001` | FAIL | `notFound`。`$.tags.Owner` がない |
+| `network-monitor` 全体 | SKIP | `excluded`。保存データの `skipped` に指定されている |
 | `storage-logs` | PASS 3件 | 監査ログ側の3項目が設計と一致 |
+
+`AVL-001`、`SEC-001` は `storage-app` に関連する要件です。個々の判定から要件全体の合否は判断できません。表示名がない項目は元のパスで確認できます。[報告書の読み方](review.md#設計項目名で確認する)も参照してください。
 
 実際の調査では、まずデータの対象と採取時点を確認します。不一致を解消するために設計値を無断で書き換えないでください。
 
@@ -175,7 +177,7 @@ Result FAIL | PASS 6 FAIL 2 ERROR 0 SKIP 1
 ```
 
 ```sh
-infraspeckit test samples/targets.yaml --snapshot reports/tutorial/confirmed.json --report reports/tutorial/confirmed.html
+infraspeckit test samples/targets.yaml --snapshot reports/tutorial/confirmed.json --catalog samples/catalogs --report reports/tutorial/confirmed.html
 ```
 
 全9件が PASS になります。次に `10` を文字列の `"10"` に変え、別の出力名で実行してみてください。数値と文字列は別の型なので、`typeMismatch` になります。実際のエビデンスは編集せず、再取得したデータを使ってください。

@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 0.5.0（未リリース）
+## 0.5.0
+
+2026-12-20 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.5.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.5.0)
 
 - [構成テスト報告書](docs/review.md)で、設計書と同じ日本語の項目名と元のパスを併記できるようにした。`test --report review.html` に `--catalog <ファイルまたはディレクトリ>` を追加する。複数の版が該当する場合は `--catalog-version` で版を指定する。
 - 「要確認」から論理 ID を選ぶと判定の詳細に移動できる。設定の不一致、追加確認の失敗、リソース全体の除外を区別し、理由とリソースに関連する要件 ID を確認できる。要件全体の合否は判定しない。

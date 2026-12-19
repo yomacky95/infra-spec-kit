@@ -16,9 +16,9 @@ description: 日本語の要件からインフラのパラシ（パラメータ�
 
 ## 実行環境
 
-信頼できる既存の .NET Tool または単体版を `infraspeckit --version` で確認する。単体版はその実行ファイルを使う。以下は公開版 0.4.0 の例。別の版は `--help` で機能を確認する。
+信頼できる既存の .NET Tool または単体版を `infraspeckit --version` で確認する。単体版はその実行ファイルを使う。以下は公開版 0.5.0 の例。別の版は `--help` で機能を確認する。
 
-外部取得が許可され、.NET 10 SDK がある場合は [NuGet.org の infraspeckit 0.4.0](https://www.nuget.org/packages/infraspeckit/0.4.0)（所有者 `yomacky95`）を確認して、先頭の `infraspeckit` を `dnx infraspeckit@0.4.0 --source https://api.nuget.org/v3/index.json --` に置き換えられる。未導入を理由に同名ツールを無断取得したりグローバル設定を変更したりしない。CLI のソースを検証するときだけリポジトリのルートで `dotnet build` 後に `dotnet run --project src/InfraSpecKit.Cli --no-build --` を使う。
+外部取得が許可され、.NET 10 SDK がある場合は [NuGet.org の infraspeckit 0.5.0](https://www.nuget.org/packages/infraspeckit/0.5.0)（所有者 `yomacky95`）を確認して、先頭の `infraspeckit` を `dnx infraspeckit@0.5.0 --source https://api.nuget.org/v3/index.json --` に置き換えられる。未導入を理由に同名ツールを無断取得したりグローバル設定を変更したりしない。CLI のソースを検証するときだけリポジトリのルートで `dotnet build` 後に `dotnet run --project src/InfraSpecKit.Cli --no-build --` を使う。
 
 ## 設計を作る・検証する
 
@@ -57,6 +57,7 @@ infraspeckit diff before.yaml design.yaml --report reports/changes.html
 ```
 
 - [保存 JSON の例](../../../samples/offline/storage.json)は `{"resources":{"論理ID":{}}}` の形。意図的な除外だけ `skipped` に記載する。配列は既定で順序も照合する。一意の文字列キーで識別する場合だけ `arrayMatching` を指定し、キー欠落・重複は報告する。
+- 0.5.0 以降の `test --report` で設計書と同じカタログがあれば `--catalog catalogs` を付ける。版を固定している場合は `--catalog-version` も合わせる。`--report` なしの `test` ではどちらも使わない。表示名と元のパス、追加確認 ID、除外の範囲を区別し、リソースの要件 ID から要件全体の合否を推測しない。API 制約や組織ルールは `validate` で別途確認する。
 - 新旧設計の差分には `diff`、構成テストと一緒に出す場合は `test` に `--baseline before.yaml` と `--report` または `--evidence` を付ける。
 - Azure 実測は利用者が明示的に対象を指定し依頼した場合だけ、[実測の条件](references/azure.md)に従う。リソースの作成・変更や鍵の取得は禁止。
 - 実行直後の終了コードを確認する。`test` の 0 は全件合格、1 は FAIL または SKIP、2 は ERROR または実行エラー。取得方法、件数、要確認の論理 ID・パス・理由、生成物を伝える。値や実 ID を出さない。引数エラーでは JSON がない場合がある。

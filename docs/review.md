@@ -24,12 +24,12 @@ infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.
 infraspeckit test design.local.yaml --azure azure.local.json --report reports/azure.html --evidence reports/azure.json
 ```
 
-## 設計項目名で確認する（開発版）
+## 設計項目名で確認する
 
-公開版 0.4.0 では上の手順を使う。開発版はリポジトリのルートで次の例を実行する。設計書の作成に使ったカタログを渡すと、「要確認」と各リソースの判定に同じ日本語の項目名が付く。
+0.5.0 以降で[サンプルを準備](tutorial.md#準備)し、`samples` の親フォルダーで実行する。設計書の作成に使ったカタログを渡すと、「要確認」と各リソースの判定に同じ日本語の項目名が付く。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- test samples/targets.yaml --snapshot samples/offline/targets-drift.json --catalog samples/catalogs --catalog-version 2026.12 --report reports/labeled.html --evidence reports/labeled.json
+infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.json --catalog samples/catalogs --catalog-version 2026.12 --report reports/labeled.html --evidence reports/labeled.json
 ```
 
 この例は意図的に終了 1 になる。論理 ID のリンクから該当する判定に移動し、理由コードを確認する。
