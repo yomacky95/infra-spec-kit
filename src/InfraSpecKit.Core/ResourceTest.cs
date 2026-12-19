@@ -22,9 +22,12 @@ public sealed class ResourceTest
     public string ApiVersion => definition.GetProperty("apiVersion").GetString()!;
     public string? ScopeValue(string key) => scope.TryGetProperty(key, out var field) ? field.GetString() : null;
 
-    public static IReadOnlyList<ResourceTest>? Prepare(string yaml)
+    public static IReadOnlyList<ResourceTest>? Prepare(string yaml) => Prepare(yaml, out _);
+
+    internal static IReadOnlyList<ResourceTest>? Prepare(string yaml, out ValidationResult validation)
     {
-        if (!SpecificationValidator.ReadForComparison(yaml, out var design).Valid)
+        validation = SpecificationValidator.ReadForComparison(yaml, out var design);
+        if (!validation.Valid)
             return null;
 
         var targets = design.TryGetProperty("targets", out var items)
@@ -33,6 +36,13 @@ public sealed class ResourceTest
         return design.GetProperty("resources").EnumerateArray().Select(resource =>
             new ResourceTest(resource, targets is null ? design.GetProperty("target")
                 : targets[resource.GetProperty("target").GetString()!])).ToArray();
+    }
+
+    internal IEnumerable<string> AssertionPaths()
+    {
+        if (definition.TryGetProperty("assertions", out var assertions))
+            foreach (var assertion in assertions.EnumerateArray())
+                yield return assertion.GetProperty("path").GetString()!;
     }
 
     public ComparisonResult Error(string reason) =>

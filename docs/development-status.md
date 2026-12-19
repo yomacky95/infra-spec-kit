@@ -1,5 +1,15 @@
 # 開発状況
 
+## 2026-12-19 — 設計 YAML の事前検査
+
+[Issue #57](https://github.com/yomacky95/infra-spec-kit/issues/57) で開発版に [`preflight`](cli-reference.md#構成テストの事前検査) を追加した。[ADR 0019](adr/0019-preflight.md) に従い、認証・通信・値比較を行わず、`test` と共通の設計準備と JSONPath 解析を使う。[専用 JSON](../schemas/preflight.schema.json) では検査範囲と構成テスト未実施を明示する。
+
+- Storage の例のコピーで `$..Owner` を指定すると、`validate` は終了 0、`preflight` は式の位置を示して終了 1、保存 JSON に対する `test` は従来どおり終了 2 になる。
+- Release ビルドの警告・エラーは0件。全420テスト（新規26件）、NuGet 台帳47件、公開手順のソース検査、書式検査に合格した。依存関係の変更はない。
+- Windows x64 でローカル作成した .NET Tool と単体版を比較した。架空の型、Storage、未対応の式、ファイル欠落でテキスト・JSON・終了コードが一致し、JSON はスキーマに適合した。公開版 0.3.1 には含まれない。
+
+次は [#58 保存 JSON](https://github.com/yomacky95/infra-spec-kit/issues/58) と [#59 Azure 対応表](https://github.com/yomacky95/infra-spec-kit/issues/59) の対応確認。他 OS を含む配布検証と旧版比較は [#60](https://github.com/yomacky95/infra-spec-kit/issues/60) で扱う。
+
 ## 2026-12-19 — 1.0 に向けた実装確認
 
 [計画 #56](https://github.com/yomacky95/infra-spec-kit/issues/56) で [1.0 までの順序](roadmap.md#10-のゴール)と[受け入れ条件案](requirements.md#10-の受け入れ条件案)を整理した。公開タグ `v0.3.1` から `main` の `89208c7` までの差分は公開後の文書と Skill。CLI のソースに変更はない。以下は Windows x64 で後者を Release ビルドした結果。

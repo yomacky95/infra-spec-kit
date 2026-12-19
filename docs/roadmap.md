@@ -21,7 +21,7 @@
 
 ### M12 — 0.4.0 の計画
 
-[Milestone v0.4.0](https://github.com/yomacky95/infra-spec-kit/milestone/11) の目標は、**構成テスト前に設計と入力の問題をオフラインで見つけること**。事前検査（仮称 `preflight`）は未実装。既存の [CLI](cli-reference.md) に追加する任意の操作として計画する。
+[Milestone v0.4.0](https://github.com/yomacky95/infra-spec-kit/milestone/11) の目標は、**構成テスト前に設計と入力の問題をオフラインで見つけること**。開発版の [`preflight`](cli-reference.md#構成テストの事前検査) は設計 YAML 単体に対応。保存 JSON と Azure 対応表の検査は後続の計画。
 
 | 順序 | Issue | 完了の目安 |
 | --- | --- | --- |
