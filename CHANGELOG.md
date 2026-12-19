@@ -1,5 +1,12 @@
 # 変更履歴
 
+## 0.4.0（未リリース）
+
+- [`preflight`](docs/cli-reference.md#構成テストの事前検査) を追加。構成テストを始める前に、設計 YAML と追加検査の式をオフラインで確認できる。未対応の式は設計内の位置とともに報告する。
+- [`--snapshot`](docs/offline-test.md#保存-json-の事前検査) で保存 JSON の対象漏れ、余分な ID、重複、意図的な除外を確認できる。[`--azure`](docs/azure-test.md#対応表のオフライン検査) では認証や通信を行わず、対応表のリソース ID と API 版を設計と照合する。リソースの存在、権限、GET 応答の安全性は未確認のまま。
+- `preflight` の終了 0 は指定範囲の準備完了、1 は不備または除外あり、2 は読込失敗などを示す。`--format json` では `testExecuted: false` を返す。設定値の一致を確認するには従来どおり `test` を実行する。
+- 0.3.1 の設計 YAML、カタログ、保存 JSON、Azure 対応表は変換不要。既存の `validate` や `test` の前に必要に応じて事前検査を追加できる。利用者向け Skill にも事前検査の手順を追加した。
+
 ## 0.3.1
 
 2026-12-14 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.3.1) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.3.1)
