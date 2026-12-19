@@ -4,7 +4,7 @@
 param(
     [Parameter(Mandatory)][string]$Published,
     [Parameter(Mandatory)][string]$Candidate,
-    [ValidateSet('0.2.0','0.3.1')][string]$PublishedVersion = '0.2.0'
+    [ValidateSet('0.2.0','0.3.1','0.4.0','0.5.0')][string]$PublishedVersion = '0.2.0'
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -12,6 +12,9 @@ $root = Split-Path -Parent $PSScriptRoot
 $old = (Resolve-Path -LiteralPath $Published).Path
 $new = (Resolve-Path -LiteralPath $Candidate).Path
 $tag = "v$PublishedVersion"
+$hasDisplay = [version]$PublishedVersion -ge [version]'0.3.1'
+$hasPreflight = [version]$PublishedVersion -ge [version]'0.4.0'
+$hasReviewLabels = [version]$PublishedVersion -ge [version]'0.5.0'
 $revision = git -C $root rev-parse --verify "refs/tags/$tag^{commit}"
 if ($LASTEXITCODE) { throw "Missing $tag." }
 $head = git -C $root rev-parse --verify HEAD
@@ -37,8 +40,8 @@ function Assert-Output([string]$SchemaName, [string]$Left, [string]$Right) {
         }
     }
     if ($Left -ceq $Right) { return }
-    # Preserve the original 0.2.0 check. In 0.3.1 compare structured fields, not explanatory prose.
-    if ($PublishedVersion -eq '0.3.1') {
+    # Preserve the original 0.2.0 check. Later baselines compare structured fields.
+    if ($PublishedVersion -ne '0.2.0') {
         $before = [System.Text.Json.Nodes.JsonNode]::Parse($Left)
         $after = [System.Text.Json.Nodes.JsonNode]::Parse($Right)
         if ($SchemaName -eq 'diagnostics') {
@@ -62,9 +65,13 @@ try {
     $samples = @('storage.yaml','widgets.yaml','targets.yaml','change-history.yaml','invalid.yaml',
         'catalogs/storage.catalog.yaml','offline/storage.json','offline/widgets.json','offline/targets-drift.json',
         'catalogs/widgets.catalog.yaml','widgets-strict.yaml','invalid-policy.yaml','keyed-arrays.yaml','offline/keyed-arrays.json')
-    if ($PublishedVersion -eq '0.3.1') {
+    if ($hasDisplay) {
         $schemas += 'catalog-coverage'
         $samples += 'starter.yaml','display-catalogs/starter.catalog.yaml'
+    }
+    if ($hasPreflight) {
+        $schemas += 'preflight'
+        $samples += 'offline/storage.bindings.json'
     }
     foreach ($name in $schemas) {
         $schema = git -C $root show "${revision}:schemas/$name.schema.json"
@@ -92,7 +99,7 @@ try {
         @{ Args = 'test','targets.yaml','--snapshot','targets-drift.json','--baseline','change-history.yaml'; Exit = 1 }
         @{ Args = 'test','widgets.yaml','--snapshot','invalid.yaml'; Exit = 2 }
     )
-    if ($PublishedVersion -eq '0.3.1') {
+    if ($hasDisplay) {
         foreach ($side in 'old','new') {
             $exe = if ($side -eq 'old') { $old } else { $new }
             & "$PSScriptRoot/Test-SkillDistribution.ps1" -Name $side -Program $exe -Demo "$side-demo"
@@ -112,14 +119,33 @@ try {
             @{ Args = 'validate','starter.yaml','--catalog','starter.catalog.yaml'; Exit = 0 }
         )
     }
+    if ($hasPreflight) {
+        (Get-Content storage.yaml -Raw).Replace('$.tags.Owner', '$..Owner') |
+            Set-Content unsupported.yaml -Encoding utf8NoBOM
+        $cases += @(
+            @{ Args = 'preflight','storage.yaml'; Exit = 0 }
+            @{ Args = 'preflight','unsupported.yaml'; Exit = 1 }
+            @{ Args = 'preflight','widgets.yaml','--snapshot','widgets.json'; Exit = 0 }
+            @{ Args = 'preflight','targets.yaml','--snapshot','targets-drift.json'; Exit = 1 }
+            @{ Args = 'preflight','storage.yaml','--snapshot','missing.json'; Exit = 2 }
+            @{ Args = 'preflight','storage.yaml','--azure','storage.bindings.json'; Exit = 0 }
+            @{ Args = 'preflight','storage.yaml','--azure','storage.json'; Exit = 1 }
+        )
+    }
+    if ($hasReviewLabels) {
+        $cases += @{ Args = 'test','targets.yaml','--snapshot','targets-drift.json','--baseline','change-history.yaml',
+            '--catalog','storage.catalog.yaml','--catalog-version','2026.12'; Labeled = $true; Exit = 1 }
+    }
     foreach ($case in $cases) {
         $review = $case.Args -contains '--baseline'
+        $suffix = $case.Labeled ? '-labeled' : ''
         Write-Host "Comparing $($case.Args -join ' ') $($case.Draft ? '<draft>' : '')"
         $outputs = foreach ($side in 'old','new') {
             $exe = if ($side -eq 'old') { $old } else { $new }
             $arguments = $case.Args
             if ($case.Draft) { $arguments += "$side-draft" }
-            if ($review) { $arguments += '--evidence',"$side.json" }
+            if ($review) { $arguments += '--evidence',"$side$suffix.json" }
+            if ($case.Labeled) { $arguments += '--report',"$side$suffix.html" }
             $lines = & $exe @arguments --format json
             if ($LASTEXITCODE -ne $case.Exit) { throw "Unexpected exit $LASTEXITCODE on $side." }
             $lines -join [Environment]::NewLine
@@ -127,6 +153,7 @@ try {
         $schema = switch ($case.Args[0]) {
             'test' { 'test-result' }
             'catalog' { 'catalog-coverage' }
+            'preflight' { 'preflight' }
             default { 'diagnostics' }
         }
         Assert-Output $schema $outputs[0] $outputs[1]
@@ -143,13 +170,24 @@ try {
                 ($catalogs[0].unregisteredPaths -join ',') -cne $paths) { throw 'Display catalog changed API coverage.' }
         }
         if ($review) {
-            Assert-Output evidence (Get-Content old.json -Raw) (Get-Content new.json -Raw)
+            Assert-Output evidence (Get-Content "old$suffix.json" -Raw) (Get-Content "new$suffix.json" -Raw)
+        }
+        if ($case.Labeled) {
+            foreach ($side in 'old','new') {
+                $html = Get-Content "$side$suffix.html" -Raw
+                foreach ($term in 'Blob の匿名アクセス','/properties/allowBlobPublicAccess','TAG-001','network-monitor','MON-001') {
+                    if (!$html.Contains($term)) { throw "Missing review label or identifier on $side." }
+                }
+                if ((Get-FileHash "$side.json").Hash -ne (Get-FileHash "$side$suffix.json").Hash) {
+                    throw "Catalog changed evidence on $side."
+                }
+            }
         }
     }
     Write-Host "Matched $($cases.Count) CLI cases and evidence against both schema sets."
 
     # Full report comparisons belong to the original 0.2.0 baseline only.
-    if ($PublishedVersion -eq '0.3.1') { return }
+    if ($PublishedVersion -ne '0.2.0') { return }
     foreach ($design in 'storage','keyed-arrays') {
         $catalog = @()
         if ($design -eq 'storage') { $catalog = @('--catalog','storage.catalog.yaml') }

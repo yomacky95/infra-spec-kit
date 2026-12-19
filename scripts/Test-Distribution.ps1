@@ -3,7 +3,8 @@
 param(
     [string]$Candidates = 'artifacts/candidates',
     [ValidateSet('Tool','Native','Container')][string]$Mode = 'Tool',
-    [string]$Rid
+    [string]$Rid,
+    [switch]$CompareTool
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false # Exit codes 1 and 2 are test cases.
@@ -11,6 +12,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $feed = (Resolve-Path -LiteralPath $Candidates).Path
 $manifest = & "$PSScriptRoot/Read-Distribution.ps1" -Candidates $feed
 $version = $manifest.version
+if ($Mode -eq 'Tool' -and $CompareTool) { throw 'Use -CompareTool with Native or Container.' }
 
 function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     $identity = (& $Program @Prefix --version) -join "`n"
@@ -148,6 +150,8 @@ function Test-OfflineDemo([string]$Name, [string]$Program, [string[]]$Prefix, [s
         if ($code -ne $case.Exit -or $report.status -cne $case.Status -or $case.Reason -cnotin $report.checks.reason) {
             throw "$Name offline comparison failed ($($case.Status))."
         }
+        # Preserve each ordered verdict, including reasons, paths and the exit code.
+        "$code " + ($actual -join "`n") | Add-Content -LiteralPath "$Name-results.txt" -Encoding utf8NoBOM
     }
     $null = & $Program @Prefix test targets.yaml --snapshot targets-drift.json --baseline change-history.yaml --report "$Name-review.html" --evidence "$Name-evidence.json"
     if ($LASTEXITCODE -ne 1) { throw "$Name failed the review exit code contract." }
@@ -242,6 +246,22 @@ function Test-ArrayReview([string]$Name, [string]$Program, [string[]]$Prefix) {
     Write-Host "$Name passed keyed comparison, design diff, evidence and rule display."
 }
 
+function Test-InstalledTool {
+    dotnet tool install --global infraspeckit --version $version --source $feed
+    if ($LASTEXITCODE) { throw 'Local tool install failed.' }
+    $shim = if ($IsWindows) { 'infraspeckit.exe' } else { 'infraspeckit' }
+    Test-Contract 'global' "$work/home/.dotnet/tools/$shim" @()
+}
+
+function Assert-SameResults([string]$Name) {
+    foreach ($file in 'results.txt','evidence.json','diff.json','routes.json','routes-diff.json') {
+        if ((Get-FileHash -LiteralPath "$Name-$file").Hash -ne (Get-FileHash -LiteralPath "global-$file").Hash) {
+            throw "$Name and installed Tool disagree on $file."
+        }
+    }
+    Write-Host "$Name matched the installed Tool on six offline results, exits and review evidence."
+}
+
 $work = [IO.Directory]::CreateTempSubdirectory('infraspeckit-').FullName
 $settings = @{
     DOTNET_CLI_HOME = "$work/home"; NUGET_PACKAGES = "$work/packages"
@@ -261,16 +281,16 @@ try {
         'storage.yaml','targets.yaml','offline/storage.json','offline/storage.bindings.json','offline/targets-drift.json') {
         Copy-Item -LiteralPath "$root/samples/$file" -Destination $work
     }
-    if ($Mode -eq 'Tool') {
+    if ($Mode -eq 'Tool' -or $CompareTool) {
         Copy-Item -LiteralPath "$root/global.json" -Destination $work
         $sdk = dotnet --version
         if ($LASTEXITCODE -or $sdk -notlike '10.*') { throw 'The tool check requires SDK 10.' }
+    }
+    if ($Mode -eq 'Tool') {
         # Select the SDK via global.json, even when the system dnx wrapper prefers a newer SDK.
         Test-Contract 'dnx' 'dotnet' @('dnx',"infraspeckit@$version",'--source',$feed,'--')
-        dotnet tool install --global infraspeckit --version $version --source $feed
-        if ($LASTEXITCODE) { throw 'Local tool install failed.' }
-        $shim = if ($IsWindows) { 'infraspeckit.exe' } else { 'infraspeckit' }
-        Test-Contract 'global' "$work/home/.dotnet/tools/$shim" @()
+        Test-InstalledTool
+        Assert-SameResults 'dnx'
     } else {
         if (!$Rid -or !$manifest.runtimes.Contains($Rid)) { throw 'Supply the native -Rid.' }
         $bin = if ($Rid.StartsWith('win-')) { 'infraspeckit.exe' } else { 'infraspeckit' }
@@ -305,6 +325,13 @@ try {
             Test-Contract $Rid 'docker' $prefix
         } else {
             Test-Contract $Rid "$work/$bin" @()
+        }
+        if ($CompareTool) {
+            # The Tool runs on the host, after the standalone run (including the SDK-free container).
+            $info = dotnet --info
+            if ($LASTEXITCODE -or !($info -match "^\s*RID:\s+$Rid\s*$")) { throw "Expected host SDK for $Rid." }
+            Test-InstalledTool
+            Assert-SameResults $Rid
         }
     }
 } finally {

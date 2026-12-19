@@ -1,5 +1,22 @@
 # 開発状況
 
+## 2026-12-20 — v0.6.0 に向けた旧版比較と配布形式の照合
+
+[#78](https://github.com/yomacky95/infra-spec-kit/issues/78) で [旧版比較](distribution.md#公開版との互換性) を事前検査と表示名付きのテスト報告書に広げた。Windows x64、SDK 10.0.401、PowerShell 7.6.9 で、[#79](https://github.com/yomacky95/infra-spec-kit/pull/79) マージ後の `097797a` から生成した候補を照合した。公開版の ZIP は GitHub の SHA-256、nupkg は NuGet の署名、各 CLI はタグのコミットを検査した。
+
+| 公開版 | .NET Tool | 単体版 | 追加で確認した内容 |
+| --- | --- | --- | --- |
+| 0.2.0 | 14件一致 | 14件一致 | Storage とキー付き配列の帳票 |
+| 0.3.1 | 17件一致 | 17件一致 | 表示専用カタログ、Skill 導入と上書き拒否 |
+| 0.4.0 | 24件一致 | 24件一致 | 設計・保存 JSON・Azure 対応表の事前検査 |
+| 0.5.0 | 25件一致 | 25件一致 | カタログの版指定、表示名とエビデンス |
+
+設計・カタログ 1.0 / 1.1 の代表例で、終了コード、診断、判定、理由、エビデンスに移行を要する差異は見つからなかった。同じ版番号でもコミットの異なる候補は比較前に拒否した。製品コード、スキーマ、公開版の案内は変更していない。
+
+[配布検査](distribution.md#検査モード)で単体版とインストール版、`dnx` とインストール版の各組み合わせで6件の結果と4件のエビデンスが一致した。全481テスト、書式、依存台帳47件、配布物とリリース手順の検査に合格。NuGet の脆弱性照会では推移的依存を含めて該当なし。
+
+6環境の照合結果は [CI](https://github.com/yomacky95/infra-spec-kit/actions/workflows/ci.yml) の各単体版ジョブで確認する。旧版との比較は Windows x64 に限る。Azure 実測、Windows・macOS の .NET 未導入端末、署名・公証は今回の検証範囲外。公開時には新しい版番号と配布対象コミットで検査を再実行する。
+
 ## 2026-12-20 — 保存 JSON と模擬 ARM の判定、機密項目の保護
 
 [v0.6.0](https://github.com/yomacky95/infra-spec-kit/milestone/13) の棚卸しで、[既存の取得テスト](../tests/InfraSpecKit.Tests/ArmTestTests.cs)は Storage の正常系とキー付き配列で保存 JSON との一致を検査していた。[#77](https://github.com/yomacky95/infra-spec-kit/issues/77) で架空型の欠落・null・false・0・空文字列、配列の並び替え、機密項目の不一致、追加確認を同じ応答で照合した。null は存在確認に合格し、欠落は失敗する。認証と HTTP は模擬実装だけを使用した。
