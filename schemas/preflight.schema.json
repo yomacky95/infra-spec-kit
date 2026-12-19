@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "InfraSpecKit design preflight 1.0",
+  "title": "InfraSpecKit design and snapshot preflight",
   "type": "object",
   "additionalProperties": false,
   "required": ["scope", "testExecuted", "status", "assertionsChecked", "diagnostics"],
   "properties": {
-    "scope": { "const": "design" },
+    "scope": { "enum": ["design", "snapshot"] },
     "testExecuted": { "const": false },
-    "status": { "enum": ["ready", "invalid", "error"] },
+    "status": { "enum": ["ready", "invalid", "incomplete", "error"] },
     "assertionsChecked": { "type": "integer", "minimum": 0 },
     "diagnostics": {
       "type": "array",
@@ -21,20 +21,48 @@
           "line": { "type": ["integer", "null"], "minimum": 1 },
           "column": { "type": ["integer", "null"], "minimum": 1 }
         },
-        "if": { "properties": { "code": { "const": "invalidOrUnsupportedPath" } } },
-        "then": {
-          "properties": {
-            "path": { "type": "string", "pattern": "^/resources/[0-9]+/assertions/[0-9]+/path$" },
-            "line": { "type": "null" },
-            "column": { "type": "null" }
+        "oneOf": [
+          {
+            "properties": {
+              "code": { "pattern": "^ISK[0-5][0-9]{2}$" }
+            },
+            "if": { "properties": { "code": { "const": "ISK201" } } },
+            "then": { "properties": { "path": { "type": "string", "pattern": "^(/[a-zA-Z0-9]+)+$" } } },
+            "else": { "properties": { "path": { "type": "null" } } }
+          },
+          {
+            "properties": { "line": { "type": "null" }, "column": { "type": "null" } },
+            "oneOf": [
+              {
+                "properties": {
+                  "code": { "const": "invalidOrUnsupportedPath" },
+                  "path": { "type": "string", "pattern": "^/resources/[0-9]+/assertions/[0-9]+/path$" }
+                }
+              },
+              {
+                "properties": {
+                  "code": { "enum": ["invalidJson", "duplicateKey", "invalidSnapshot", "invalidSkipped", "unexpectedResource", "unknownSkipped"] },
+                  "path": { "type": "null" }
+                }
+              },
+              {
+                "properties": {
+                  "code": { "enum": ["missingResource", "invalidResource", "conflictingSkipped", "excluded", "duplicateSkipped"] },
+                  "path": { "pattern": "^/resources/[0-9]+$" }
+                },
+                "if": { "properties": { "code": { "const": "duplicateSkipped" } } },
+                "else": { "properties": { "path": { "type": "string" } } }
+              }
+            ]
           }
-        },
-        "else": {
-          "if": { "properties": { "code": { "const": "ISK201" } } },
-          "then": { "properties": { "path": { "type": "string", "pattern": "^(/[a-zA-Z0-9]+)+$" } } },
-          "else": { "properties": { "path": { "type": "null" } } }
-        }
+        ]
       }
+    }
+  },
+  "if": { "properties": { "scope": { "const": "design" } } },
+  "then": {
+    "properties": {
+      "diagnostics": { "items": { "properties": { "code": { "pattern": "^(ISK[0-5][0-9]{2}|invalidOrUnsupportedPath)$" } } } }
     }
   },
   "oneOf": [
@@ -49,7 +77,18 @@
         "status": { "const": "invalid" },
         "diagnostics": {
           "minItems": 1,
-          "items": { "properties": { "code": { "pattern": "^(ISK[1-5][0-9]{2}|invalidOrUnsupportedPath)$" } } }
+          "items": { "properties": { "code": { "not": { "pattern": "^ISK0" } } } },
+          "contains": { "properties": { "code": { "not": { "const": "excluded" } } } }
+        }
+      }
+    },
+    {
+      "properties": {
+        "scope": { "const": "snapshot" },
+        "status": { "const": "incomplete" },
+        "diagnostics": {
+          "minItems": 1,
+          "items": { "properties": { "code": { "const": "excluded" } } }
         }
       }
     },

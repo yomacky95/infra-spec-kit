@@ -1,5 +1,14 @@
 # 開発状況
 
+## 2026-12-20 — 保存 JSON の事前検査
+
+[Issue #58](https://github.com/yomacky95/infra-spec-kit/issues/58) で開発版に [`preflight --snapshot`](offline-test.md#保存-json-の事前検査) を追加した。`test` と同じ対応付けで、入力不備と意図的な除外を区別する。設計側の位置を示し、未知のキー・保存値・例外原文を出力しない。設計単体の操作と既存の `test` の判定・順序を維持した。
+
+- Release ビルドは警告・エラー0件。全450テスト、NuGet 台帳47件、公開手順のソース検査、書式検査に合格した。依存関係の変更はない。
+- Windows x64 でローカル作成した .NET Tool と単体版の7ケースでテキスト・JSON・終了コードが一致し、出力スキーマに適合した。架空の型の設定値だけを変更すると、両方で事前検査は終了 0、`test` は不一致で終了 1 となった。
+
+次は [#59 Azure 対応表](https://github.com/yomacky95/infra-spec-kit/issues/59)。今回、Azure 実測と他 OS の配布検証は行っていない。
+
 ## 2026-12-19 — 設計 YAML の事前検査
 
 [Issue #57](https://github.com/yomacky95/infra-spec-kit/issues/57) で開発版に [`preflight`](cli-reference.md#構成テストの事前検査) を追加した。[ADR 0019](adr/0019-preflight.md) に従い、認証・通信・値比較を行わず、`test` と共通の設計準備と JSONPath 解析を使う。[専用 JSON](../schemas/preflight.schema.json) では検査範囲と構成テスト未実施を明示する。

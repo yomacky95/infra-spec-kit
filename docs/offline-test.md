@@ -25,6 +25,31 @@ infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.
 - 意図的に検査しない ID だけを `skipped` に列挙する。取得失敗をここに入れない。両方にないリソースは ERROR。未知の ID、重複キー、両方への指定、除外の重複、未知のトップレベル項目は入力エラー。
 - JSON の深さは全体で64階層まで。コメント・末尾カンマ・不正な Unicode は許容しない。実際の応答は匿名化し、Git 管理外の `snapshots/` などで扱う。
 
+## 保存 JSON の事前検査
+
+開発版の [`preflight`](cli-reference.md#構成テストの事前検査) は、設計と保存 JSON が同じ対象を指しているかを検査する。認証は不要。次の例はどちらも終了 1 になるが、確認できる内容が異なる。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- preflight samples/targets.yaml --snapshot samples/offline/targets-drift.json --format json
+dotnet run --project src/InfraSpecKit.Cli -- test samples/targets.yaml --snapshot samples/offline/targets-drift.json
+```
+
+1. 事前検査では、設計の3件目（`/resources/2`）に `excluded` が付き、状態は `incomplete` になる。追加検査の式を解析するが、応答の中の値やタグの存在は調べない。
+2. `test` は実際に比較するため、除外1件に加えて設定値の相違とタグの欠落が分かる。結果は合格6件、不一致2件、除外1件。
+
+たとえば [widgets の保存データ](../samples/offline/widgets.json)のコピーで `capacity` を 0 から 42 に変えた場合、対応は正しいため事前検査は `ready`（終了 0）になる。`test` は `valueMismatch`（終了 1）になる。
+
+| 事前検査のコード | 確認する箇所 |
+| --- | --- |
+| `invalidJson` / `duplicateKey` | JSON の構文・Unicode・深さ、または入れ子を含むキーの重複 |
+| `invalidSnapshot` / `invalidSkipped` | ルートと `resources` はオブジェクトか、余分なトップレベル項目がないか、`skipped` は文字列の配列か |
+| `unexpectedResource` / `unknownSkipped` | `resources` または `skipped` に設計にない ID がある。ファイルの取り違えや大文字小文字を確認する |
+| `duplicateSkipped` / `conflictingSkipped` | 同じ ID を複数回除外している、または応答と除外の両方に指定している |
+| `missingResource` / `invalidResource` | 設計上の対象が両方にない、またはその応答がオブジェクトでない |
+| `excluded` | 意図的に除外した対象。取得失敗を除外に置き換えない |
+
+ファイルの読込後、設計の基本検証が失敗した場合は対応を検査しない。対応を検査した場合は、式の診断、保存 JSON 全体や除外指定の問題、設計順の各応答の診断を返す。`path` は設計側の位置。設計にない ID など対応先が特定できない問題では `null` とし、実際のキー・値・例外文を表示しない。
+
 ## 比較規則
 
 YAML のリソース順に `expected` 内のキーだけをたどり、続いて `assertions` を記述順に評価する。各応答をルートにする。

@@ -10,9 +10,35 @@ public static class StrictJson
         _ => value.ValueKind.ToString().ToLowerInvariant()
     };
 
-    public static JsonDocument Parse(string text)
+    public static JsonDocument Parse(string text) => Parse(text, false);
+
+    internal static JsonDocument? TryParse(string text, out bool duplicateKeys)
     {
-        var document = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = false });
+        duplicateKeys = false;
+        try
+        {
+            return Parse(text);
+        }
+        catch (JsonException)
+        {
+            // Isolate duplicate keys without inspecting localized exception messages.
+            // Only the strict document can reach a caller.
+            try
+            {
+                using var discarded = Parse(text, allowDuplicates: true);
+                duplicateKeys = true;
+            }
+            catch (JsonException)
+            {
+                // Invalid even when repeated keys are permitted.
+            }
+            return null;
+        }
+    }
+
+    private static JsonDocument Parse(string text, bool allowDuplicates)
+    {
+        var document = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = allowDuplicates });
         try
         {
             CheckUnicode(document.RootElement);
