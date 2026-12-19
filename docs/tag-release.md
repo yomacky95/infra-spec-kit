@@ -7,7 +7,7 @@
 通常の機能 PR では仕様と変更内容を随時記録する。公開版を示す導入例と変更履歴の確定は、このリリース作業に含める。次の機能 PR に持ち越さない。
 
 1. リリース準備 PR で [Directory.Build.props](../Directory.Build.props) と [同梱 README](../packaging/README.md) を対象版に合わせ、[CHANGELOG](../CHANGELOG.md) に対象版の見出し（例 `## 0.2.0（未リリース）`）を1つ用意する。リリースノートに載せる変更点と移行手順をその下にまとめる。下記の利用例も配布候補で試し、公開版の案内は直近の確認済みの版のまま main にマージする。
-2. [公開前の確認](distribution.md#公開前の確認)と、下記の承認設定を確認する。任意で [Release](https://github.com/yomacky95/infra-spec-kit/actions/workflows/release.yml) → **Run workflow** から `main` を選び、ビルドからプレビューまで予行演習できる。
+2. マージ後の配布対象コミットで [公開版との互換性](distribution.md#公開版との互換性)と[公開前の確認](distribution.md#公開前の確認)を実施し、下記の承認設定を確認する。任意で [Release](https://github.com/yomacky95/infra-spec-kit/actions/workflows/release.yml) → **Run workflow** から `main` を選び、ビルドからプレビューまで予行演習できる。
 3. 配布するコミットと版の承認を得てから、タグを1つだけ push する。下記は PowerShell の例。既存のタグを移動・削除しない。
 
 ```powershell

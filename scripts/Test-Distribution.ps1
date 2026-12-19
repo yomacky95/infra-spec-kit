@@ -1,4 +1,4 @@
-#requires -Version 7.0
+#requires -Version 7.4
 [CmdletBinding()]
 param(
     [string]$Candidates = 'artifacts/candidates',
@@ -13,7 +13,7 @@ $manifest = & "$PSScriptRoot/Read-Distribution.ps1" -Candidates $feed
 $version = $manifest.version
 
 function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
-    $identity = & $Program @Prefix --version
+    $identity = (& $Program @Prefix --version) -join "`n"
     if ($LASTEXITCODE -ne 0 -or $identity -cne "$version+$($manifest.commit)") {
         throw "$Name failed version check for $version."
     }
@@ -26,19 +26,8 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     $code = $LASTEXITCODE
     $again = (Get-FileHash -LiteralPath "$work/$demo/design.yaml","$work/$demo/snapshot.json").Hash
     if ($code -ne 2 -or $initial[0] -cne $again[0] -or $initial[1] -cne $again[1]) { throw "$Name failed init overwrite protection." }
-    foreach ($agent in 'codex','claude','copilot') {
-        $folder = @{ codex = '.agents'; claude = '.claude'; copilot = '.github' }[$agent]
-        $skill = "$demo/$folder/skills/use-infraspeckit"
-        $null = & $Program @Prefix skill install --agent $agent --output $demo
-        if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$skill/SKILL.md") -or
-            !(Test-Path -LiteralPath "$skill/references/azure.md") -or
-            (Test-Path -LiteralPath "$skill/agents/openai.yaml") -ne ($agent -eq 'codex')) {
-            throw "$Name failed skill installation for $agent."
-        }
-        $samples = "$skill/references/samples"
-        $null = & $Program @Prefix test "$samples/storage.yaml" --snapshot "$samples/offline/storage.json"
-        if ($LASTEXITCODE) { throw "$Name failed bundled sample for $agent." }
-    }
+    & "$PSScriptRoot/Test-SkillDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix -Demo $demo
+    & "$PSScriptRoot/Test-PreflightDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix
     Test-CatalogReports $Name $Program $Prefix $demo
     Test-OfflineDemo $Name $Program $Prefix $demo
 }
@@ -89,15 +78,7 @@ function Test-CatalogReports([string]$Name, [string]$Program, [string[]]$Prefix,
         }
         $null = & $Program @Prefix render @inputArgs --format html --output "$base.html"
         if ($LASTEXITCODE) { throw "$Name failed HTML rendering for $base." }
-        $excel = (& "$PSScriptRoot/Read-WorkbookForDistribution.ps1" "$base.xlsx") -join "`n"
-        $html = Get-Content "$base.html" -Raw
-        foreach ($label in $case.Labels.Keys) {
-            $value = $case.Labels[$label]
-            if ($excel -cnotmatch "=$label\t[A-Z]+\d+=$value(?:\s|$)" -or
-                $html -cnotmatch "$label\s*<code>[^<]+</code></th><td>\s*<strong>$value</strong>") {
-                throw "$Name failed report label check for $base ($label)."
-            }
-        }
+        & "$PSScriptRoot/Test-LabelsDistribution.ps1" -Base $base -Labels $case.Labels
     }
     # A protected subtree may expose only its parent path and the mask.
     $protected = "$demo/protected"
@@ -266,7 +247,7 @@ try {
     }
     foreach ($file in 'widgets.yaml','invalid.yaml','change-history.yaml','catalogs/storage.catalog.yaml',
         'keyed-arrays.yaml','keyed-arrays-before.yaml','offline/keyed-arrays.json','offline/widgets.json',
-        'storage.yaml','targets.yaml','offline/storage.json','offline/targets-drift.json') {
+        'storage.yaml','targets.yaml','offline/storage.json','offline/storage.bindings.json','offline/targets-drift.json') {
         Copy-Item -LiteralPath "$root/samples/$file" -Destination $work
     }
     if ($Mode -eq 'Tool') {

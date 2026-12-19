@@ -17,11 +17,11 @@
 | 設計の検証、表示名の点検、Excel・HTML 設計書とテスト仕様書の生成 | 構造検証を通った追加検査の式が実行時にエラーになる場合がある | 0.4.0 |
 | 保存 JSON との比較、明示した Azure リソースの読み取り専用テスト | 保存データの取り違えや Azure 対応表の不備を、比較や実測を始めずに点検したい | 0.4.0 |
 | 設計差分・テスト結果・要件 ID を HTML と JSON で確認 | 報告書のパスから設計書の項目を探す手間が残る。要件 ID はリソース単位 | 0.5 系候補 |
-| .NET Tool と単体版の配布、プロジェクトへの Skill 導入 | [旧版との比較](../scripts/Compare-Distribution.ps1)の基準は 0.2.0。0.3 系で増えた操作も継続して検査したい | 0.4.0 から継続 |
+| .NET Tool と単体版の配布、プロジェクトへの Skill 導入 | [旧版との比較](distribution.md#公開版との互換性)で 0.2.0 と 0.3.1 の既存操作を継続して検査する | 0.4.0 から継続 |
 
 ### M12 — 0.4.0 の計画
 
-[Milestone v0.4.0](https://github.com/yomacky95/infra-spec-kit/milestone/11) の目標は、**構成テスト前に設計と入力の問題をオフラインで見つけること**。開発版の [`preflight`](cli-reference.md#構成テストの事前検査) は設計 YAML 単体の検査と、[保存 JSON](offline-test.md#保存-json-の事前検査) または [Azure 対応表](azure-test.md#対応表のオフライン検査)の照合に対応。次に配布と旧版互換性を検証する。
+[Milestone v0.4.0](https://github.com/yomacky95/infra-spec-kit/milestone/11) の目標は、**構成テスト前に設計と入力の問題をオフラインで見つけること**。開発版の [`preflight`](cli-reference.md#構成テストの事前検査) は設計 YAML 単体の検査と、[保存 JSON](offline-test.md#保存-json-の事前検査) または [Azure 対応表](azure-test.md#対応表のオフライン検査)の照合に対応。公開判断には[配布検査](distribution.md#検査モード)と旧版比較の結果を使う。
 
 | 順序 | Issue | 完了の目安 |
 | --- | --- | --- |
@@ -30,7 +30,7 @@
 | 2b | [#59 Azure 対応表](https://github.com/yomacky95/infra-spec-kit/issues/59) | 対象・スコープ・API 版の対応を確認する。入力が正しい場合も認証・通信はゼロ。存在や権限は未確認と分かる |
 | 3 | [#60 配布と互換性](https://github.com/yomacky95/infra-spec-kit/issues/60) | 0.2.0 の検査を保持し、0.3.1 の既存操作も比較する。新機能は候補版の .NET Tool と単体版で照合する |
 
-#57 の後は #58 と #59 を独立に進められる。#60 の旧版比較は先行できる。完了時には[架空の型](../samples/widgets.yaml)の[保存データ](../samples/offline/widgets.json)のコピーで設定値だけを変更し、事前検査は終了 0、実際の `test` は不一致で終了 1 になることを両配布形式で確認する。事前検査の成功から、API 制約の充足や構成テストの合格を推定しない。
+[架空の型](../samples/widgets.yaml)と [Storage](../samples/storage.yaml) は保存 JSON のコピーで設定値だけを変更し、事前検査は終了 0、実際の `test` は不一致で終了 1 になることを両配布形式で確認する。事前検査の成功から、API 制約の充足や構成テストの合格を推定しない。
 
 ### 0.4.0 以降の候補
 
