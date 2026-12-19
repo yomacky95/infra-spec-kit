@@ -102,6 +102,11 @@ try {
     Add-Content -LiteralPath $checks -Value $lines[0]
     Assert-Rejected $verify 'Invalid checksum list'
     $lines | Set-Content -LiteralPath $checks
+    $archive = "$feed/infraspeckit-$version-linux-arm64.zip"
+    Set-Content -LiteralPath $archive -Value 'tampered'
+    Assert-Rejected $verify 'Checksum failure for infraspeckit-'
+    Set-Content -LiteralPath $archive -Value 'example'
+    $null = & $verify
     Set-Content -LiteralPath "$feed/unexpected.zip" -Value 'extra'
     Assert-Rejected $verify 'Unexpected distribution'
     Set-Content -LiteralPath $package -Value 'tampered'

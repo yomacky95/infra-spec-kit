@@ -46,7 +46,8 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 - Tool は一時ホームと専用パッケージキャッシュで [dnx](https://learn.microsoft.com/dotnet/core/tools/dotnet-tool-exec) と [グローバルインストール](https://learn.microsoft.com/dotnet/core/tools/dotnet-tool-install)を試す。SDK が複数ある環境でも global.json の選択を使えるよう `dotnet dnx` を用いる。版は固定し、`--source` でローカルフィードだけを指定する。
 - Native は対象 OS・CPU 上で ZIP から取り出した実行ファイルを直接実行する。例は `pwsh -File scripts/Test-Distribution.ps1 -Mode Native -Rid win-x64`。
-- Container は Linux 上で Docker と [runtime-deps](https://github.com/dotnet/dotnet-docker/blob/main/README.runtime-deps.md) の Ubuntu 24.04 イメージを使う。例は `pwsh -File scripts/Test-Distribution.ps1 -Mode Container -Rid linux-x64`。コンテナー内に dotnet コマンドと標準のインストール先が存在しないことを検査する。実行中のネットワークは無効にする。
+- Container は対象 CPU の Ubuntu 24.04 ホストで Docker と [runtime-deps](https://github.com/dotnet/dotnet-docker/blob/main/README.runtime-deps.md) の `10.0-noble` を使う。例は `pwsh -File scripts/Test-Distribution.ps1 -Mode Container -Rid linux-x64 -CompareTool`。Arm64 では `linux-arm64` を指定する。イメージ取得後、各コンテナーのネットワークは無効にする。
+- 展開時だけ候補フォルダーとホストの `/usr/bin/unzip` を[読み取り専用でマウント](https://docs.docker.com/engine/storage/bind-mounts/)する。コンテナー内で OS、CPU、glibc を検査し、対象 ZIP を `SHA256SUMS` と再照合してから展開する。展開時と CLI の各実行時に `dotnet` コマンドと標準の導入先がないことを確認する。ホストで同梱文書を照合し、取り出した実行ファイルだけを別の場所から同じイメージで起動する。
 
 CI では6環境すべてで Native または Container に `-CompareTool` を追加する。単体版を検査した後にホスト側の .NET 10 SDK の RID を照合し、同じ候補の nupkg を一時ホームに導入する。単体版だけを調べるときはこのオプションを省ける。Linux の単体版は引き続き .NET 未導入のコンテナーで実行する。
 
@@ -122,17 +123,34 @@ foreach ($form in 'tool','native') {
 
 ## 対応候補と制限
 
-| RID | GitHub Actions の検証方法 |
-| --- | --- |
-| linux-x64、linux-arm64 | それぞれの CPU 上の .NET 未導入コンテナー |
-| win-x64、win-arm64 | Windows ネイティブ実行 |
-| osx-x64、osx-arm64 | macOS ネイティブ実行 |
+[ADR 0006](adr/0006-cli-distribution.md) に従い、1.0 の単体版で正式対応の候補とするのは **Ubuntu 24.04（[glibc 2.39](https://documentation.ubuntu.com/release-notes/24.04/)）の x64 と Arm64** に限る。下表の照合実績は [0.6.0 のタグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/50543652300)（`d22e5af`）。Tool は全行で対象 CPU の .NET 10 SDK を使い、同じ候補の単体版と比較した。Linux の単体版だけは実行環境をコンテナーに分けた。
 
-実際の結果は対象コミットの Actions と[開発記録](development-status.md)で確認する。Windows と macOS のホストには SDK やランタイムが入っている可能性がある。両 OS は .NET がないクリーンな端末で同じ検査を行うまで正式対応の判断を保留する。配布用の署名・公証は未実施。セキュリティ警告を無効化しない。
+| RID | OS・CPU と実行環境 | Tool と単体版 | .NET 未導入での実行 | 単体版の配布用署名・公証 | 1.0 単体版の方針 |
+| --- | --- | --- | --- | --- | --- |
+| linux-x64 | Ubuntu 24.04 x64 コンテナー | 一致 | 確認 | 署名なし | 正式対応候補 |
+| linux-arm64 | Ubuntu 24.04 Arm64 コンテナー | 一致 | 確認 | 署名なし | 正式対応候補 |
+| win-x64 | Windows Server 2025 x64 | 一致 | 未確認 | Authenticode なし | 参考配布 |
+| win-arm64 | Windows 11 Arm64 | 一致 | 未確認 | Authenticode なし | 参考配布 |
+| osx-x64 | macOS 15 Intel | 一致 | 未確認 | Developer ID 署名・公証なし | 参考配布 |
+| osx-arm64 | macOS 15 Apple Silicon | 一致 | 未確認 | Developer ID 署名・公証なし | 参考配布 |
+
+0.6.0 の Linux 検査では ZIP をホストで展開した。[#90](https://github.com/yomacky95/infra-spec-kit/issues/90) からは照合と展開もコンテナー内で行う。結果は [CI](../.github/workflows/ci.yml) の各 `standalone` ログに候補のコミット、環境、検査モードとともに残す。PR では CI が検査したマージ用コミットとブランチの先頭が異なる場合がある。候補の識別には `manifest.json` の `commit` を使う。
+
+[公開判断](https://github.com/yomacky95/infra-spec-kit/issues/92)では配布対象コミットで全6環境の照合を再実行する。正式対応には、その OS・CPU の .NET 未導入環境で ZIP の SHA-256 照合、展開、起動、設計検証、Excel・HTML、保存 JSON、異常系、Skill の上書き拒否まで成功した記録が必要。未確認の環境は正式対応に含めない。参考配布でも、CI で不一致や失敗があれば公開を止める。
+
+Windows と macOS は SDK のあるホストでの実行に限る。両 OS では .NET 10 SDK があれば Tool 版を推奨する。他の Linux ディストリビューションや glibc の他の版には今回の結果を適用しない。
 
 [単一ファイル](https://learn.microsoft.com/dotnet/core/deploying/single-file/overview)にはネイティブライブラリも含める。OS のシステム依存は残る。Linux は glibc 系で、ICU、OpenSSL、zlib などの[必要な OS パッケージ](https://learn.microsoft.com/dotnet/core/install/linux-ubuntu-install)を確認する。Alpine 用の musl 版は含まない。実行時に Windows では %TEMP%/.net、Linux・macOS では $HOME/.net に展開する。必要なら `DOTNET_BUNDLE_EXTRACT_BASE_DIR` に他者が書き込めないユーザー専用ディレクトリを指定する。
 
 [ランタイムの更新](https://learn.microsoft.com/dotnet/core/deploying/#self-contained-deployment)時は .NET 10 SDK を更新し、対象の全 RID を再生成する。実際に同梱された runtimeconfig の版と該当パックの nuspec・LICENSE・THIRD-PARTY-NOTICES を照合し、manifest の版が修正済みであることを確認する。新しい版の案内と利用例を更新し、テストと SHA-256 の検査を繰り返す。
+
+## 署名と公証の方針
+
+1.0 では Windows の [Authenticode](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/authenticode) と macOS の [Developer ID 署名・公証](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) を採用しない。発行者証明書や鍵の管理、署名・公証後の配布物の検証手順が未整備のため。Linux でも実行ファイルへの配布用署名は行わない。OS や組織のポリシーで実行が止まったら保護機能を維持する。
+
+- [NuGet.org のリポジトリ署名](https://learn.microsoft.com/en-us/nuget/reference/signed-packages-reference) は NuGet.org で配布される nupkg が対象。GitHub Releases の ZIP や単体実行ファイルには適用されない。
+- `SHA256SUMS` は ZIP などの配布物と記載されたハッシュの一致を確認する。同じ場所から入手した一覧だけで発行者の身元は検証できない。配布元と対象タグも確認する。
+- 将来導入する場合は鍵の管理と署名・公証工程を別途設計する。署名・公証を反映した最終成果物でハッシュ生成、配布検査、承認を行い、検証済みのバイナリを後から差し替えない。
 
 ## 公開前の確認
 
