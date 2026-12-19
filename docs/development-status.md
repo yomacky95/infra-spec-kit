@@ -1,5 +1,16 @@
 # 開発状況
 
+## 2026-12-20 — 0.5.0 公開と配布物の検証
+
+[公開後の確認 #75](https://github.com/yomacky95/infra-spec-kit/issues/75) で、[タグの全12ジョブ](https://github.com/yomacky95/infra-spec-kit/actions/runs/50536683720)の成功と、両配布先から取得した CLI の版とコミット `0.5.0+f5b8846e9698cf4c061d1eafe84197a244bc79b1` を確認した。導入例、[チュートリアル](tutorial.md)、利用者向け Skill、[変更履歴](../CHANGELOG.md#050) を更新した。
+
+- [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.5.0) の添付9件の SHA-256 がタグ実行の成果物と一致。公開本文と変更履歴の対象版、ソース ZIP のサンプルなど25ファイルも照合した。
+- [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.5.0) のリポジトリ署名を検証し、署名を除く59ファイルが GitHub の nupkg と一致した。インデックス反映後に空のキャッシュで `dnx` と隔離環境でのグローバルインストールに成功した。
+- Windows x64 で公開版の `dnx` と単体版を実行。初期サンプルは2件合格、保存値の変更で1件不一致、復元後に2件合格。カタログの未登録は2件から0件になり、Excel と HTML に表示名が反映された。Skill の導入と上書き拒否も確認した。
+- [複数対象の例](tutorial.md#3-不一致を再現する)は合格6件、不一致2件、除外1件で終了 1。報告書で「Blob の匿名アクセス」、追加確認 `TAG-001`、`network-monitor` 全体の除外を確認した。カタログの有無でエビデンス JSON がバイト単位で一致し、修正後は9件合格で終了 0。
+
+Azure への接続は行っていない。単体版はタグ実行で6環境を検査し、公開後の実行確認は Windows x64 に限った。
+
 ## 2026-12-20 — 0.5.0 のリリース準備
 
 [準備 Issue #72](https://github.com/yomacky95/infra-spec-kit/issues/72) で [#70 のテスト報告書改善](https://github.com/yomacky95/infra-spec-kit/issues/70) を含む CLI と[同梱 README](../packaging/README.md) を 0.5.0 に更新した。注文受付の保存 JSON を変更して、設計書の項目名から不一致をたどる例を追加した。[変更履歴](../CHANGELOG.md) にカタログの指定方法と移行手順を記載した。0.4.0 の入力ファイルは変換不要。
@@ -11,7 +22,7 @@
 
 ## 2026-12-20 — テスト報告書の設計項目名
 
-[v0.5.0](https://github.com/yomacky95/infra-spec-kit/milestone/12) に向け、開発版の [`test --report`](review.md#設計項目名で確認する開発版) にカタログの日本語名を追加した。設計書と同じ名前と元のパスを表示し、追加確認とリソース全体の除外を区別する。要件 ID の範囲はリソース単位。表示目的のカタログでは API 制約や組織ルールを検査しない。
+[v0.5.0](https://github.com/yomacky95/infra-spec-kit/milestone/12) に向け、開発版の [`test --report`](review.md#設計項目名で確認する) にカタログの日本語名を追加した。設計書と同じ名前と元のパスを表示し、追加確認とリソース全体の除外を区別する。要件 ID の範囲はリソース単位。表示目的のカタログでは API 制約や組織ルールを検査しない。
 
 - Windows x64 の Release ビルドは警告・エラー0件、全475テストに合格。依存台帳47件、書式とリリース手順を確認し、推移的依存を含む脆弱性照会で該当なし。
 - 販売管理の例で6件合格・2件不一致・1件除外。公開済み 0.4.0 の単体版と開発版で、旧設計からの差分8件を含むエビデンス JSON が一致した。Chrome の幅 1,400px と 390px で「要確認」の表示を確認した。
