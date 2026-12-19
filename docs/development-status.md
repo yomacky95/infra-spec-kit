@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-20 — 単体版の対応範囲と署名の方針
+
+[#90](https://github.com/yomacky95/infra-spec-kit/issues/90) で[6環境の実績と正式対応の条件](distribution.md#対応候補と制限)を整理した。Ubuntu 24.04（glibc 2.39）の x64・Arm64 は .NET 未導入のコンテナー内で SHA-256 の照合と展開から検査する。Windows・macOS は参考配布。配布用のコード署名・公証は未実施。
+
+[152eba7](https://github.com/yomacky95/infra-spec-kit/commit/152eba7953456f0c87b5401e6373bfda15ae9aff) から SDK 10.0.401 で Tool と単体版6種（.NET 10.0.12）を生成し、マニフェストとチェックサムを照合した。Windows x64 の SDK 導入済み環境で、Tool と単体版の判定 JSON・終了コード6件、エビデンス4件が一致した。変更した ZIP を拒否する検査、Release の全488テスト、書式検査と依存台帳47件の照合が成功した。6環境の候補検査のコミットと結果は #90 の完了記録を参照。公開時には配布対象コミットで再実行する。
+
 ## 2026-12-20 — Azure 読み取り専用検査の範囲
 
 [#89](https://github.com/yomacky95/infra-spec-kit/issues/89) で [ADR 0011](adr/0011-arm-get.md) に沿って[取得対象と検証記録](azure-test.md#受け入れ検査の記録)を整理した。Storage のサンプルは公式 GET 仕様で設定7項目とタグの存在確認を照合した。新しい型のための専用コードは追加していない。

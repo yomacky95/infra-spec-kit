@@ -25,7 +25,7 @@ git push origin refs/tags/v0.2.0
 | 段階 | 確認内容 |
 | --- | --- |
 | check | タグ、プロジェクトの版、コミットが一致し、対象が main の履歴にある |
-| build | ビルド、テスト、依存台帳、.NET Tool、6環境の [単体版検査](distribution.md) が成功した |
+| build | ビルド、テスト、依存台帳、.NET Tool、6環境の [単体版検査](distribution.md#対応候補と制限) が成功した。対象コミット、実行環境、.NET 未導入での検査結果、署名・公証の状況を記録し、両 README の対応範囲と照合した |
 | preview | Summary のタグ、コミット、成果物 ID、SHA-256、リリースノートが公開対象と一致する。必要に応じて Artifacts から実物を取得する |
 | Review deployments | 内容が正しければ `nuget` と `github-release` のうち公開を許可する環境を選んで承認する。両方を選択できる。誤りがあれば承認しない |
 
