@@ -11,8 +11,7 @@ namespace InfraSpecKit.Tests;
 // The assertions are also the behavior expected of future distribution formats.
 public sealed class MvpAcceptanceTests : IDisposable
 {
-    private static readonly JsonSchema Contract = JsonSchema.FromText(
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "diagnostics.schema.json")));
+    private static readonly JsonSchema Contract = TestSchemas.Load("diagnostics");
 
     private readonly string directory = Directory.CreateTempSubdirectory().FullName;
     private static string Sample(string path) => Path.Combine(AppContext.BaseDirectory, "samples", path);

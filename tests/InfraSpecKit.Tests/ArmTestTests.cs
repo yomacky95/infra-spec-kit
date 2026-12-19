@@ -4,8 +4,8 @@ using System.Text.Json.Nodes;
 using Azure.Core;
 using InfraSpecKit.Cli;
 using InfraSpecKit.Cli.Azure;
+using InfraSpecKit.Cli.Html;
 using InfraSpecKit.Core;
-using Json.Schema;
 using Xunit;
 
 namespace InfraSpecKit.Tests;
@@ -65,8 +65,42 @@ public sealed partial class ArmTestTests
 
     private static void CheckSchema(string name, string json)
     {
-        var schema = JsonSchema.FromText(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, name + ".schema.json")));
+        var schema = TestSchemas.Load(name);
         Assert.True(schema.Evaluate(JsonSerializer.Deserialize<JsonElement>(json)).IsValid);
+    }
+
+    [Fact]
+    public async Task ResultAndEvidenceResolveStatusLocallyForBothSources()
+    {
+        using var handler = new FakeHandler(_ => Ok(Response));
+        var arm = await ArmTest.RunAsync(Storage, Bind(), new FakeCredential(), handler);
+        var offline = OfflineTest.Run(Storage, Snapshot);
+        var design = ReviewPlan.Prepare(Storage, null);
+        Assert.NotNull(design);
+        var resultSchema = TestSchemas.Load("test-result");
+        var evidenceSchema = TestSchemas.Load("evidence");
+        Assert.Null(Json.Schema.SchemaRegistry.Global.Get(resultSchema.BaseUri));
+        Assert.Null(Json.Schema.SchemaRegistry.Global.Get(evidenceSchema.BaseUri));
+
+        foreach (var (source, comparison) in new[] { ("snapshot", offline), ("azure", arm) })
+        {
+            Assert.Equal(CheckStatus.PASS, comparison.Status);
+            var document = new ReviewDocument(source, design, comparison);
+            var evidence = JsonSerializer.SerializeToNode(document, JsonSerializerOptions.Web)!;
+            var result = evidence["result"]!;
+            void Check(bool valid)
+            {
+                Assert.Equal(valid, resultSchema.Evaluate(JsonSerializer.SerializeToElement(result)).IsValid);
+                Assert.Equal(valid, evidenceSchema.Evaluate(JsonSerializer.SerializeToElement(evidence)).IsValid);
+            }
+
+            Check(true);
+            result["status"] = "UNKNOWN";
+            Check(false);
+            result["status"] = "PASS";
+            result["checks"]![0]!["status"] = "UNKNOWN";
+            Check(false);
+        }
     }
 
     [Fact]

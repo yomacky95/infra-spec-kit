@@ -97,8 +97,7 @@ public sealed partial class ArmTestTests
     [Fact]
     public void SchemaRequiresOfflineLimitsOnlyForAzureAndRejectsCrossScopeDiagnostics()
     {
-        var contract = Json.Schema.JsonSchema.FromText(File.ReadAllText(
-            Path.Combine(AppContext.BaseDirectory, "preflight.schema.json")));
+        var contract = TestSchemas.Load("preflight");
         var result = new PreflightResult("invalid", 1, [new("missingBinding", "/resources/0")])
         {
             Scope = "azure",

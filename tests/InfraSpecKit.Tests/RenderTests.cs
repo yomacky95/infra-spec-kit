@@ -6,7 +6,6 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Validation;
 using InfraSpecKit.Cli;
-using Json.Schema;
 using Xunit;
 
 namespace InfraSpecKit.Tests;
@@ -34,7 +33,7 @@ public sealed class RenderTests : IDisposable
         Assert.Empty(error.ToString());
         Assert.Equal(exit, code);
         var json = JsonSerializer.Deserialize<JsonElement>(output.ToString());
-        var schema = JsonSchema.FromText(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "diagnostics.schema.json")));
+        var schema = TestSchemas.Load("diagnostics");
         Assert.True(schema.Evaluate(json).IsValid, output.ToString());
         Assert.Equal(exit == 0, json.GetProperty("valid").GetBoolean());
         return json;

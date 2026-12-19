@@ -8,8 +8,7 @@ namespace InfraSpecKit.Tests;
 
 public class CliTests
 {
-    private static readonly JsonSchema Contract = JsonSchema.FromText(
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "diagnostics.schema.json")));
+    private static readonly JsonSchema Contract = TestSchemas.Load("diagnostics");
 
     private static string Sample(string name) => Path.Combine(AppContext.BaseDirectory, "samples", name);
 
