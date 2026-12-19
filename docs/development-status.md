@@ -1,5 +1,20 @@
 # 開発状況
 
+## 2026-12-19 — 1.0 に向けた実装確認
+
+[計画 #56](https://github.com/yomacky95/infra-spec-kit/issues/56) で [1.0 までの順序](roadmap.md#10-のゴール)と[受け入れ条件案](requirements.md#10-の受け入れ条件案)を整理した。公開タグ `v0.3.1` から `main` の `89208c7` までの差分は公開後の文書と Skill。CLI のソースに変更はない。以下は Windows x64 で後者を Release ビルドした結果。
+
+| 付属サンプルでの確認 | 観測結果 |
+| --- | --- |
+| `storage.yaml` のコピーで `$.tags.Owner` を `$..Owner` に変更 | `validate` は終了 0。保存 JSON での `test` は7件合格、追加検査が `invalidOrUnsupportedPath` で終了 2 |
+| 元の `storage.yaml` と `samples/catalogs` | `catalog coverage` は表示名7件すべてありで終了 0。`validate --strict` は API 定義の未登録4件（ISK406）で終了 1 |
+| `test --snapshot` に対応する保存 JSON を指定 | Storage 8件、widgets 2件、旧設計を併用した keyed-arrays 6件がそれぞれ全件合格 |
+| `targets.yaml` と `targets-drift.json`、次に `widgets.yaml` と `storage.json` | 前者は合格6件・不一致2件・除外1件で終了 1。後者は `invalidSnapshot` で終了 2 |
+
+[追加検査](../src/InfraSpecKit.Core/ResourceComparison.cs)の式は比較時に評価する。[保存 JSON](../src/InfraSpecKit.Core/OfflineTest.cs)の対応確認は比較処理に含まれ、[Azure 対応表](../src/InfraSpecKit.Cli/Azure/ArmBindings.cs)は認証前に照合する。正しい対応表で実測せずに終了する操作はない。このため [v0.4.0](https://github.com/yomacky95/infra-spec-kit/milestone/11) は既存の検査を共有するオフライン事前検査から始める。次は [#57](https://github.com/yomacky95/infra-spec-kit/issues/57)。今回は計画のみで CLI・入力形式・依存関係は変更していない。
+
+Release ビルドは警告・エラーともに0件。全394テスト、NuGet 台帳47件の照合、公開手順のソース検査、書式検査に合格した。Azure 実測、公開物の再取得、他 OS の配布検査は今回実施していない。
+
 ## 2026-12-14 — 0.3.1 公開
 
 [タグ v0.3.1 のリリース](https://github.com/yomacky95/infra-spec-kit/actions/runs/49138749066)が成功した。[PR #53](https://github.com/yomacky95/infra-spec-kit/pull/53) と [#54](https://github.com/yomacky95/infra-spec-kit/pull/54) を含むコミット `aa1b681` から [.NET Tool](https://www.nuget.org/packages/infraspeckit/0.3.1) と [単体版](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.3.1) を公開した。
