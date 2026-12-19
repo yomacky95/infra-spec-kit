@@ -206,6 +206,134 @@ public sealed class ReviewTests : IDisposable
     }
 
     [Fact]
+    public void LabeledReviewLinksEachAlertWithoutChangingResultsOrEvidence()
+    {
+        string Review(string name, params string[] options) =>
+            Run(1, ["test", Sample("targets.yaml"), "--snapshot", Sample("offline/targets-drift.json"),
+                "--baseline", Sample("change-history.yaml"), "--format", "json",
+                "--report", Local(name + ".html"), "--evidence", Local(name + ".json"), .. options]);
+
+        var plain = Review("plain");
+        Assert.Equal(plain, Review("named", "--catalog", Sample("catalogs"), "--catalog-version", "2026.12"));
+        Assert.Equal(File.ReadAllBytes(Local("plain.json")), File.ReadAllBytes(Local("named.json")));
+        Assert.DoesNotContain("Blob の匿名アクセス", Report("plain.html").Root!.Value);
+        var html = Report("named.html");
+        var alerts = html.Descendants("section").Single(s => (string?)s.Attribute("id") == "alerts");
+        var rows = alerts.Descendants("tbody").Elements("tr").ToArray();
+        Assert.Equal(3, rows.Length);
+        void Check(int number, string id, string requirement, string item, string path, string reason)
+        {
+            var row = rows[number];
+            var link = Assert.Single(row.Descendants("a"));
+            Assert.Equal(id, link.Value);
+            Assert.Contains(requirement, row.Value);
+            var detail = html.Descendants("tr").Single(r => "#" + (string?)r.Attribute("id") == (string?)link.Attribute("href"));
+            Assert.Contains(reason, detail.Value);
+            foreach (var entry in new[] { row, detail })
+            {
+                Assert.Contains(item, entry.Value);
+                Assert.Contains(path, entry.Value);
+            }
+        }
+        Check(0, "storage-app", "SEC-001", "Blob の匿名アクセス", "/properties/allowBlobPublicAccess", "valueMismatch");
+        Check(1, "storage-app", "AVL-001", "追加確認 TAG-001", "$.tags.Owner", "notFound");
+        Check(2, "network-monitor", "MON-001", "リソース全体", "除外", "excluded");
+        Assert.Contains("最小 TLS バージョン", html.Root!.Value);
+        Assert.DoesNotContain("許可しない", html.Root.Value);
+        Assert.DoesNotContain("容量", html.Root.Value);
+        Assert.Contains("要件全体の合否は判定しません", html.Root.Value);
+    }
+
+    [Theory]
+    [InlineData("2099-01-01", "ja", true)]
+    [InlineData("2099-01-01", "en", false)]
+    [InlineData("2099-01-02", "ja", false)]
+    public void ReportUsesOnlyMatchingJapaneseNamesAndNeverAppliesApiOrPolicyRules(string api, string lang, bool named)
+    {
+        File.WriteAllText(Local("display.yaml"), $$"""
+            formatVersion: "1.1"
+            catalogVersion: demo
+            provider: azure
+            resourceType: Example.Provider/widgets
+            apiVersion: "{{api}}"
+            properties:
+              - {path: /properties/capacity, type: string}
+            policy:
+              - {path: /properties/capacity, forbiddenValues: [0]}
+            display:
+              - path: /properties/capacity
+                name: { {{lang}}: '<script>容量 & 数</script>' }
+                description: hidden-description
+                valueLabels: [{value: 0, label: hidden-value}]
+              - {path: /properties/featureEnabled, name: {ja: 'token=hidden-name'} }
+            """);
+        Run(0, "test", Sample("widgets.yaml"), "--snapshot", Sample("offline/widgets.json"),
+            "--report", Local("demo.html"), "--catalog", Local("display.yaml"));
+        var doc = Report("demo.html");
+        Assert.Equal(named, doc.Root!.Value.Contains("<script>容量 & 数</script>", StringComparison.Ordinal));
+        Assert.Contains("/properties/capacity", doc.Root.Value);
+        Assert.Contains("/properties/featureEnabled", doc.Root.Value);
+    }
+
+    [Fact]
+    public void PartialCatalogIsScopedByResourceAndExplicitVersionDuringOneCollection()
+    {
+        string catalogs = Directory.CreateDirectory(Local("catalogs")).FullName;
+        var catalog = File.ReadAllText(Sample("catalogs/widgets.catalog.yaml"));
+        File.WriteAllText(Path.Combine(catalogs, "old.yaml"), catalog);
+        File.WriteAllText(Path.Combine(catalogs, "new.yaml"), catalog.Replace("2026.12", "next").Replace("容量", "上限数"));
+        var yaml = File.ReadAllText(Sample("targets.yaml")).Replace("allowBlobPublicAccess: false", "capacity: 1");
+        File.WriteAllText(Local("design.yaml"), yaml);
+        File.WriteAllText(Local("data.json"), """
+            {"resources":{"storage-app":{"properties":{"capacity":0}},"network-monitor":{"properties":{"capacity":0}}}}
+            """);
+        int calls = 0;
+        string RunAzure(params string[] options)
+        {
+            using var output = new StringWriter();
+            Assert.Equal(2, Program.Run(["test", Local("design.yaml"), "--azure", Local("data.json"),
+                "--report", Local("review.html"), "--catalog", catalogs, .. options], output, TextWriter.Null,
+                (design, data) => { calls++; return Task.FromResult(OfflineTest.Run(design, data)); }));
+            return output.ToString();
+        }
+        Assert.Contains("invalidReviewDesign", RunAzure());
+        Assert.Equal(0, calls);
+        Assert.Contains("missingResource", RunAzure("--catalog-version", "next"));
+        Assert.Equal(1, calls);
+        var html = Report("review.html");
+        string Section(string id) => html.Descendants("section").Single(s => (string?)s.Attribute("id") == id).Value;
+        Assert.Contains("/properties/capacity", Section("r0"));
+        Assert.DoesNotContain("上限数", Section("r0"));
+        Assert.Contains("リソース全体", Section("r1"));
+        Assert.Contains("上限数", Section("r2"));
+        Assert.DoesNotContain("容量", html.Root!.Value);
+    }
+
+    [Fact]
+    public void InvalidCatalogOptionsStopBeforeCollectionAndWrites()
+    {
+        int calls = 0;
+        string[] report = ["--report", Local("review.html")];
+        foreach (var options in new string[][]
+        {
+            ["--catalog", Sample("catalogs")],
+            [.. report, "--catalog-version", "2026.12"],
+            [.. report, "--catalog", Sample("catalogs"), "--catalog-version", "unknown"],
+            [.. report, "--catalog", Sample("invalid-catalog.yaml")],
+            [.. report, "--catalog", Local("missing.yaml")]
+        })
+        {
+            using var output = new StringWriter();
+            Assert.Equal(2, Program.Run(["test", Sample("widgets.yaml"), "--azure", Sample("offline/widgets.json"),
+                "--evidence", Local("result.json"), .. options], output, TextWriter.Null,
+                (_, _) => { calls++; return Task.FromResult(ComparisonResult.Error("collectionFailed")); }));
+            Assert.False(File.Exists(Local("review.html")));
+            Assert.False(File.Exists(Local("result.json")));
+        }
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
     public void DiffDoesNotRunChecksAndPreservesRemovedResourceRequirements()
     {
         Run(0, "diff", Sample("targets.yaml"), Sample("change-history.yaml"),

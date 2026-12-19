@@ -29,6 +29,9 @@ internal sealed record Catalog(
     internal static bool MatchesType(JsonElement value, string type) =>
         type == "integer" ? Integer.Evaluate(value).IsValid : StrictJson.TypeName(value) == type;
 
+    internal static string? DisplayName(JsonElement display) =>
+        display.GetProperty("name").TryGetProperty("ja", out var name) ? Redaction.Text(name.GetString()!) : null;
+
     public bool IsSensitive(string path)
     {
         bool Marked(IReadOnlyDictionary<string, JsonElement> rules) =>

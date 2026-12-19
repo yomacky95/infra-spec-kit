@@ -3,16 +3,25 @@ using System.Text.Json;
 namespace InfraSpecKit.Core;
 
 public sealed record ReviewResource(string ResourceId, IReadOnlyList<string>? PreviousRequirements,
-    IReadOnlyList<string>? Requirements);
+    IReadOnlyList<string>? Requirements)
+{
+    // Presentation metadata stays out of the evidence JSON.
+    internal IReadOnlyDictionary<string, string>? Names { get; init; }
+
+    public string? DisplayName(string path) => Names?.GetValueOrDefault(path);
+}
 
 public sealed record DesignDifference(string ResourceId, string Area, string Path, string Kind);
 
-// Only logical identifiers, paths and classifications cross the reporting boundary.
+// Only logical identifiers, paths, classifications and protected display names cross the reporting boundary.
 public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOnlyList<DesignDifference>? Changes)
 {
-    public static ReviewPlan? Prepare(string yaml, string? baseline)
+    public static ReviewPlan? Prepare(string yaml, string? baseline) => Prepare(yaml, baseline, null, null);
+
+    public static ReviewPlan? Prepare(string yaml, string? baseline, IEnumerable<CatalogSource>? catalogs, string? version)
     {
-        if (!SpecificationValidator.ReadForComparison(yaml, out var current).Valid)
+        var resolved = new Dictionary<string, Catalog>(StringComparer.Ordinal);
+        if (!SpecificationValidator.ReadForReview(yaml, catalogs, version, out var current, resolved).Valid)
             return null;
         JsonElement previous = default;
         if (baseline is not null && !SpecificationValidator.ReadForComparison(baseline, out previous).Valid)
@@ -25,6 +34,7 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
         var oldTargets = Index(previous, "targets");
         var newTargets = Index(current, "targets");
         var labels = new HashSet<string>(StringComparer.Ordinal);
+        var names = new Dictionary<Catalog, Dictionary<string, string>>(ReferenceEqualityComparer.Instance);
         foreach (var id in after.Keys.Union(before.Keys, StringComparer.Ordinal))
         {
             var label = Redaction.Text(id);
@@ -33,7 +43,13 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
                 return null;
             before.TryGetValue(id, out var old);
             after.TryGetValue(id, out var next);
-            resources.Add(new(label, Requirements(old), Requirements(next)));
+            var catalog = resolved.GetValueOrDefault(id);
+            if (catalog is not null && !names.ContainsKey(catalog))
+                names.Add(catalog, DisplayNames(catalog));
+            resources.Add(new(label, Requirements(old), Requirements(next))
+            {
+                Names = catalog is null ? null : names[catalog]
+            });
             if (changes is null)
                 continue;
 
@@ -47,6 +63,20 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
             comparison.CompareResource(Target(previous, old, oldTargets), Target(current, next, newTargets));
         }
         return new(resources, changes);
+    }
+
+    private static Dictionary<string, string> DisplayNames(Catalog catalog)
+    {
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (path, display) in catalog.Display)
+        {
+            var name = Catalog.DisplayName(display);
+            if (name is null or Redaction.Mask || name == path || Redaction.IsProtectedIdentifier(path) ||
+                Redaction.Pointer(path, catalog.IsSensitive) != path)
+                continue;
+            names.Add(path, name);
+        }
+        return names;
     }
 
     private static Dictionary<string, JsonElement> Index(JsonElement root, string key) =>
