@@ -2,6 +2,8 @@
 
 `test --azure` は明示した Azure Resource Manager（ARM）のリソースを1件ずつ GET し、[保存 JSON と同じ規則](offline-test.md)で判定する。取得先と API 版は利用者が指定する。自動探索や応答ファイルの作成は行わない。
 
+対象は **Azure パブリッククラウドのリソースグループ直下**。認証には Azure CLI のログインだけを使う。管理グループやサブスクリプション直下、子・拡張リソース、一覧取得、鍵の取得、更新・削除、テナントの自動切り替えは対象外。[送信前の照合](#送信前の照合)と[今回の検証範囲](#受け入れ検査の記録)を確認してから利用する。
+
 ## 対応表のオフライン検査
 
 0.4.0 で追加した [`preflight --azure`](cli-reference.md#構成テストの事前検査) は、設計 YAML とローカルの対応表を照合する。Azure CLI やログインは不要。認証、通信、設定値の比較は行わない。[サンプル](tutorial.md#準備)の `samples` があるフォルダーで実行する。
@@ -42,7 +44,7 @@ infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bind
 
 ## 事前準備
 
-1. 実測する端末に [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) を用意し、[読み取り権限のあるアカウントでログイン](https://learn.microsoft.com/cli/azure/authenticate-azure-cli-interactively)する。対象のテナントを確認し、必要なリソースの読み取りに絞った権限を使う。認証には [AzureCliCredential](https://learn.microsoft.com/dotnet/api/azure.identity.azureclicredential) だけを使う。単体実行版でも実測時には Azure CLI が必要。
+1. 実測する端末に [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) を用意する。認証には [AzureCliCredential](https://learn.microsoft.com/dotnet/api/azure.identity.azureclicredential) だけを使う。単体実行版でも実測時には Azure CLI が必要。
 2. 選択した型・API 版の GET が秘密を返さないことを公式仕様で確認する。機密データを含む構成やタグを持つリソースは対象にしない。確認できない場合は[匿名化した保存データ](offline-test.md)を使う。
 3. [設計 YAML](../samples/storage.yaml) を `design.local.yaml` にコピーし、実際のリソース名、所属、設計値を記入する。論理 ID は設計内の短い参照名を使い、実 ID は転記しない。
 4. [対応ファイル](../schemas/azure-bindings.schema.json)を UTF-8 の `azure.local.json` として作成する。下記のゼロ GUID は送信前に拒否されるので、自分のサブスクリプション ID に置き換える。例の名前とグループも設計に合わせる。
@@ -60,6 +62,12 @@ infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bind
 
 ```sh
 infraspeckit validate design.local.yaml
+infraspeckit preflight design.local.yaml --azure azure.local.json --format json
+```
+
+ここまでの検査はログイン不要。所有者が指定した既存の対象と API 版について読み取りの承認を得た後、対象のテナントを確認し、[必要な読み取り権限に絞ったアカウントでログイン](https://learn.microsoft.com/cli/azure/authenticate-azure-cli-interactively)して次を実行する。
+
+```sh
 infraspeckit test design.local.yaml --azure azure.local.json --format json
 ```
 
@@ -87,4 +95,65 @@ infraspeckit test design.local.yaml --azure azure.local.json --format json
 | collectionTimeout / collectionFailed | 通信時間、応答サイズ、リダイレクト、その他の HTTP エラー |
 | invalidResponse | JSON の破損や重複キー、エラー本文、応答の id が要求した ID と異なる場合 |
 
-[Storage Account の GET](https://learn.microsoft.com/rest/api/storagerp/storage-accounts/get-properties?view=rest-storagerp-2025-08-01) と [仮想ネットワークの GET](https://learn.microsoft.com/rest/api/virtualnetwork/virtual-networks/get?view=rest-virtualnetwork-2026-03-01) は同じ取得処理のモックテストに使用している。実環境での疎通確認は Storage Account 1件に限る。同じ実測から [HTML 報告書と JSON エビデンス](review.md) を生成する場合は `--report` と `--evidence` を指定する。
+応答に `id` がある場合は要求した ARM ID と大文字小文字を区別せず照合する。`id` がない応答も比較対象になる。設計上の論理 ID と項目パスは結果に残るので、秘密や実 ID を使わない。同じ実測から [HTML 報告書と JSON エビデンス](review.md) を生成する場合は `--report` と `--evidence` を指定する。
+
+## サンプルと公式 GET 仕様の照合
+
+[Storage の設計](../samples/storage.yaml)を [Storage Accounts - Get Properties（2025-08-01）](https://learn.microsoft.com/en-us/rest/api/storagerp/storage-accounts/get-properties?view=rest-storagerp-2025-08-01) の応答定義と照合した。パスは GET 応答のルートを起点とする。表の値はサンプルの期待値で、応答で省略された場合は補わない。
+
+| パス | 応答の型 | 設計で確認すること |
+| --- | --- | --- |
+| `/location` | 文字列 | リージョンが `japaneast` |
+| `/kind` | 文字列 | アカウントの種類が `StorageV2` |
+| `/sku/name` | 文字列 | SKU が `Standard_ZRS` |
+| `/properties/minimumTlsVersion` | 文字列 | TLS の下限が `TLS1_2` |
+| `/properties/publicNetworkAccess` | 文字列 | 公開ネットワーク接続が `Disabled` |
+| `/properties/allowBlobPublicAccess` | 真偽値 | Blob の匿名アクセス許可が `false` |
+| `/properties/supportsHttpsTrafficOnly` | 真偽値 | HTTPS の必須化が `true` |
+| `$.tags.Owner` | `tags` はオブジェクト | 追加確認 ST-001 で利用者定義のキーの存在だけを調べる |
+
+設計値7件と追加確認1件はいずれも同じ応答から検査できる。`Owner` は Azure が付与を保証する項目ではない。データプレーンの疎通、実効権限、特定リージョンでの SKU の提供状況は判定しない。
+
+複数型の模擬テストでは [Virtual Networks - Get（2026-03-01）](https://learn.microsoft.com/en-us/rest/api/virtualnetwork/virtual-networks/get?view=rest-virtualnetwork-2026-03-01) の `properties.addressSpace.addressPrefixes`（文字列の配列）も使う。架空型はローカルのテスト専用とする。
+
+## 受け入れ検査の記録
+
+[Issue #89](https://github.com/yomacky95/infra-spec-kit/issues/89) の検査には CLI [`0.6.0+d76ff38`](https://github.com/yomacky95/infra-spec-kit/commit/d76ff383290bfb18846c74c0e35429c2d4c925e8)（開発ビルド、コミットは短縮表記）を使用した。
+
+### Azure 実測
+
+実測済み。対象は `Microsoft.Storage/storageAccounts` 1件、API 版 `2025-08-01`。
+
+| 検査 | 合格 | 不一致 | エラー | 除外 | CLI 終了コード |
+| --- | --- | --- | --- | --- | --- |
+| 1回目 | 4 | 0 | 0 | 0 | 0 |
+| 2回目（設計コピーのみ変更） | 3 | 1 | 0 | 0 | 1 |
+
+他の種別・版、複数サブスクリプション、異常応答は今回の実測範囲外。正式対応に含める範囲は [#92 の公開判断](https://github.com/yomacky95/infra-spec-kit/issues/92)で決める。
+
+### オフライン検査
+
+以下は実測とは別の [Storage サンプル](../samples/storage.yaml)を使った結果。
+
+| 操作 | 結果 | CLI 終了コード |
+| --- | --- | --- |
+| サンプル対応表で事前検査 | ready、実行なし | 0 |
+| 対応表のコピーだけ API 版を変更 | apiVersionMismatch、実行なし | 1 |
+| [保存 JSON](../samples/offline/storage.json) と設計を比較 | 合格8件 | 0 |
+| 設計のコピーで `allowBlobPublicAccess` だけを true に変更し同じ JSON と比較 | 合格7件、不一致1件 | 1 |
+
+### 自動テスト
+
+通常の CI は Azure 認証不要。リポジトリのルートで次を実行すると [事前検査](../tests/InfraSpecKit.Tests/ArmPreflightTests.cs) と [模擬 GET](../tests/InfraSpecKit.Tests/ArmTestTests.cs) だけを再検査できる。
+
+```sh
+dotnet test -c Release --filter-class InfraSpecKit.Tests.ArmTestTests
+```
+
+- 事前検査と不正な対応表でのテストは認証・送信ともに0回。最後の対象だけに不備があっても、先頭の対象を取得しない。
+- [実際に使う HTTP ハンドラー](../src/InfraSpecKit.Cli/Azure/ArmTest.cs)で自動転送と Cookie が無効。模擬 302・307・308 は1回の要求で `collectionFailed`。取得失敗や不正応答は ERROR とし、後続のリソースも検査する。認証・通信例外や応答に入れた検査用の値が診断に残らないことを確認する。
+- 単一対象と複数サブスクリプションの模擬応答で、保存 JSON と各判定の順序、論理 ID、パス、状態、理由が一致する。合格と不一致の両方を確認する。
+
+### 実測を再現するときの注意
+
+同一対象・同一版への2回の GET について別途承認を得る。初回の一致を確認し、ローカルの設計コピーの期待値だけを1か所変えて再検査する。対象の設定変更、秘密の取得、応答原本の保存は行わない。共有記録は実測の有無、CLI 版、種別、API 版、件数、終了コードに限る。実 ID、テナント情報、認証情報、対応表、実測帳票は公開 Issue や CI に載せない。
