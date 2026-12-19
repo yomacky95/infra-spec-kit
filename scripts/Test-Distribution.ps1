@@ -173,9 +173,8 @@ function Test-OfflineDemo([string]$Name, [string]$Program, [string[]]$Prefix, [s
     }
     if ($html -cmatch 'Standard_ZRS|許可しない|stsampleapp001') { throw "$Name disclosed design values in review." }
     $null = & $Program @Prefix diff change-history.yaml targets.yaml --evidence "$Name-diff.json"
-    if ($LASTEXITCODE -ne 0 -or (Get-Content -LiteralPath "$Name-diff.json" -Raw | ConvertFrom-Json).source -cne 'design') {
-        throw "$Name failed design comparison."
-    }
+    if ($LASTEXITCODE -ne 0) { throw "$Name failed design comparison." }
+    & "$PSScriptRoot/Test-DesignDiffDistribution.ps1" -Diff "$Name-diff.json" -Review "$Name-evidence.json"
     Test-ArrayReview $Name $Program $Prefix
     # A snapshot is not a valid binding. This must fail before requesting any credentials.
     $invalid = & $Program @Prefix test storage.yaml --azure storage.json --format json

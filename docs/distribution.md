@@ -81,12 +81,16 @@ pwsh -File scripts/Test-Distribution.ps1 -Mode Native -Rid win-x64 -CompareTool
 
 ## 公開版との互換性
 
-所有者が [比較スクリプト](../scripts/Compare-Distribution.ps1) を .NET Tool と単体版で実行する。通常の CI は旧版を取得しない。Git に `v0.2.0`、`v0.3.1`、`v0.4.0`、`v0.5.0` のタグを用意し、旧版は NuGet.org の署名または GitHub Releases の ZIP の SHA-256 を、候補版はマニフェストと SHA-256 を確認する。各版を別の場所に展開する。版番号が同じ場合もあるので Tool のパッケージキャッシュを分ける。
+所有者が [比較スクリプト](../scripts/Compare-Distribution.ps1) を .NET Tool と単体版で実行する。通常の CI は旧版を取得しない。Git に `v0.2.0`、`v0.3.1`、`v0.4.0`、`v0.5.0`、`v0.6.0` のタグを用意し、旧版は NuGet.org の署名または GitHub Releases の ZIP の SHA-256 を、候補版はマニフェストと SHA-256 を確認する。各版を別の場所に展開する。版番号が同じ場合もあるので Tool のパッケージキャッシュを分ける。
 
-Windows x64 の例。検証済みの nupkg を版ごとの `artifacts/<版>` と `artifacts/candidates` に置き、対応する ZIP を `artifacts/native-<版>` と `artifacts/native-candidates` に展開しておく。毎回新しいディレクトリを使う。
+Windows x64 では次の順で準備する。各検査には新しいディレクトリを使う。
+
+1. `pwsh -File scripts/New-Distribution.ps1` で候補を作り、`pwsh -File scripts/Test-Release.ps1 -Candidates artifacts/candidates` で HEAD とチェックサムを確認する。
+2. 検証済みの旧版 nupkg を版ごとの `artifacts/<版>` に置く。旧版の ZIP は `artifacts/native-<版>`、候補の ZIP は `artifacts/native-candidates` に展開する。候補の nupkg は生成先の `artifacts/candidates` に残す。
+3. 以下を実行する。候補の版番号が公開版と同じ場合も、`--version` が返すコミットで区別する。
 
 ```powershell
-$baselines = '0.2.0','0.3.1','0.4.0','0.5.0'
+$baselines = '0.2.0','0.3.1','0.4.0','0.5.0','0.6.0'
 $saved = $env:NUGET_PACKAGES
 try {
     foreach ($dir in ($baselines + 'candidates')) {
@@ -110,10 +114,11 @@ foreach ($form in 'tool','native') {
 - 0.3.1 は診断の説明文と提案を除く JSON の構造と値を比較する。ひな形の表示名不足2件、編集済みの不足0件、表示専用カタログで API 未登録2件の計17ケース。さらに Excel・HTML の表示名と値、3種類の Skill 導入先と上書き保護を確認する。Skill の文面や ZIP 全体の一致は求めない。
 - 0.4.0 は上記17ケースに、設計だけの事前検査、未対応の式、保存 JSON の正常・除外・読込失敗、ダミーの Azure 対応表の正常・不正を加えた24ケース。実測は行わない。
 - 0.5.0 は上記24ケースに、版指定したカタログでの `test --report` を加えた25ケース。表示名、パス、追加確認、除外対象と要件 ID を確認し、表示の有無でエビデンスが変わらないことも調べる。
+- 0.6.0 は上記25ケースに `diff change-history.yaml targets.yaml --evidence <出力先>` を加えた26ケース。差分8件で終了 0、`source` が `design`、`result` が null であることを確認する。`test --baseline` は保存 JSON の不一致を含み終了 1。両者の `design` 全体を[同じ検査](../scripts/Test-DesignDiffDistribution.ps1)で照合する。単独の diff は標準出力の文言を固定せず、エビデンスを新旧スキーマで検証して両版の内容を比較する。
 
-差異があれば直前のログの引数と旧タグのサンプルで再現し、旧版と候補版の終了コード、診断コード、判定理由、スキーマ検査結果を記録する。互換性を壊す差分があれば公開を保留し、修正するか、利用者が移行できるよう変更前後の入力・コマンドと期待結果を変更履歴に載せる。未検査の独自データについては同じ手順で匿名化した代表例を確認する。
+全5版で各形式106ケース、合計212ケース。差異があれば直前のログの引数と旧タグのサンプルで再現し、旧版と候補版の終了コード、診断コード、判定理由、スキーマ検査結果を記録する。互換性を壊す差分があれば公開を保留し、修正するか、利用者が移行できるよう変更前後の入力・コマンドと期待結果を変更履歴に載せる。未検査の独自データについては同じ手順で匿名化した代表例を確認する。
 
-旧版では `preflight` を実行しない。差が出たら対象の版・コミット、形式、直前のコマンド、期待と実際の終了コード・診断・判定の違い、移行の要否を[開発記録](development-status.md)に残す。非公開の識別子や値は記録しない。
+`preflight` の比較は 0.4.0 以降に限る。配布対象コミットが確定したら、その HEAD で候補を再生成し、新しい作業場所で上記の検査を繰り返す。両版のコミット、環境、形式別件数、差異と移行の要否を[開発記録](development-status.md)に残す。非公開の識別子や値は記録しない。
 
 ## 対応候補と制限
 
