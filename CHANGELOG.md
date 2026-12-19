@@ -1,5 +1,12 @@
 # 変更履歴
 
+## 0.5.0（未リリース）
+
+- [構成テスト報告書](docs/review.md)で、設計書と同じ日本語の項目名と元のパスを併記できるようにした。`test --report review.html` に `--catalog <ファイルまたはディレクトリ>` を追加する。複数の版が該当する場合は `--catalog-version` で版を指定する。
+- 「要確認」から論理 ID を選ぶと判定の詳細に移動できる。設定の不一致、追加確認の失敗、リソース全体の除外を区別し、理由とリソースに関連する要件 ID を確認できる。要件全体の合否は判定しない。
+- 表示名のない項目はパスで確認できる。カタログの定義や版指定に誤りがある場合は構成取得前に終了 2。API 制約と組織ルールの検査には [`validate`](docs/cli-reference.md) を使う。
+- 0.4.0 の設計 YAML、カタログ、保存 JSON、Azure 対応表は変換不要。従来のコマンドをそのまま使える。表示名の有無でテストの判定、標準出力、エビデンス JSON は変わらない。
+
 ## 0.4.0
 
 2026-12-20 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/0.4.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.4.0)
