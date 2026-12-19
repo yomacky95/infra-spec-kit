@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Azure.Core;
 using InfraSpecKit.Cli;
 using InfraSpecKit.Cli.Azure;
@@ -80,6 +81,54 @@ public sealed partial class ArmTestTests
         Assert.Equal(["https://management.azure.com/.default"], auth.Scopes);
         Assert.Equal((HttpMethod.Get, $"https://management.azure.com{StorageId}?api-version={Version}",
             "Bearer " + Bad, false), Assert.Single(handler.Requests));
+    }
+
+    [Theory]
+    [InlineData(null, "missingProperty", "notFound")]
+    [InlineData("null", "match", "exists")]
+    [InlineData("false", "typeMismatch", "exists")]
+    [InlineData("0", "typeMismatch", "exists")]
+    [InlineData("\"\"", "typeMismatch", "exists")]
+    public async Task PresenceAndTypedChecksAgreeAcrossSources(string? field, string fieldReason, string assertionReason)
+    {
+        string yaml = $$"""
+            version: "1.0"
+            metadata: {project: Demo, environment: test}
+            target: {provider: azure, subscriptionId: "{{Subscription}}", resourceGroup: rg-sample-prod}
+            resources:
+              - id: storage-main
+                name: demo
+                type: Microsoft.Fiction/widgets
+                apiVersion: "{{Version}}"
+                expected:
+                  field: null
+                  enabled: false
+                  count: 0
+                  label: ""
+                  stages: [first, second]
+                  password: {hidden-child: hidden-value}
+                assertions: [{id: present, path: '$.field', operator: exists}]
+            """;
+        var observed = JsonNode.Parse("""
+            {"enabled":0,"count":false,"label":null,"stages":["second","first"],
+             "password":{"hidden-child":"hidden-observed"}}
+            """)!.AsObject();
+        if (field is not null)
+            observed.Add("field", JsonNode.Parse(field));
+        string response = observed.ToJsonString();
+        using var handler = new FakeHandler(_ => Ok(response));
+        var result = await ArmTest.RunAsync(yaml, Bind(Prefix + "Microsoft.Fiction/widgets/demo"), new FakeCredential(), handler);
+        Assert.Equal(HttpMethod.Get, Assert.Single(handler.Requests).Method);
+        var offline = OfflineTest.Run(yaml, new JsonObject { ["resources"] = new JsonObject { ["storage-main"] = observed } }.ToJsonString());
+        Assert.Equal(offline.Checks, result.Checks);
+        Assert.Equal(CheckStatus.FAIL, result.Status);
+        Assert.Equal(["/field", "/enabled", "/count", "/label", "/stages/0", "/stages/1", "/password", "$.field"],
+            result.Checks.Select(c => c.Path));
+        Assert.Equal([fieldReason, "typeMismatch", "typeMismatch", "typeMismatch", "valueMismatch", "valueMismatch",
+            "valueMismatch", assertionReason], result.Checks.Select(c => c.Reason));
+        Assert.All(result.Checks, check => Assert.Equal(
+            check.Reason is "match" or "exists" ? CheckStatus.PASS : CheckStatus.FAIL, check.Status));
+        Assert.DoesNotContain("hidden-", JsonSerializer.Serialize(result));
     }
 
     [Theory]

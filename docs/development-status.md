@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-20 — 保存 JSON と模擬 ARM の判定、機密項目の保護
+
+[v0.6.0](https://github.com/yomacky95/infra-spec-kit/milestone/13) の棚卸しで、[既存の取得テスト](../tests/InfraSpecKit.Tests/ArmTestTests.cs)は Storage の正常系とキー付き配列で保存 JSON との一致を検査していた。[#77](https://github.com/yomacky95/infra-spec-kit/issues/77) で架空型の欠落・null・false・0・空文字列、配列の並び替え、機密項目の不一致、追加確認を同じ応答で照合した。null は存在確認に合格し、欠落は失敗する。認証と HTTP は模擬実装だけを使用した。
+
+[カタログなしの検査](../tests/InfraSpecKit.Tests/ReviewTests.cs)では、同じ設計から重複キーの診断、事前検査、Excel、HTML、テスト仕様書、設計差分、テスト報告書とエビデンスを生成した。疑似秘密と保護対象の子キーを出力せず、通常項目と機密項目の変更を両方追跡できた。Windows x64 で Release ビルドと全481テストに合格。任意の文字列を秘密と識別できる保証はない。設計や識別子には実際の秘密を記載しない。
+
 ## 2026-12-20 — 0.5.0 公開と配布物の検証
 
 [公開後の確認 #75](https://github.com/yomacky95/infra-spec-kit/issues/75) で、[タグの全12ジョブ](https://github.com/yomacky95/infra-spec-kit/actions/runs/50536683720)の成功と、両配布先から取得した CLI の版とコミット `0.5.0+f5b8846e9698cf4c061d1eafe84197a244bc79b1` を確認した。導入例、[チュートリアル](tutorial.md)、利用者向け Skill、[変更履歴](../CHANGELOG.md#050) を更新した。
