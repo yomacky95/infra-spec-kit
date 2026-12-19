@@ -101,6 +101,17 @@ internal sealed class ResourceComparison(string resourceId, JsonElement resource
             Record(path, CheckStatus.PASS, "match");
     }
 
+    internal static JsonPath? ParseAssertionPath(string path)
+    {
+        // Limit each step to a child selection. No filters, functions or recursive expansion.
+        if (path.Length > 1024 || !JsonPath.TryParse(path, out var query) ||
+            query.Segments.Length > 64 || query.Segments.Any(segment => segment.IsRecursive ||
+                segment.Selectors.Length != 1 ||
+                segment.Selectors[0] is not (NameSelector or IndexSelector or WildcardSelector)))
+            return null;
+        return query;
+    }
+
     private void CheckExists(JsonElement assertion, JsonNode? root)
     {
         string id = Redaction.Text(assertion.GetProperty("id").GetString()!);
@@ -110,11 +121,8 @@ internal sealed class ResourceComparison(string resourceId, JsonElement resource
 
         try
         {
-            // Limit each step to a child selection. No filters, functions or recursive expansion.
-            if (path.Length > 1024 || !JsonPath.TryParse(path, out var query) ||
-                query.Segments.Length > 64 || query.Segments.Any(segment => segment.IsRecursive ||
-                    segment.Selectors.Length != 1 ||
-                    segment.Selectors[0] is not (NameSelector or IndexSelector or WildcardSelector)))
+            var query = ParseAssertionPath(path);
+            if (query is null)
             {
                 Record(CheckStatus.ERROR, "invalidOrUnsupportedPath");
                 return;

@@ -79,6 +79,9 @@ public static class Program
             { file, format, catalog, version, strict, providers };
         validate.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(format)!,
             parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output, parse.GetValue(providers)));
+        var preflight = new Command("preflight", "Check the local design and assertion paths offline without running a test.")
+            { file, format };
+        preflight.SetAction(parse => Preflight(parse.GetValue(file)!, parse.GetValue(format)!, output));
         var destination = new Option<string>("--output") { Required = true, Description = "New local .xlsx or .html file." };
         var kind = new Option<string>("--format") { DefaultValueFactory = _ => "xlsx" };
         kind.AcceptOnlyFromAmong(StringComparer.Ordinal, "xlsx", "html", "test-spec");
@@ -115,7 +118,7 @@ public static class Program
         });
         diff.SetAction(parse => Diff(parse.GetValue(before)!, parse.GetValue(after)!, parse.GetValue(report),
             parse.GetValue(evidence), output, error));
-        var root = new RootCommand("InfraSpecKit") { init, skill, catalogs, validate, render, test, diff };
+        var root = new RootCommand("InfraSpecKit") { init, skill, catalogs, validate, preflight, render, test, diff };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
             ((parsed.GetValue(version) is not null || parsed.GetValue(strict)) && parsed.GetValue(catalog) is null))
@@ -125,6 +128,7 @@ public static class Program
             error.WriteLine("       infraspeckit catalog scaffold <file> --output <directory>");
             error.WriteLine("       infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <version>] [--format text|json]");
             error.WriteLine("       infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
+            error.WriteLine("       infraspeckit preflight <file> [--format text|json]");
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
             error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--report <file.html>] [--evidence <file.json>] [--baseline <before.yaml>]");
             error.WriteLine("       infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]");
@@ -210,6 +214,42 @@ public static class Program
             output.WriteLine($"Display names: {result.Status}");
         }
         return result.Status switch { "complete" => 0, "incomplete" => 1, _ => 2 };
+    }
+
+    private static int Preflight(string file, string format, TextWriter output)
+    {
+        PreflightResult result;
+        string? yaml = null;
+        try
+        {
+            yaml = ReadUtf8(file);
+            result = PreflightResult.Check(yaml);
+        }
+        catch (Exception)
+        {
+            result = new("error", 0, [new(yaml is null ? "ISK001" : "ISK002")]);
+        }
+
+        if (format == "json")
+            output.WriteLine(JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
+        else
+        {
+            foreach (var diagnostic in result.Diagnostics)
+            {
+                string location = diagnostic.Line is null ? "" : $" ({diagnostic.Line},{diagnostic.Column})";
+                string detail = diagnostic.Code switch
+                {
+                    "invalidOrUnsupportedPath" => $"{diagnostic.Path} Use a supported exists JSONPath.",
+                    "ISK201" => $"{diagnostic.Path} Required property is missing.",
+                    "ISK001" => "Cannot read the local UTF-8 design.",
+                    "ISK002" => "Cannot complete the design check.",
+                    _ => "Check the design with validate."
+                };
+                output.WriteLine($"{diagnostic.Code}{location}: {detail}");
+            }
+            output.WriteLine($"Preflight ({result.Scope}): {result.Status} | Assertion paths checked: {result.AssertionsChecked} | Test not run.");
+        }
+        return result.Status switch { "ready" => 0, "invalid" => 1, _ => 2 };
     }
 
     private static int Diff(string before, string after, string? report, string? evidence, TextWriter output, TextWriter error)

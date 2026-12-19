@@ -3,6 +3,7 @@
 ```text
 CLI (ファイル、引数、出力、終了コード)
   ├─ Core（YAML イベント → JSON 値と位置索引 → 検証 → 診断と出力用の設計情報）
+  ├─ Core（ResourceTest.Prepare → 追加検査の式を解析 → PreflightResult）
   ├─ CLI/Azure（ローカル対応ファイルの照合 → AzureCliCredential → ARM GET）
   ├─ Core（OfflineTest または取得層 → ResourceTest → ResourceComparison で型付きの期待値と照合）
   ├─ CLI/Html（Core の出力用モデル → HTML 設計書・テスト仕様書）
@@ -62,3 +63,4 @@ CLI の `SkillInstaller` はリポジトリの Skill と既存のスキーマ・
 - [0013 CI 成果物の配布と公開承認](adr/0013-release.md) · [0014 タグ起点の配布](adr/0014-tag-release.md)
 - [0016 表示定義だけのカタログ](adr/0016-display-only-catalogs.md) · [0017 表示カタログの生成](adr/0017-catalog-scaffold.md)
 - [0018 帳票の表示名の不足確認](adr/0018-catalog-coverage.md)
+- [0019 構成テストの事前検査](adr/0019-preflight.md)

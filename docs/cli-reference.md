@@ -6,6 +6,7 @@ infraspeckit skill install [--agent codex|claude|copilot] [--output <project>]
 infraspeckit catalog scaffold <file> --output <directory>
 infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <version>] [--format text|json]
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
+infraspeckit preflight <file> [--format text|json]
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
 infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--baseline <before.yaml>] [--report <file.html>] [--evidence <file.json>]
 infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]
@@ -116,6 +117,43 @@ infraspeckit catalog coverage samples/starter.yaml --catalog samples/display-cat
 設定値、照合キーの実値、論理 ID は表示しない。自動保護と**一致した**カタログの機密指定は親パスまでを対象とする。型、版、パス自体を安全に表示できない場合は `protectedIdentifier` で集計を停止する。マップのキーに秘密を含めない。
 
 表示名を付けても API の検証範囲は変わらない。API の定義漏れは別途 `validate --catalog <path> --strict` で検査する。`catalog coverage` では `--strict` を受け付けない。
+
+## 構成テストの事前検査
+
+開発版で追加。公開版 0.3.1 には含まれない。設計 YAML だけを使い、構成テストの準備と追加検査の式を確認する。リポジトリのルートから試せる。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- preflight samples/storage.yaml
+dotnet run --project src/InfraSpecKit.Cli -- preflight samples/widgets.yaml --format json
+```
+
+`validate` と同じ基本検証を通った後、各 `assertions` の `exists` 式を [test と同じ規則](offline-test.md)で解析する。ルート、子の名前、単一の配列添字、ワイルドカードを使用できる。上限は 1024 UTF-16 コード単位かつ64段。例えば `$.tags.Owner` は使用でき、再帰を含む `$..Owner` は終了 1 になる。値の比較や項目の存在確認は行わない。
+
+| 終了コード | status | 意味 |
+| --- | --- | --- |
+| 0 | ready | 指定した範囲で問題を検出しなかった。追加検査0件も含む |
+| 1 | invalid | 設計が不正、または未対応の式がある |
+| 2 | error | 入力を読み取れない（ISK001）、または処理を完了できない（ISK002）。引数エラー時は使い方を標準エラーに出し、JSON は生成しない |
+
+既定はテキスト。`--format json` では[事前検査スキーマ](../schemas/preflight.schema.json)に従う JSON 文書1個を標準出力に書く。Storage の例のコピーで `$.tags.Owner` を `$..Owner` に変更した場合の結果を示す。
+
+```json
+{
+  "status": "invalid",
+  "assertionsChecked": 1,
+  "diagnostics": [
+    { "code": "invalidOrUnsupportedPath", "path": "/resources/0/assertions/0/path", "line": null, "column": null }
+  ],
+  "scope": "design",
+  "testExecuted": false
+}
+```
+
+- `assertionsChecked` は不正な式を含む解析件数。基本検証で失敗した場合は 0。[診断コード](validation-rules.md)と、取得できた行・列（1 始まり）を行・列・コード・パス順に返す。必須項目の欠落（ISK201）には欠けた項目のパスを付ける。
+- 式の診断はリソースと追加検査の記載順。`path` は設計内の JSON Pointer（添字は 0 始まり）で、式の原文や論理 ID は出力しない。
+- `scope` は `design`、`testExecuted` は常に `false`。認証・通信は行わない。API 制約や組織ルールは別途 `validate --catalog`、構成の合否は `test` で確認する。
+
+現段階では `--snapshot` と `--azure` は未対応。将来は両方を省略するか、片方だけを指定し、対応漏れや意図的な除外があれば終了 1 とする[設計方針](adr/0019-preflight.md)。
 
 ## 構成テスト
 

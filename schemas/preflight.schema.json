@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InfraSpecKit design preflight 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scope", "testExecuted", "status", "assertionsChecked", "diagnostics"],
+  "properties": {
+    "scope": { "const": "design" },
+    "testExecuted": { "const": false },
+    "status": { "enum": ["ready", "invalid", "error"] },
+    "assertionsChecked": { "type": "integer", "minimum": 0 },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "path", "line", "column"],
+        "properties": {
+          "code": { "type": "string" },
+          "path": { "type": ["string", "null"] },
+          "line": { "type": ["integer", "null"], "minimum": 1 },
+          "column": { "type": ["integer", "null"], "minimum": 1 }
+        },
+        "if": { "properties": { "code": { "const": "invalidOrUnsupportedPath" } } },
+        "then": {
+          "properties": {
+            "path": { "type": "string", "pattern": "^/resources/[0-9]+/assertions/[0-9]+/path$" },
+            "line": { "type": "null" },
+            "column": { "type": "null" }
+          }
+        },
+        "else": {
+          "if": { "properties": { "code": { "const": "ISK201" } } },
+          "then": { "properties": { "path": { "type": "string", "pattern": "^(/[a-zA-Z0-9]+)+$" } } },
+          "else": { "properties": { "path": { "type": "null" } } }
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "status": { "const": "ready" },
+        "diagnostics": { "maxItems": 0 }
+      }
+    },
+    {
+      "properties": {
+        "status": { "const": "invalid" },
+        "diagnostics": {
+          "minItems": 1,
+          "items": { "properties": { "code": { "pattern": "^(ISK[1-5][0-9]{2}|invalidOrUnsupportedPath)$" } } }
+        }
+      }
+    },
+    {
+      "properties": {
+        "status": { "const": "error" },
+        "assertionsChecked": { "const": 0 },
+        "diagnostics": {
+          "minItems": 1,
+          "maxItems": 1,
+          "items": { "properties": { "code": { "enum": ["ISK001", "ISK002"] } } }
+        }
+      }
+    }
+  ]
+}
