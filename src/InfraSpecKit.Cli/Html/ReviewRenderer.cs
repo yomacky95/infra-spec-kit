@@ -55,16 +55,16 @@ internal static class ReviewRenderer
         }
         else
             output.WriteLine("<h1>設計変更レビュー</h1><p>新旧の YAML を比較しました。構成テストは実行していません。</p>");
-        output.WriteLine("<p class=\"notice\">設定値と応答本文は記載していません。論理 ID とパスで設計を確認してください。</p></section>");
+        output.WriteLine("<p class=\"notice\">設定値と応答本文は記載していません。要件 ID はリソースに関連する要件を示し、要件全体の合否は判定しません。</p></section>");
 
         if (alerts.Length > 0)
         {
-            output.WriteLine("<section id=\"alerts\"><h2>要確認</h2><table><caption>不一致・エラー・未検証</caption><thead><tr><th>判定</th><th>リソース / パス</th><th>要件 ID</th><th>理由</th></tr></thead><tbody>");
+            output.WriteLine("<section id=\"alerts\"><h2>要確認</h2><p>論理 ID を選ぶと該当する判定に移動します。</p><table><caption>不一致・エラー・未検証</caption><thead><tr><th>判定</th><th>論理 ID / 設計項目</th><th>要件 ID</th><th>理由</th></tr></thead><tbody>");
             foreach (var (i, item) in alerts)
             {
-                var ids = item.ResourceId is null ? null : design.Resources[index[item.ResourceId]].Requirements;
-                string link = item.ResourceId is null ? "実行全体" : $"<a href=\"#c{i}\">{H(item.ResourceId)}</a>";
-                output.WriteLine($"<tr><td>{Badge(item.Status)}</td><td>{link}{PathLabel(item)}</td><td>{Ids(ids)}</td><td>{Reason(item)}</td></tr>");
+                var resource = item.ResourceId is null ? null : design.Resources[index[item.ResourceId]];
+                string link = resource is null ? "" : $"<div><a href=\"#c{i}\">{H(resource.ResourceId)}</a></div>";
+                output.WriteLine($"<tr><td>{Badge(item.Status)}</td><td>{link}{ItemLabel(item, resource)}</td><td>{Ids(resource?.Requirements)}</td><td>{Reason(item)}</td></tr>");
             }
             output.WriteLine("</tbody></table></section>");
         }
@@ -107,10 +107,12 @@ internal static class ReviewRenderer
                 output.WriteLine("<p>旧版から削除されたリソースです。</p>");
             else if (checks.Contains(id))
             {
-                output.WriteLine("<table><caption>判定の詳細</caption><thead><tr><th>判定</th><th>パス / 追加確認 ID</th><th>理由コード</th><th>確認結果</th></tr></thead><tbody>");
+                output.WriteLine("<table><caption>判定の詳細</caption><thead><tr><th>判定</th><th>設計項目 / パス</th><th>理由コード</th><th>確認結果</th></tr></thead><tbody>");
                 foreach (var (j, item) in checks[id])
-                    output.WriteLine($"<tr id=\"c{j}\"><td>{Badge(item.Status)}</td><td>{PathLabel(item)}</td><td><code>{H(item.Reason)}</code></td><td>{Reason(item)}</td></tr>");
+                    output.WriteLine($"<tr id=\"c{j}\"><td>{Badge(item.Status)}</td><td>{ItemLabel(item, resource)}</td><td><code>{H(item.Reason)}</code></td><td>{Reason(item)}</td></tr>");
                 output.WriteLine("</tbody></table>");
+                if (checks[id].Any(x => x.Item.Status != CheckStatus.PASS))
+                    output.WriteLine("<p><a href=\"#alerts\">↑ 要確認に戻る</a></p>");
             }
             else if (result is not null)
                 output.WriteLine("<p>実行全体のエラーにより個別の判定はありません。</p>");
@@ -124,17 +126,24 @@ internal static class ReviewRenderer
     private static string Ids(IReadOnlyList<string>? ids) => ids is null ? "対象外" :
         ids.Count == 0 ? "指定なし" : H(string.Join(", ", ids));
 
-    private static string PathLabel(ConfigurationCheck check)
+    private static string ItemLabel(ConfigurationCheck check, ReviewResource? resource)
     {
+        if (resource is null)
+            return "実行全体";
         string path = check.Path.Length == 0 ? "" : $"<code>{H(check.Path)}</code>";
-        return check.AssertionId is null ? path : $"{path}<small>{H(check.AssertionId)}</small>";
+        if (check.AssertionId is not null)
+            return $"<strong>追加確認 {H(check.AssertionId)}</strong>{path}";
+        if (path.Length == 0)
+            return "リソース全体";
+        return resource.DisplayName(check.Path) is { } name ? $"<strong>{H(name)}</strong>{path}" : path;
     }
 
     private static string Reason(ConfigurationCheck check) => check.Reason switch
     {
         "match" => "設計に一致しました",
         "exists" => "対象の項目が存在します",
-        "notFound" or "missingProperty" => "対象の項目が見つかりません",
+        "notFound" => "追加確認の式に一致する項目がありません",
+        "missingProperty" => "設計にある項目が見つかりません",
         "typeMismatch" => "データ型が異なります",
         "valueMismatch" => "設定値が設計と異なります",
         "lengthMismatch" => "配列の要素数が異なります",

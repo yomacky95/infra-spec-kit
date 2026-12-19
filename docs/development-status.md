@@ -1,5 +1,13 @@
 # 開発状況
 
+## 2026-12-20 — テスト報告書の設計項目名
+
+[v0.5.0](https://github.com/yomacky95/infra-spec-kit/milestone/12) に向け、開発版の [`test --report`](review.md#設計項目名で確認する開発版) にカタログの日本語名を追加した。設計書と同じ名前と元のパスを表示し、追加確認とリソース全体の除外を区別する。要件 ID の範囲はリソース単位。表示目的のカタログでは API 制約や組織ルールを検査しない。
+
+- Windows x64 の Release ビルドは警告・エラー0件、全475テストに合格。依存台帳47件、書式とリリース手順を確認し、推移的依存を含む脆弱性照会で該当なし。
+- 販売管理の例で6件合格・2件不一致・1件除外。公開済み 0.4.0 の単体版と開発版で、旧設計からの差分8件を含むエビデンス JSON が一致した。Chrome の幅 1,400px と 390px で「要確認」の表示を確認した。
+- Azure 取得はテスト用の代替処理で、無効なカタログ指定では取得せず、有効な指定では1回だけ実行することを確認した。実際の Azure には接続していない。公開版の導入例は 0.4.0 のまま。
+
 ## 2026-12-20 — 0.4.0 公開と配布後の検証
 
 [Release](https://github.com/yomacky95/infra-spec-kit/actions/runs/50525664913) の全ジョブが成功し、タグ `v0.4.0`（`87ddf9f`）の [.NET Tool](https://www.nuget.org/packages/infraspeckit/0.4.0) と[単体版](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.4.0) を公開した。[#68](https://github.com/yomacky95/infra-spec-kit/issues/68) で設計、保存 JSON、Azure 対応表の[事前検査](cli-reference.md#構成テストの事前検査)を公開版の利用例に追加した。

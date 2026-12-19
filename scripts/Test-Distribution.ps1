@@ -157,6 +157,17 @@ function Test-OfflineDemo([string]$Name, [string]$Program, [string[]]$Prefix, [s
         !(Select-String -LiteralPath "$Name-review.html" -SimpleMatch 'TAG-001' -Quiet)) {
         throw "$Name failed the test evidence contract."
     }
+    $null = & $Program @Prefix test targets.yaml --snapshot targets-drift.json --baseline change-history.yaml `
+        --report "$Name-labeled.html" --evidence "$Name-labeled.json" --catalog storage.catalog.yaml --catalog-version 2026.12
+    if ($LASTEXITCODE -ne 1 -or
+        (Get-FileHash "$Name-evidence.json").Hash -cne (Get-FileHash "$Name-labeled.json").Hash) {
+        throw "$Name changed the verdict or evidence when adding report labels."
+    }
+    $html = Get-Content -LiteralPath "$Name-labeled.html" -Raw
+    foreach ($item in 'Blob の匿名アクセス','/properties/allowBlobPublicAccess','TAG-001','$.tags.Owner','network-monitor','リソース全体','MON-001') {
+        if (!$html.Contains($item)) { throw "$Name missing $item in review." }
+    }
+    if ($html -cmatch 'Standard_ZRS|許可しない|stsampleapp001') { throw "$Name disclosed design values in review." }
     $null = & $Program @Prefix diff change-history.yaml targets.yaml --evidence "$Name-diff.json"
     if ($LASTEXITCODE -ne 0 -or (Get-Content -LiteralPath "$Name-diff.json" -Raw | ConvertFrom-Json).source -cne 'design') {
         throw "$Name failed design comparison."

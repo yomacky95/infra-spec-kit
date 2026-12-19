@@ -95,16 +95,19 @@ public static class Program
         var evidence = new Option<string>("--evidence") { Description = "New local JSON evidence file." };
         var baseline = new Option<string>("--baseline") { Description = "Earlier design YAML for the report or evidence." };
         var test = new Command("test", "Compare a design with saved JSON or read-only Azure GET responses.")
-            { file, snapshot, azure, format, report, evidence, baseline };
+            { file, snapshot, azure, format, report, evidence, baseline, catalog, version };
         test.Validators.Add(result =>
         {
             if ((result.GetValue(snapshot) is null) == (result.GetValue(azure) is null))
                 result.AddError("Choose exactly one of --snapshot or --azure.");
             if (result.GetValue(baseline) is not null && result.GetValue(report) is null && result.GetValue(evidence) is null)
                 result.AddError("A baseline requires --report or --evidence.");
+            if (result.GetValue(catalog) is not null && result.GetValue(report) is null)
+                result.AddError("Catalog display names require --report.");
         });
         test.SetAction(parse => Test(parse.GetValue(file)!, parse.GetValue(snapshot), parse.GetValue(azure),
-            parse.GetValue(format)!, output, azureTest, parse.GetValue(baseline), parse.GetValue(report), parse.GetValue(evidence)));
+            parse.GetValue(format)!, output, azureTest, parse.GetValue(baseline), parse.GetValue(report), parse.GetValue(evidence),
+            parse.GetValue(catalog), parse.GetValue(version)));
         var before = new Argument<string>("before");
         var after = new Argument<string>("after");
         var diff = new Command("diff", "Review changes between two designs without collecting resources.")
@@ -128,7 +131,7 @@ public static class Program
             error.WriteLine("       infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
             error.WriteLine("       infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.json>] [--format text|json]");
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
-            error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--report <file.html>] [--evidence <file.json>] [--baseline <before.yaml>]");
+            error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]] [--evidence <file.json>] [--baseline <before.yaml>]");
             error.WriteLine("       infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]");
             return 2;
         }
@@ -237,7 +240,8 @@ public static class Program
     }
 
     private static int Test(string file, string? snapshot, string? azure, string format, TextWriter output,
-        Func<string, string, Task<ComparisonResult>> azureTest, string? baseline, string? report, string? evidence)
+        Func<string, string, Task<ComparisonResult>> azureTest, string? baseline, string? report, string? evidence,
+        string? catalog, string? version)
     {
         ComparisonResult result;
         ReviewPlan? design = null;
@@ -247,7 +251,8 @@ public static class Program
             string yaml = ReadUtf8(file);
             if (report is not null || evidence is not null)
             {
-                design = ReviewPlan.Prepare(yaml, baseline is null ? null : ReadUtf8(baseline));
+                design = ReviewPlan.Prepare(yaml, baseline is null ? null : ReadUtf8(baseline),
+                    catalog is null ? null : ReadCatalogs(catalog, out _), version);
                 if (design is null)
                     return WriteResult(ComparisonResult.Error("invalidReviewDesign"), format, output);
                 try { CheckOutputs(report, evidence); }

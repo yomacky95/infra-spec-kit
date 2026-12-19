@@ -13,6 +13,10 @@ public static class SpecificationValidator
     internal static ValidationResult ReadForComparison(string yaml, out JsonElement root) =>
         ValidateCore(yaml, "design.yaml", null, null, false, null, false, out root, out _, null);
 
+    internal static ValidationResult ReadForReview(string yaml, IEnumerable<CatalogSource>? catalogs,
+        string? version, out JsonElement root, Dictionary<string, Catalog> matches) =>
+        ValidateCore(yaml, "design.yaml", catalogs, version, false, null, false, out root, out _, null, matches);
+
     public static ValidationResult Validate(string yaml, string file,
         IEnumerable<CatalogSource>? catalogs, string? catalogVersion = null, bool strict = false,
         IEnumerable<ProviderSource>? providers = null) =>
@@ -31,7 +35,8 @@ public static class SpecificationValidator
 
     private static ValidationResult ValidateCore(string yaml, string file, IEnumerable<CatalogSource>? catalogs,
         string? catalogVersion, bool strict, IEnumerable<ProviderSource>? providers, bool includeScopeIds,
-        out JsonElement root, out Dictionary<string, DesignTarget>? targets, List<Catalog?>? resolved)
+        out JsonElement root, out Dictionary<string, DesignTarget>? targets, List<Catalog?>? resolved,
+        Dictionary<string, Catalog>? reviewCatalogs = null)
     {
         targets = null;
         var reader = new YamlReader(yaml);
@@ -133,8 +138,15 @@ public static class SpecificationValidator
                 else
                     validator.Error("ISK407", "Resource type is not registered in the catalog.", "/type");
             }
-            var paths = validator.ValidateExpected(resource.GetProperty("expected"), match, strict);
+            // Report labels require an unambiguous catalog, never a second verdict on the design.
+            if (reviewCatalogs is not null)
+            {
+                if (match is not null)
+                    reviewCatalogs[id] = match;
+                continue;
+            }
             resolved?.Add(match);
+            var paths = validator.ValidateExpected(resource.GetProperty("expected"), match, strict);
             matches.Add(new(path, status, match is null ? null : Redaction.Text(match.File),
                 match is null ? null : Redaction.Text(match.Version), paths));
         }

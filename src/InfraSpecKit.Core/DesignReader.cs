@@ -127,7 +127,7 @@ internal static class DesignReader
             double order = double.MaxValue;
             if (catalog is not null && catalog.Display.TryGetValue(path, out var display))
             {
-                label = Text(display.GetProperty("name"), "ja", label);
+                label = Catalog.DisplayName(display) ?? label;
                 category = Text(display, "category", category);
                 description = Text(display, "description");
                 // Never turn a masked value into a label, even when a catalog supplies one.

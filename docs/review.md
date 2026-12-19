@@ -24,6 +24,27 @@ infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.
 infraspeckit test design.local.yaml --azure azure.local.json --report reports/azure.html --evidence reports/azure.json
 ```
 
+## 設計項目名で確認する（開発版）
+
+公開版 0.4.0 では上の手順を使う。開発版はリポジトリのルートで次の例を実行する。設計書の作成に使ったカタログを渡すと、「要確認」と各リソースの判定に同じ日本語の項目名が付く。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- test samples/targets.yaml --snapshot samples/offline/targets-drift.json --catalog samples/catalogs --catalog-version 2026.12 --report reports/labeled.html --evidence reports/labeled.json
+```
+
+この例は意図的に終了 1 になる。論理 ID のリンクから該当する判定に移動し、理由コードを確認する。
+
+| 判定 | 論理 ID | 確認する箇所 | 理由コード | リソースの要件 ID |
+| --- | --- | --- | --- | --- |
+| FAIL | storage-app | Blob の匿名アクセス `/properties/allowBlobPublicAccess` | `valueMismatch` | AVL-001, SEC-001 |
+| FAIL | storage-app | 追加確認 TAG-001 の `$.tags.Owner` | `notFound` | AVL-001, SEC-001 |
+| SKIP | network-monitor | リソース全体。保存 JSON の `skipped` に指定 | `excluded` | MON-001 |
+
+- 設計値の検査はプロバイダー、型、API 版が一致するカタログの `display` から、判定の JSON Pointer に完全一致する `name.ja` を使う。未登録、API 版違い、表示名のない項目はパスで確認する。名前の不足は [catalog coverage](cli-reference.md#表示名の不足を確認する) で調べられる。
+- 追加確認は確認 ID と JSONPath を使う。除外したリソースの子項目の判定や、要件全体の合否は補わない。「設計差分」は従来どおり新旧のパスで読む。
+- ファイルの読込失敗は `inputReadFailed`、不正な定義、候補の重複、指定版の欠落は `invalidReviewDesign`。いずれも構成取得前に終了 2。複数の版が該当するときは `--catalog-version` で選ぶ。`test` での `--catalog` は `--report` が必要。
+- カタログの API 制約と組織ルールは別途 `validate` で検証する。項目名は HTML だけに加え、判定、標準出力、エビデンス JSON はそのまま維持する。値の別名や説明文は転記しない。表示名とパスに秘密を含めない。
+
 ## 差分の単位
 
 | area | path の基準 | 比較内容 |

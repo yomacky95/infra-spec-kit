@@ -8,7 +8,7 @@ infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <versio
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
 infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.json>] [--format text|json]
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
-infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--baseline <before.yaml>] [--report <file.html>] [--evidence <file.json>]
+infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--baseline <before.yaml>] [--report <file.html> [--catalog <path> [--catalog-version <version>]]] [--evidence <file.json>]
 infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]
 ```
 
@@ -164,6 +164,8 @@ infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bind
 ## 設計差分・テスト報告書
 
 `--report` は HTML、`--evidence` は JSON の新規ファイルを指定する。`diff` または `test --baseline` では少なくとも一方が必要。`diff` は差分の有無を問わず生成成功で終了 0、エラーで 2。`test` は新版の判定に従い、報告用の設計が不正な場合は `invalidReviewDesign`、保存できない場合は `reportFailed` で終了 2。[出力仕様と使用例](review.md)を参照。
+
+開発版では `test --report` に `--catalog` を指定すると、[設計項目名とパス](review.md#設計項目名で確認する開発版)を併記できる。版を固定する場合は `--catalog-version` を併用する。カタログの選択に失敗すると取得前に終了 2。API 制約と組織ルールの検証には `validate --catalog` を使う。公開版 0.4.0 の `test` では両オプションを省く。
 
 ## 帳票の生成
 
