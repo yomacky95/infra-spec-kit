@@ -1,5 +1,14 @@
 # 開発状況
 
+## 2026-12-20 — 1.0.0 の公開条件の棚卸し
+
+[main の ce43ce9](https://github.com/yomacky95/infra-spec-kit/commit/ce43ce99e31d6343ed0e4225372f5737e62fb403) を Windows x64、.NET SDK 10.0.401 で確認した。公開版 0.6.0 との差分は文書と利用者向け Skill の8ファイル。[M15 の公開条件](roadmap.md#m15--100-の公開条件)を [#85](https://github.com/yomacky95/infra-spec-kit/issues/85) から [#93](https://github.com/yomacky95/infra-spec-kit/issues/93) に分けた。以下は現行版の検査記録で、1.0.0 候補では改めて検査する。
+
+- Release ビルドは警告・エラー各0件。初回の全481テスト中、Storage の `OfflineTestTests.FixturesProduceRepeatableResults` で `#/$defs/status` の参照解決に失敗。同一ビルドで再実行した5回は各481件合格。原因と影響範囲は未確定で [#85](https://github.com/yomacky95/infra-spec-kit/issues/85) に記録した。
+- CLI で保存 JSON を各2回照合し、報告書・エビデンスの有無で結果 JSON が一致した。Storage 8件、架空型2件、キー付き配列6件が合格。複数対象は合格6件・不一致2件・除外1件で終了 1。4例で設計検証、事前検査、Excel・HTML 設計書とテスト仕様書の生成、出力 JSON のスキーマ適合を確認した。設計差分は8件で終了 0。不正な保存 JSON は終了 2。
+- 書式、依存台帳47件、リリース手順の検査に合格。推移的依存を含む NuGet の脆弱性照会で該当なし。[依存更新 PR #73](https://github.com/yomacky95/infra-spec-kit/pull/73) のライセンス確認は現行版と分けて [#91](https://github.com/yomacky95/infra-spec-kit/issues/91) で扱う。
+- 旧版比較の対象は 0.5.0 まで。[#87](https://github.com/yomacky95/infra-spec-kit/issues/87) で 0.6.0 と単独の diff を追加する。今回の Azure 確認はサンプル対応表の事前検査のみ。実測、帳票の目視、クリーン端末の確認、配布用署名・公証は実施していない。
+
 ## 2026-12-20 — 0.6.0 公開と配布物の検証
 
 [公開後の確認 #83](https://github.com/yomacky95/infra-spec-kit/issues/83) で、[タグ実行の全12ジョブ](https://github.com/yomacky95/infra-spec-kit/actions/runs/50543652300)が成功し、両配布先の CLI が `0.6.0+d22e5af11bff5c6e3577f37b95fa77b628c8f2ac` を返すことを確認した。[導入例](../README.md#インストール)、[チュートリアル](tutorial.md)、利用者向け Skill、[変更履歴](../CHANGELOG.md#060) を公開版に合わせた。
