@@ -48,6 +48,14 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 - Native は対象 OS・CPU 上で ZIP から取り出した実行ファイルを直接実行する。例は `pwsh -File scripts/Test-Distribution.ps1 -Mode Native -Rid win-x64`。
 - Container は Linux 上で Docker と [runtime-deps](https://github.com/dotnet/dotnet-docker/blob/main/README.runtime-deps.md) の Ubuntu 24.04 イメージを使う。例は `pwsh -File scripts/Test-Distribution.ps1 -Mode Container -Rid linux-x64`。コンテナー内に dotnet コマンドと標準のインストール先が存在しないことを検査する。実行中のネットワークは無効にする。
 
+CI では6環境すべてで Native または Container に `-CompareTool` を追加する。単体版を検査した後にホスト側の .NET 10 SDK の RID を照合し、同じ候補の nupkg を一時ホームに導入する。単体版だけを調べるときはこのオプションを省ける。Linux の単体版は引き続き .NET 未導入のコンテナーで実行する。
+
+```powershell
+pwsh -File scripts/Test-Distribution.ps1 -Mode Native -Rid win-x64 -CompareTool
+```
+
+両形式で共通の検査を行い、さらに初期例の合格・不一致、架空型、Storage、複数対象、不正な保存データの計6件で終了コードと判定 JSON 全体を直接照合する。複数対象とキー付き配列の設計差分・テストのエビデンス4件も一致を求める。Tool モードでは `dnx` とインストール版を同じ方法で照合する。各実行で Codex、Claude、Copilot の Skill 導入先、同梱サンプル、編集済みファイルの上書き拒否を検査する。
+
 すべての形式で、ソースツリー外から正常な設計、不正な型、存在しないファイルを指定し、終了コード 0・1・2 と JSON を同じ期待値で比較する。外部カタログ併用の変更履歴サンプルを生成して Excel のシートを読み戻す。カタログなしの架空のリソースでも HTML 設計書とテスト仕様書を生成し、文書種別と同じ設定パスの出力を検査する。
 
 各配布形式で `init` を実行し、生成した設計と保存 JSON だけで検証、HTML 出力、構成テストの合格を確認する。その他のオフライン構成テストでは、匿名の保存 JSON を使って合格、差異と除外、入力破損の3通りの終了コード・判定・理由を確認する。設計差分だけの出力と、テスト時の HTML 報告書とエビデンス JSON にも同じ配布検査を適用する。Azure 実測モードは、不正な対応ファイルを認証前に拒否することを配布版で検査する。Azure CLI は実測時に別途必要で、配布物に含めない。
@@ -73,14 +81,15 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 ## 公開版との互換性
 
-所有者が [比較スクリプト](../scripts/Compare-Distribution.ps1) を .NET Tool と単体版で実行する。通常の CI は旧版を取得しない。Git に `v0.2.0` と `v0.3.1` のタグを用意し、旧版は NuGet.org の署名または GitHub Releases の ZIP の SHA-256 を、候補版はマニフェストと SHA-256 を確認する。各版を別の場所に展開する。版番号が同じ場合もあるので Tool のパッケージキャッシュを分ける。
+所有者が [比較スクリプト](../scripts/Compare-Distribution.ps1) を .NET Tool と単体版で実行する。通常の CI は旧版を取得しない。Git に `v0.2.0`、`v0.3.1`、`v0.4.0`、`v0.5.0` のタグを用意し、旧版は NuGet.org の署名または GitHub Releases の ZIP の SHA-256 を、候補版はマニフェストと SHA-256 を確認する。各版を別の場所に展開する。版番号が同じ場合もあるので Tool のパッケージキャッシュを分ける。
 
-Windows x64 の例。検証済みの nupkg を版ごとに `artifacts/0.2.0`、`artifacts/0.3.1`、`artifacts/candidates` に置き、対応する ZIP を `artifacts/native-0.2.0`、`artifacts/native-0.3.1`、`artifacts/native-candidates` に展開しておく。毎回新しいディレクトリを使う。
+Windows x64 の例。検証済みの nupkg を版ごとの `artifacts/<版>` と `artifacts/candidates` に置き、対応する ZIP を `artifacts/native-<版>` と `artifacts/native-candidates` に展開しておく。毎回新しいディレクトリを使う。
 
 ```powershell
+$baselines = '0.2.0','0.3.1','0.4.0','0.5.0'
 $saved = $env:NUGET_PACKAGES
 try {
-    foreach ($dir in '0.2.0','0.3.1','candidates') {
+    foreach ($dir in ($baselines + 'candidates')) {
         $env:NUGET_PACKAGES = "$PWD/artifacts/cache-$dir"
         $version = if ($dir -eq 'candidates') { (Get-Content artifacts/candidates/manifest.json -Raw | ConvertFrom-Json).version } else { $dir }
         dotnet tool install infraspeckit --version $version --tool-path "artifacts/tool-$dir" --source "artifacts/$dir"
@@ -88,7 +97,7 @@ try {
     }
 } finally { $env:NUGET_PACKAGES = $saved }
 foreach ($form in 'tool','native') {
-    foreach ($version in '0.2.0','0.3.1') {
+    foreach ($version in $baselines) {
         pwsh -File scripts/Compare-Distribution.ps1 -PublishedVersion $version -Published "artifacts/$form-$version/infraspeckit.exe" -Candidate "artifacts/$form-candidates/infraspeckit.exe"
         if ($LASTEXITCODE) { throw "Check $form against $version" }
     }
@@ -99,6 +108,10 @@ foreach ($form in 'tool','native') {
 
 - 0.2.0（指定省略時）は従来の JSON 一致に加え、Storage と配送先配列の Excel のシート名・セル位置・値、HTML 設計書・テスト仕様書の本文全体を比較する。
 - 0.3.1 は診断の説明文と提案を除く JSON の構造と値を比較する。ひな形の表示名不足2件、編集済みの不足0件、表示専用カタログで API 未登録2件の計17ケース。さらに Excel・HTML の表示名と値、3種類の Skill 導入先と上書き保護を確認する。Skill の文面や ZIP 全体の一致は求めない。
+- 0.4.0 は上記17ケースに、設計だけの事前検査、未対応の式、保存 JSON の正常・除外・読込失敗、ダミーの Azure 対応表の正常・不正を加えた24ケース。実測は行わない。
+- 0.5.0 は上記24ケースに、版指定したカタログでの `test --report` を加えた25ケース。表示名、パス、追加確認、除外対象と要件 ID を確認し、表示の有無でエビデンスが変わらないことも調べる。
+
+差異があれば直前のログの引数と旧タグのサンプルで再現し、旧版と候補版の終了コード、診断コード、判定理由、スキーマ検査結果を記録する。互換性を壊す差分があれば公開を保留し、修正するか、利用者が移行できるよう変更前後の入力・コマンドと期待結果を変更履歴に載せる。未検査の独自データについては同じ手順で匿名化した代表例を確認する。
 
 旧版では `preflight` を実行しない。差が出たら対象の版・コミット、形式、直前のコマンド、期待と実際の終了コード・診断・判定の違い、移行の要否を[開発記録](development-status.md)に残す。非公開の識別子や値は記録しない。
 

@@ -98,5 +98,8 @@ jobs:
         with:
           name: infraspeckit-candidates
           path: artifacts/candidates
-      - name: Verify checksum, diagnostics and workbook
-        run: pwsh -File scripts/Test-Distribution.ps1 -Mode ${{ matrix.mode }} -Rid ${{ matrix.rid }}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify standalone package and compare with the local .NET Tool
+        run: pwsh -File scripts/Test-Distribution.ps1 -Mode ${{ matrix.mode }} -Rid ${{ matrix.rid }} -CompareTool
