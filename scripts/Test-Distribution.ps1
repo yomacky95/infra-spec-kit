@@ -291,9 +291,38 @@ try {
         Test-InstalledTool
         Assert-SameResults 'dnx'
     } else {
-        if (!$Rid -or !$manifest.runtimes.Contains($Rid)) { throw 'Supply the native -Rid.' }
+        if (!$Rid -or $Rid -cnotin $manifest.runtimes.Keys) { throw 'Supply the native -Rid.' }
+        $hostOS = [Runtime.InteropServices.RuntimeInformation]::OSDescription
+        $hostCPU = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+        Write-Host "$Rid $Mode, commit $($manifest.commit), host $hostOS ($hostCPU), bundled runtime $($manifest.runtimes[$Rid])"
         $bin = if ($Rid.StartsWith('win-')) { 'infraspeckit.exe' } else { 'infraspeckit' }
-        [IO.Compression.ZipFile]::ExtractToDirectory("$feed/infraspeckit-$version-$Rid.zip", "$work/package")
+        $archive = "infraspeckit-$version-$Rid.zip"
+        if ($Mode -eq 'Container') {
+            if (!$IsLinux -or $Rid -notlike 'linux-*') { throw 'Container checks require native Linux.' }
+            $image = 'mcr.microsoft.com/dotnet/runtime-deps:10.0-noble'
+            $cpu = if ($Rid -eq 'linux-x64') { 'x86_64' } else { 'aarch64' }
+            $owner = "$(id -u):$(id -g)"
+            if ($owner -notmatch '^\d+:\d+$') { throw 'Cannot identify the Linux runner user.' }
+            $container = @('run','--rm','--network=none','--user',$owner,'--env','HOME=/tmp',
+                '--volume',"${work}:/work",'--workdir','/work','--env','DOTNET_BUNDLE_EXTRACT_BASE_DIR=/tmp/bundle')
+            $noDotnet = 'if command -v dotnet || [ -d /usr/share/dotnet ] || [ -d /usr/lib/dotnet ] || [ -d /usr/local/share/dotnet ]; then exit 99; fi; '
+            # Only the extraction step needs the runner's unzip and the read-only feed.
+            $extract = @'
+. /etc/os-release
+echo "Standalone environment: $PRETTY_NAME $(uname -m) $(getconf GNU_LIBC_VERSION), no dotnet"
+test "$ID" = ubuntu && test "$VERSION_ID" = 24.04 || exit 1
+test "$(uname -m)" = "$2"
+test "$(getconf GNU_LIBC_VERSION)" = "glibc 2.39"
+cd /feed
+grep -F "  $1" SHA256SUMS | sha256sum -c -
+/tmp/unzip -q "$1" -d /work/package
+'@
+            & docker @container --volume "${feed}:/feed:ro" --mount 'type=bind,src=/usr/bin/unzip,dst=/tmp/unzip,readonly' `
+                $image sh -ec ($noDotnet + $extract.ReplaceLineEndings("`n")) sh $archive $cpu
+            if ($LASTEXITCODE) { throw "$Rid failed environment, checksum or extraction checks." }
+        } else {
+            [IO.Compression.ZipFile]::ExtractToDirectory("$feed/$archive", "$work/package")
+        }
         foreach ($item in $bin, 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'DOTNET-LICENSE.txt', 'DOTNET-THIRD-PARTY-NOTICES.txt') {
             if (!(Test-Path -LiteralPath "$work/package/$item" -PathType Leaf) -or
                 !(Get-Item -LiteralPath "$work/package/$item").Length) { throw "Missing or empty $item." }
@@ -312,15 +341,7 @@ try {
             if ($LASTEXITCODE) { throw 'Cannot set executable bit.' }
         }
         if ($Mode -eq 'Container') {
-            if (!$IsLinux -or $Rid -notlike 'linux-*') { throw 'Container checks require native Linux.' }
-            $image = 'mcr.microsoft.com/dotnet/runtime-deps:10.0-noble'
-            # Nested skill files on the bind mount must remain removable by the runner.
-            $owner = "$(id -u):$(id -g)"
-            if ($owner -notmatch '^\d+:\d+$') { throw 'Cannot identify the Linux runner user.' }
-            $prefix = @('run','--rm','--network=none','--user',$owner,'--env','HOME=/tmp',
-                '--volume',"${work}:/work",'--workdir','/work',
-                '--env','DOTNET_BUNDLE_EXTRACT_BASE_DIR=/tmp/bundle',$image,'sh','-ec',
-                'if command -v dotnet || test -d /usr/share/dotnet; then exit 99; fi; exec ./infraspeckit "$@"','sh')
+            $prefix = $container + @($image,'sh','-ec',($noDotnet + 'exec ./infraspeckit "$@"'),'sh')
             Test-Contract $Rid 'docker' $prefix
         } else {
             Test-Contract $Rid "$work/$bin" @()
@@ -332,6 +353,7 @@ try {
             Test-InstalledTool
             Assert-SameResults $Rid
         }
+        Write-Host "$Rid passed $Mode for $($manifest.commit) (Tool comparison: $CompareTool)."
     }
 } finally {
     Pop-Location

@@ -13,7 +13,7 @@
 
 ## 最初の構成テスト
 
-[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) があれば、`dnx` で [NuGet 版 0.6.0](https://www.nuget.org/packages/infraspeckit/0.6.0) を試せます。初回はパッケージの取得にネットワークを使います。.NET がない場合は[単体版](#単体版)を使えます。ソースの取得やクラウドへのログインは不要です。
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) があれば、`dnx` で [NuGet 版 0.6.0](https://www.nuget.org/packages/infraspeckit/0.6.0) を試せます。初回はパッケージの取得にネットワークを使います。.NET がない場合は[単体版の動作確認範囲](#単体版)をご確認ください。ソースの取得やクラウドへのログインは不要です。
 
 新規または空の `demo` フォルダーに、架空の注文処理サービスの設計と保存データを生成します。
 
@@ -69,7 +69,9 @@ infraspeckit --version
 
 ### 単体版
 
-.NET のインストールは不要です。[GitHub Releases v0.6.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.6.0) から OS と CPU に合う ZIP と [SHA256SUMS](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.6.0/SHA256SUMS) を取得します。
+単体版は .NET ランタイムを同梱しています。6環境で .NET Tool との照合を行っていますが、**.NET 未導入での実行を確認したのは Ubuntu 24.04（glibc 2.39）の x64・Arm64 コンテナー**です。Alpine Linux（musl）は対象外です。Windows・macOS の単体版は SDK のある環境で検査した参考配布です。両 OS では .NET 10 SDK があれば [Tool 版](#インストール)を推奨します。
+
+[GitHub Releases v0.6.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.6.0) から OS と CPU に合う ZIP と [SHA256SUMS](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.6.0/SHA256SUMS) を取得します。
 
 | OS | Intel / AMD 64 ビット | Arm64 |
 | --- | --- | --- |
@@ -84,7 +86,7 @@ Get-FileHash .\infraspeckit-0.6.0-win-x64.zip -Algorithm SHA256
 Select-String -Path .\SHA256SUMS -SimpleMatch 'infraspeckit-0.6.0-win-x64.zip'
 ```
 
-Linux・macOS では展開先で `chmod +x ./infraspeckit` を実行します。配布用のコード署名・公証は行っていません。[動作確認の範囲](docs/distribution.md)を参照してください。
+Linux・macOS では展開先で `chmod +x ./infraspeckit` を実行します。OS のライブラリとユーザー専用の書き込み可能な展開先が必要です。SHA-256 は ZIP の一致を確認するものです。配布用のコード署名・公証は行っていません。OS が実行を止めた場合は保護機能を維持してください。[動作確認と署名の方針](docs/distribution.md#対応候補と制限)を参照してください。
 
 展開先から次のように実行できます。Linux・macOS では先頭の `.\infraspeckit.exe` を `./infraspeckit` に置き換えます。
 

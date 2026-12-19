@@ -44,7 +44,9 @@ dnx infraspeckit@0.6.0 --source . -- --help
 dotnet tool install --global infraspeckit --version 0.6.0 --source .
 ```
 
-- 単体版は OS と CPU に対応する ZIP の SHA-256 を照合し、空のフォルダーに展開します。Windows では以下のコマンド名を `.\infraspeckit.exe` に、Linux と macOS では `chmod +x ./infraspeckit` を実行したうえで `./infraspeckit` に読み替えます。実行時に同梱ライブラリをユーザー専用の書き込み可能な領域に展開します。OS のネイティブ依存が必要です。0.6.0 の単体版には配布用のコード署名・公証を施していません。
+- 単体版は .NET ランタイムを同梱しています。6環境で Tool 版と照合し、.NET 未導入での実行は Ubuntu 24.04（glibc 2.39）の x64・Arm64 コンテナーで確認しています。Alpine Linux（musl）は対象外です。Windows・macOS の x64・Arm64 は SDK のある環境で検査した参考配布です。両 OS では .NET 10 SDK があれば Tool 版を推奨します。
+- OS と CPU に対応する ZIP の SHA-256 を同じリリースの `SHA256SUMS` と照合し、空のフォルダーに展開します。Windows では以下のコマンド名を `.\infraspeckit.exe` に、Linux と macOS では `chmod +x ./infraspeckit` を実行したうえで `./infraspeckit` に読み替えます。OS のライブラリとユーザー専用の書き込み可能な展開先が必要です。
+- SHA-256 は ZIP の一致を確認するものです。単体版には配布用のコード署名・公証を施していません。OS が実行を止めた場合は保護機能を維持してください。
 
 ## 注文受付の設定に表示名を付ける
 
