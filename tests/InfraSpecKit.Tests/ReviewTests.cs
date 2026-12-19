@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json;
 using System.Xml.Linq;
 using ClosedXML.Excel;
@@ -49,6 +50,73 @@ public sealed class ReviewTests : IDisposable
         Assert.All(doc.Descendants("a"), a => Assert.Contains(a.Attribute("href")!.Value, ids));
         Assert.Empty(doc.Descendants("script"));
         return doc;
+    }
+
+    [Fact]
+    public void CatalogFreeProtectionCoversTheWholeReviewWorkflow()
+    {
+        const string yaml = """
+            version: "1.0"
+            metadata: {project: example, environment: test}
+            target: {provider: azure, subscriptionId: sample, resourceGroup: example}
+            resources:
+              - id: demo
+                name: widget
+                type: Example.Provider/widgets
+                apiVersion: "2099-01-01"
+                expected:
+                  capacity: 10
+                  client_secret: {hidden-child: hidden-new}
+                  pairs: [{name: apiKey, value: {hidden-field: hidden-pair}}]
+                  endpoint: 'https://example.invalid/?sig=hidden-link'
+                assertions: [{id: present, path: '$.client_secret.hidden', operator: exists}]
+            """;
+        string file = Local("design.yaml");
+        File.WriteAllText(file, yaml);
+        File.WriteAllText(Local("old.yaml"), yaml.Replace("hidden-new", "hidden-old").Replace("capacity: 10", "capacity: 9"));
+        File.WriteAllText(Local("snapshot.json"), """
+            {"resources":{"demo":{"capacity":9,"client_secret":{"hidden-child":"hidden-observed"},
+              "pairs":[{"name":"apiKey","value":{"hidden-field":"hidden-pair"}}],
+              "endpoint":"https://example.invalid/?sig=hidden-link"}}}
+            """);
+        File.WriteAllText(Local("invalid.yaml"), yaml.Replace("hidden-new", "hidden-new, hidden-child: hidden-duplicate"));
+        foreach (string format in new[] { "json", "text" })
+        {
+            Assert.Contains("ISK102", Run(1, "validate", Local("invalid.yaml"), "--format", format));
+            Run(0, "preflight", file, "--snapshot", Local("snapshot.json"), "--format", format);
+        }
+
+        foreach (string format in new[] { "html", "test-spec", "xlsx" })
+        {
+            string report = Local(format == "xlsx" ? "design.xlsx" : format + ".html");
+            Run(0, "render", file, "--format", format, "--output", report);
+            if (format == "xlsx")
+            {
+                using var archive = ZipFile.OpenRead(report);
+                foreach (var entry in archive.Entries.Where(e => e.FullName.EndsWith(".xml", StringComparison.Ordinal)))
+                {
+                    using var reader = new StreamReader(entry.Open());
+                    Assert.DoesNotContain("hidden-", reader.ReadToEnd());
+                }
+                using var workbook = new XLWorkbook(report);
+                Assert.Contains(workbook.Worksheets.SelectMany(s => s.CellsUsed()), c => c.GetString().Contains("[MASKED]"));
+            }
+            else
+            {
+                string html = File.ReadAllText(report);
+                Assert.DoesNotContain("hidden-", html);
+                Assert.Contains("[MASKED]", html);
+            }
+        }
+        Run(0, "diff", Local("old.yaml"), file, "--report", Local("diff.html"), "--evidence", Local("diff.json"));
+        Run(1, "test", file, "--baseline", Local("old.yaml"), "--snapshot", Local("snapshot.json"),
+            "--report", Local("review.html"), "--evidence", Local("review.json"), "--format", "json");
+        foreach (string name in new[] { "diff", "review" })
+        {
+            var changes = Evidence(name + ".json").GetProperty("design").GetProperty("changes");
+            Assert.Equal(["/capacity", "/client_secret"], changes.EnumerateArray().Select(c => c.GetProperty("path").GetString()));
+            Assert.Contains("/client_secret", Report(name + ".html").Root!.Value);
+        }
     }
 
     [Fact]

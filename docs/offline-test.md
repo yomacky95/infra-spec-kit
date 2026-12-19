@@ -101,3 +101,5 @@ infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arr
 | inputReadFailed / comparisonFailed | ファイルの場所・文字コード、または処理中の予期しない失敗 |
 
 期待値、実測値、例外本文は出力しない。機密キー配下では子のパスを伏せる。設計上の識別子やパスにも秘密を含めない。実環境との通信や取得の成否の推測は行わない。必要に応じて [HTML 報告書とエビデンス JSON](review.md) を同時に生成できる。
+
+例えば `expected` に `client_secret` というオブジェクトがある場合、カタログがなくても内部の値を比較する。不一致は親の `/client_secret` と理由で確認できる。子キーや値は表示しない。自動判別できない独自の項目もあるため、実際の秘密は設計に書かない。
