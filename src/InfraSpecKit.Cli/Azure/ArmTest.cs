@@ -10,6 +10,8 @@ namespace InfraSpecKit.Cli.Azure;
 
 internal static class ArmTest
 {
+    internal static HttpClientHandler CreateHandler() => new() { AllowAutoRedirect = false, UseCookies = false };
+
     internal static async Task<ComparisonResult> RunAsync(string yaml, string bindings,
         TokenCredential? credential = null, HttpMessageHandler? handler = null)
     {
@@ -43,7 +45,7 @@ internal static class ArmTest
             return ComparisonResult.Error("authenticationFailed");
         }
 
-        using var client = new HttpClient(handler ?? new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+        using var client = new HttpClient(handler ?? CreateHandler())
         {
             Timeout = TimeSpan.FromSeconds(30),
             MaxResponseContentBufferSize = 8 * 1024 * 1024

@@ -103,15 +103,21 @@ public sealed partial class ArmTestTests
         }
     }
 
-    [Fact]
-    public async Task UsesOnlyExplicitGetAndMatchesOfflineOutput()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UsesOnlyExplicitGetAndMatchesOfflineOutput(bool changeDesign)
     {
+        string yaml = changeDesign ? Storage.Replace("allowBlobPublicAccess: false", "allowBlobPublicAccess: true") : Storage;
         var auth = new FakeCredential();
         using var handler = new FakeHandler(_ => Ok(Response));
         CheckSchema("azure-bindings", Bind());
-        var result = await ArmTest.RunAsync(Storage, Bind(), auth, handler);
-        Assert.Equal(CheckStatus.PASS, result.Status);
-        Assert.Equal(OfflineTest.Run(Storage, Snapshot).Checks, result.Checks);
+        var result = await ArmTest.RunAsync(yaml, Bind(), auth, handler);
+        Assert.Equal(changeDesign ? new CheckSummary(7, 1, 0, 0) : new CheckSummary(8, 0, 0, 0), result.Summary);
+        Assert.Equal(changeDesign ? CheckStatus.FAIL : CheckStatus.PASS, result.Status);
+        Assert.Equal(OfflineTest.Run(yaml, Snapshot).Checks, result.Checks);
+        if (changeDesign)
+            Assert.Equal("/properties/allowBlobPublicAccess", Assert.Single(result.Checks, c => c.Reason == "valueMismatch").Path);
         Assert.Equal(["https://management.azure.com/.default"], auth.Scopes);
         Assert.Equal((HttpMethod.Get, $"https://management.azure.com{StorageId}?api-version={Version}",
             "Bearer " + Bad, false), Assert.Single(handler.Requests));
@@ -260,8 +266,10 @@ public sealed partial class ArmTestTests
     public async Task UnsafeAndMismatchedAddressesAreRejectedBeforeAuthentication(string id) =>
         await Rejected(Storage, Bind(id));
 
-    [Fact]
-    public async Task MultipleSubscriptionsAndUnregisteredTypesUseTheSameTransport()
+    [Theory]
+    [InlineData("10.0.0.0/16", CheckStatus.PASS)]
+    [InlineData("10.1.0.0/16", CheckStatus.FAIL)]
+    public async Task MultipleSubscriptionsAndUnregisteredTypesMatchOfflineResults(string prefix, CheckStatus status)
     {
         const string second = "22222222-2222-2222-2222-222222222222";
         string yaml = Mixed.Replace(Subscription, "${SUBSCRIPTION_A}")
@@ -279,11 +287,22 @@ public sealed partial class ArmTestTests
         Assert.Empty(CheckOffline(yaml, map, 0));
         Assert.Equal(new PreflightDiagnostic("placeholderConflict", "/resources/1"),
             Assert.Single(CheckOffline(yaml.Replace("SUBSCRIPTION_B", "SUBSCRIPTION_A"), map, 1)));
-        using var handler = new FakeHandler(i => i == 1 ? Ok(Response) :
-            Ok("""{"properties":{"addressSpace":{"addressPrefixes":["10.0.0.0/16"]}}}"""));
+        var network = new { properties = new { addressSpace = new { addressPrefixes = new[] { prefix } } } };
+        string snapshot = JsonSerializer.Serialize(new
+        {
+            resources = new Dictionary<string, object>
+            {
+                ["network"] = network,
+                ["storage-main"] = JsonSerializer.Deserialize<JsonElement>(Response)
+            }
+        });
+        using var handler = new FakeHandler(i => Ok(i == 1 ? Response : JsonSerializer.Serialize(network)));
         var result = await ArmTest.RunAsync(yaml, map, new FakeCredential(), handler);
-        Assert.Equal(CheckStatus.PASS, result.Status);
-        Assert.Contains(alternate, handler.Requests[1].Url);
+        Assert.Equal(status, result.Status);
+        Assert.Equal(OfflineTest.Run(yaml, snapshot).Checks, result.Checks);
+        Assert.Equal(["storage-main", "network"], result.Checks.Select(c => c.ResourceId));
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.Equal($"https://management.azure.com{alternate}?api-version=2026-03-01", handler.Requests[1].Url);
         await Rejected(yaml.Replace("SUBSCRIPTION_B", "SUBSCRIPTION_A"), map);
     }
 
@@ -318,10 +337,20 @@ public sealed partial class ArmTestTests
         Assert.Empty(handler.Requests);
     }
 
+    [Fact]
+    public void DefaultTransportDoesNotFollowRedirectsOrUseCookies()
+    {
+        using var handler = ArmTest.CreateHandler();
+        Assert.False(handler.AllowAutoRedirect);
+        Assert.False(handler.UseCookies);
+    }
+
     [Theory]
     [InlineData(200, "invalidResponse")]
     [InlineData(204, "collectionFailed")]
     [InlineData(302, "collectionFailed")]
+    [InlineData(307, "collectionFailed")]
+    [InlineData(308, "collectionFailed")]
     [InlineData(401, "accessDenied")]
     [InlineData(403, "accessDenied")]
     [InlineData(404, "resourceNotFound")]
@@ -388,6 +417,7 @@ public sealed partial class ArmTestTests
     }
 
     [Theory]
+    [InlineData("invalidBindings", 2)]
     [InlineData("authenticationFailed", 2)]
     [InlineData("collectionTimeout", 2)]
     [InlineData("collectionFailed", 2)]
@@ -398,7 +428,7 @@ public sealed partial class ArmTestTests
         string file = Path.GetTempFileName();
         try
         {
-            File.WriteAllText(file, Bind());
+            File.WriteAllText(file, reason == "invalidBindings" ? Bind(version: Bad) : Bind());
             foreach (string format in new[] { "json", "text" })
             {
                 var auth = new FakeCredential(reason == "authenticationFailed");
@@ -422,7 +452,9 @@ public sealed partial class ArmTestTests
                 Assert.DoesNotContain("japaneast", text);
                 if (format == "json")
                     CheckSchema("test-result", text);
-                if (reason == "authenticationFailed")
+                if (reason == "invalidBindings")
+                    Assert.Empty(auth.Scopes);
+                if (reason is "invalidBindings" or "authenticationFailed")
                     Assert.Empty(handler.Requests);
             }
         }
