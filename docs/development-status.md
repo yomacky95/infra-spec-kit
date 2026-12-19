@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-20 — CLI 1.0 の互換性を明文化
+
+[#86](https://github.com/yomacky95/infra-spec-kit/issues/86) で [CLI の9操作と入力・出力の契約](compatibility.md)を実装、スキーマ、回帰テストに対応付けた。カタログを指定しない場合も、設計内の配列キーの指定を検査することを CLI リファレンスに反映した。
+
+Windows x64 の Release ビルドで、9操作を引数エラー、出力先の再利用、表示名の不足、明示的な除外など23通りで実行した。終了コードと標準出力・標準エラーの区別、機械向け標準出力のスキーマ適合を確認した。CLI、スキーマ、公開版の番号に変更はない。
+
 ## 2026-12-20 — 結果 JSON の参照解決を分離
 
 [#85](https://github.com/yomacky95/infra-spec-kit/issues/85) で JsonSchema.Net 8.0.5 の [既定の参照先](https://github.com/json-everything/json-everything/blob/3520d7ac43e5c6c9b91abeac5af992eb82ffbf63/src/JsonSchema/BuildOptions.cs#L21) と[登録処理](https://github.com/json-everything/json-everything/blob/3520d7ac43e5c6c9b91abeac5af992eb82ffbf63/src/JsonSchema/SchemaRegistry.cs#L125-L141)を確認した。複数のテストが別々のスキーマを構築しても、既定では共有辞書に書き込む。
