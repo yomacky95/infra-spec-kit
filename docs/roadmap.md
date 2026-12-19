@@ -1,6 +1,6 @@
 # ロードマップ
 
-[0.3.1](../CHANGELOG.md#031) は 2026-12-14 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
+[0.4.0](../CHANGELOG.md#040) は 2026-12-20 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
 
 ## 1.0 のゴール
 
@@ -10,29 +10,27 @@
 
 ### 現状と優先順位
 
-[サンプルでの確認結果](development-status.md#2026-12-19--10-に向けた実装確認)では、構造検証を通った設計でも、未対応の追加検査の式でテストがエラーになった。また、すべての項目に表示名があっても、API 制約の検査範囲には不足があった。これらの結果は区別して扱う。
+0.4.0 で、[構造検証を通った未対応の式](development-status.md#2026-12-19--10-に向けた実装確認)を構成テストの前に検出できるようになった。次の候補は、テスト後に不一致や除外の理由を報告書からたどりやすくすること。
 
-| 0.3.1 でできること | 残っている課題 | 扱う段階 |
+| 0.4.0 でできること | 残っている課題 | 扱う段階 |
 | --- | --- | --- |
-| 設計の検証、表示名の点検、Excel・HTML 設計書とテスト仕様書の生成 | 構造検証を通った追加検査の式が実行時にエラーになる場合がある | 0.4.0 |
-| 保存 JSON との比較、明示した Azure リソースの読み取り専用テスト | 保存データの取り違えや Azure 対応表の不備を、比較や実測を始めずに点検したい | 0.4.0 |
 | 設計差分・テスト結果・要件 ID を HTML と JSON で確認 | 報告書のパスから設計書の項目を探す手間が残る。要件 ID はリソース単位 | 0.5 系候補 |
 | .NET Tool と単体版の配布、プロジェクトへの Skill 導入 | [旧版との比較](distribution.md#公開版との互換性)で 0.2.0 と 0.3.1 の既存操作を継続して検査する | 0.4.0 から継続 |
 
-### M12 — 0.4.0 の計画
+### M12 — 0.4.0 の実績
 
-[Milestone v0.4.0](https://github.com/yomacky95/infra-spec-kit/milestone/11) の目標は、**構成テスト前に設計と入力の問題をオフラインで見つけること**。開発版の [`preflight`](cli-reference.md#構成テストの事前検査) は設計 YAML 単体の検査と、[保存 JSON](offline-test.md#保存-json-の事前検査) または [Azure 対応表](azure-test.md#対応表のオフライン検査)の照合に対応。公開判断には[配布検査](distribution.md#検査モード)と旧版比較の結果を使う。
+[Milestone v0.4.0](https://github.com/yomacky95/infra-spec-kit/milestone/11) の目標は、**構成テスト前に設計と入力の問題をオフラインで見つけること**。[`preflight`](cli-reference.md#構成テストの事前検査) は設計 YAML 単体の検査と、[保存 JSON](offline-test.md#保存-json-の事前検査) または [Azure 対応表](azure-test.md#対応表のオフライン検査)の照合に対応。[#66](https://github.com/yomacky95/infra-spec-kit/issues/66) で[配布検査](distribution.md#検査モード)と旧版比較を行い、[v0.4.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.4.0) を公開した。
 
-| 順序 | Issue | 完了の目安 |
+| 順序 | Issue | 確認した内容 |
 | --- | --- | --- |
 | 1 | [#57 設計と追加検査の式](https://github.com/yomacky95/infra-spec-kit/issues/57) | 設計だけで未対応の JSONPath を特定できる。実行側と同じ規則を使い、検査範囲と理由を専用 JSON とテキストで返す |
 | 2a | [#58 保存 JSON](https://github.com/yomacky95/infra-spec-kit/issues/58) | 論理 ID の不足・余分・重複と意図的な除外を区別する。値は比較しない |
 | 2b | [#59 Azure 対応表](https://github.com/yomacky95/infra-spec-kit/issues/59) | 対象・スコープ・API 版の対応を確認する。入力が正しい場合も認証・通信はゼロ。存在や権限は未確認と分かる |
-| 3 | [#60 配布と互換性](https://github.com/yomacky95/infra-spec-kit/issues/60) | 0.2.0 の検査を保持し、0.3.1 の既存操作も比較する。新機能は候補版の .NET Tool と単体版で照合する |
+| 3 | [#60 配布と互換性](https://github.com/yomacky95/infra-spec-kit/issues/60) | 0.2.0 の検査を保持し、0.3.1 の既存操作も比較する。新機能は .NET Tool と単体版で照合した |
 
-[架空の型](../samples/widgets.yaml)と [Storage](../samples/storage.yaml) は保存 JSON のコピーで設定値だけを変更し、事前検査は終了 0、実際の `test` は不一致で終了 1 になることを両配布形式で確認する。事前検査の成功から、API 制約の充足や構成テストの合格を推定しない。
+[架空の型](../samples/widgets.yaml)と [Storage](../samples/storage.yaml) は保存 JSON のコピーで設定値だけを変更し、事前検査は終了 0、実際の `test` は不一致で終了 1 になることを両配布形式で確認した。事前検査の成功から、API 制約の充足や構成テストの合格を推定しない。
 
-### 0.4.0 以降の候補
+### 0.5 系以降の候補
 
 次の順序は提案。各版の公開後に利用例と未解決の問題を見直し、次に着手する範囲だけを Issue にする。日付や中間版の数は固定しない。
 
@@ -67,7 +65,7 @@
 
 [Milestone v0.2.0](https://github.com/yomacky95/infra-spec-kit/milestone/9) の全4件が完了した。CLI だけで最初の構成テストを始められる。配列の照合では、設計者が指定したキーで同じ要素を追跡できる。[公開結果](development-status.md)を参照。
 
-| 順序 | Issue | 完了の目安 |
+| 順序 | Issue | 確認した内容 |
 | --- | --- | --- |
 | 1 | [#31 初期ファイルの生成](https://github.com/yomacky95/infra-spec-kit/issues/31) | 空のディレクトリで `init` が匿名の設計 YAML と保存 JSON を生成し、ソースやクラウド認証なしで合格と不一致を再現できる。既存ファイルは保護する |
 | 2 | [#32 配列のキー照合](https://github.com/yomacky95/infra-spec-kit/issues/32) | YAML で指定した配列だけキーで照合する。キーの重複や欠落は診断し、未指定の配列は従来の順序で比較する |

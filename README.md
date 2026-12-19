@@ -13,18 +13,19 @@
 
 ## 最初の構成テスト
 
-[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) があれば、`dnx` で [NuGet 版 0.3.1](https://www.nuget.org/packages/infraspeckit/0.3.1) を試せます。初回はパッケージの取得にネットワークを使います。.NET がない場合は[単体版](#単体版)を使えます。ソースの取得やクラウドへのログインは不要です。
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) があれば、`dnx` で [NuGet 版 0.4.0](https://www.nuget.org/packages/infraspeckit/0.4.0) を試せます。初回はパッケージの取得にネットワークを使います。.NET がない場合は[単体版](#単体版)を使えます。ソースの取得やクラウドへのログインは不要です。
 
 新規または空の `demo` フォルダーに、架空の注文処理サービスの設計と保存データを生成します。
 
 ```sh
-dnx infraspeckit@0.3.1 -- init --output demo
-dnx infraspeckit@0.3.1 -- validate demo/design.yaml
-dnx infraspeckit@0.3.1 -- render demo/design.yaml --format html --output demo/design.html
-dnx infraspeckit@0.3.1 -- test demo/design.yaml --snapshot demo/snapshot.json --report demo/result.html
+dnx infraspeckit@0.4.0 -- init --output demo
+dnx infraspeckit@0.4.0 -- validate demo/design.yaml
+dnx infraspeckit@0.4.0 -- render demo/design.yaml --format html --output demo/design.html
+dnx infraspeckit@0.4.0 -- preflight demo/design.yaml --snapshot demo/snapshot.json
+dnx infraspeckit@0.4.0 -- test demo/design.yaml --snapshot demo/snapshot.json --report demo/result.html
 ```
 
-最後の行が次のようになれば、設計した2項目が保存データと一致しています。
+`preflight` は設計と保存データの対応を調べます。`ready` なら比較の準備ができています。続く `test` の最終行が次のようになれば、設計した2項目が保存データと一致しています。
 
 ```text
 Result PASS | PASS 2 FAIL 0 ERROR 0 SKIP 0
@@ -37,8 +38,8 @@ Result PASS | PASS 2 FAIL 0 ERROR 0 SKIP 0
 手元の設計から表示カタログのひな形を作れます。上の `demo` を使って試すには、次の2行を実行します。
 
 ```sh
-dnx infraspeckit@0.3.1 -- catalog scaffold demo/design.yaml --output demo/catalogs
-dnx infraspeckit@0.3.1 -- catalog coverage demo/design.yaml --catalog demo/catalogs
+dnx infraspeckit@0.4.0 -- catalog scaffold demo/design.yaml --output demo/catalogs
+dnx infraspeckit@0.4.0 -- catalog coverage demo/design.yaml --catalog demo/catalogs
 ```
 
 最初は `missing 2/2`（終了コード 1）です。2項目の表示名がパスのままなので、どちらも編集対象です。[チュートリアルの続き](docs/tutorial.md#注文受付の表示名を編集する)では、設計値を保ったまま、Excel と HTML に「同時に受け付ける注文数」「外部からのアクセス」と表示します。
@@ -49,32 +50,32 @@ API が配列を返す順番が変わる場合は、[照合するキー](docs/sp
 
 ## インストール
 
-以下の例では `infraspeckit` を使います。単発で実行する場合は、先頭の `infraspeckit` を `dnx infraspeckit@0.3.1 --` に置き換えてください。
+以下の例では `infraspeckit` を使います。単発で実行する場合は、先頭の `infraspeckit` を `dnx infraspeckit@0.4.0 --` に置き換えてください。
 
 ### .NET Tool
 
-.NET 10 SDK で継続して使う場合は、[NuGet.org](https://www.nuget.org/packages/infraspeckit/0.3.1) で所有者 `yomacky95` とバージョンを確認してインストールします。
+.NET 10 SDK で継続して使う場合は、[NuGet.org](https://www.nuget.org/packages/infraspeckit/0.4.0) で所有者 `yomacky95` とバージョンを確認してインストールします。
 
 ```sh
-dotnet tool install --global infraspeckit --version 0.3.1
+dotnet tool install --global infraspeckit --version 0.4.0
 infraspeckit --version
 ```
 
 ### 単体版
 
-.NET のインストールは不要です。[GitHub Releases v0.3.1](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.3.1) から OS と CPU に合う ZIP と [SHA256SUMS](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/SHA256SUMS) を取得します。
+.NET のインストールは不要です。[GitHub Releases v0.4.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.4.0) から OS と CPU に合う ZIP と [SHA256SUMS](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.4.0/SHA256SUMS) を取得します。
 
 | OS | Intel / AMD 64 ビット | Arm64 |
 | --- | --- | --- |
-| Windows | [win-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/infraspeckit-0.3.1-win-x64.zip) | [win-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/infraspeckit-0.3.1-win-arm64.zip) |
-| Linux（glibc） | [linux-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/infraspeckit-0.3.1-linux-x64.zip) | [linux-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/infraspeckit-0.3.1-linux-arm64.zip) |
-| macOS | [osx-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/infraspeckit-0.3.1-osx-x64.zip) | [osx-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.3.1/infraspeckit-0.3.1-osx-arm64.zip) |
+| Windows | [win-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.4.0/infraspeckit-0.4.0-win-x64.zip) | [win-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.4.0/infraspeckit-0.4.0-win-arm64.zip) |
+| Linux（glibc） | [linux-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.4.0/infraspeckit-0.4.0-linux-x64.zip) | [linux-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.4.0/infraspeckit-0.4.0-linux-arm64.zip) |
+| macOS | [osx-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.4.0/infraspeckit-0.4.0-osx-x64.zip) | [osx-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.4.0/infraspeckit-0.4.0-osx-arm64.zip) |
 
 ZIP の SHA-256 を同名の行と照合し、一致したら空のフォルダーに展開してください。Windows x64 の PowerShell では次のコマンドで確認できます。
 
 ```powershell
-Get-FileHash .\infraspeckit-0.3.1-win-x64.zip -Algorithm SHA256
-Select-String -Path .\SHA256SUMS -SimpleMatch 'infraspeckit-0.3.1-win-x64.zip'
+Get-FileHash .\infraspeckit-0.4.0-win-x64.zip -Algorithm SHA256
+Select-String -Path .\SHA256SUMS -SimpleMatch 'infraspeckit-0.4.0-win-x64.zip'
 ```
 
 Linux・macOS では展開先で `chmod +x ./infraspeckit` を実行します。配布用のコード署名・公証は行っていません。[動作確認の範囲](docs/distribution.md)を参照してください。
@@ -85,12 +86,13 @@ Linux・macOS では展開先で `chmod +x ./infraspeckit` を実行します。
 .\infraspeckit.exe init --output demo
 .\infraspeckit.exe validate demo/design.yaml
 .\infraspeckit.exe render demo/design.yaml --format html --output demo/design.html
+.\infraspeckit.exe preflight demo/design.yaml --snapshot demo/snapshot.json
 .\infraspeckit.exe test demo/design.yaml --snapshot demo/snapshot.json --report demo/result.html
 ```
 
 ## 目的別の使い方
 
-以下の `samples/` を使う例は、[0.3.1 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.3.1.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。
+以下の `samples/` を使う例は、[0.4.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.4.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。
 
 | やりたいこと | コマンド | 確認できること |
 | --- | --- | --- |
@@ -101,9 +103,22 @@ Linux・macOS では展開先で `chmod +x ./infraspeckit` を実行します。
 | パラメーターシートを作る | [render](docs/cli-reference.md#excel-出力) | リソース別の設計値、API 参照、管理対象、変更履歴 |
 | 設計書やテスト仕様書を作る | [render --format html / test-spec](docs/cli-reference.md#html-設計書とテスト仕様書) | 設定の意味、要件、実行前の検査内容 |
 | 旧版からの設計変更を調べる | [diff](docs/review.md) | 追加・削除・型変更・値の変更 |
+| 構成テストの準備を確認する | [preflight](docs/cli-reference.md#構成テストの事前検査) | 追加検査の式、保存 JSON または Azure 対応表の不備。認証・通信・値比較は行わない |
 | 保存した構成を検査する | [test --snapshot](docs/offline-test.md) | オフラインでの判定、除外、入力エラー |
 | Azure の構成を検査する | [test --azure](docs/azure-test.md) | 明示した対象への読み取り専用 ARM GET の結果 |
 | 結果をレビューする | [test --report / --evidence](docs/review.md) | HTML 報告書と JSON 記録。設計差分も併記可能 |
+
+### 構成テストの前に入力を点検する
+
+設計だけで追加検査の式を確認できます。保存データや Azure 対応表があれば、どちらか一方を指定して設計との対応も調べられます。
+
+```sh
+infraspeckit preflight samples/storage.yaml
+infraspeckit preflight samples/storage.yaml --snapshot samples/offline/storage.json --format json
+infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bindings.json --format json
+```
+
+3つとも `ready`（終了 0）になります。`testExecuted: false` は構成テストが未実施という意味です。Azure の例はダミーの ID を使うため、実測には使わないでください。リソースの存在・権限・GET 応答の安全性は未確認です。
 
 ### Excel と HTML を作る
 
@@ -119,7 +134,7 @@ infraspeckit render samples/targets.yaml --catalog samples/catalogs --format htm
 作業フォルダーで以下を実行し、Codex、Claude Code、GitHub Copilot のいずれかを選びます。設計例、検証用のサンプル、ストレージ用カタログも入るので、ソース ZIP の取得は不要です。
 
 ```sh
-dnx infraspeckit@0.3.1 -- skill install
+dnx infraspeckit@0.4.0 -- skill install
 ```
 
 プロジェクトを開き直し、例えば次のように依頼します。

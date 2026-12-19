@@ -1,5 +1,14 @@
 # 開発状況
 
+## 2026-12-20 — 0.4.0 公開と配布後の検証
+
+[Release](https://github.com/yomacky95/infra-spec-kit/actions/runs/50525664913) の全ジョブが成功し、タグ `v0.4.0`（`87ddf9f`）の [.NET Tool](https://www.nuget.org/packages/infraspeckit/0.4.0) と[単体版](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.4.0) を公開した。[#68](https://github.com/yomacky95/infra-spec-kit/issues/68) で設計、保存 JSON、Azure 対応表の[事前検査](cli-reference.md#構成テストの事前検査)を公開版の利用例に追加した。
+
+- タグ実行で6環境の単体版を検査した。同梱ランタイムは .NET 10.0.16。成果物 `17325215913` と GitHub Releases の添付9件、SHA256SUMS の8件、リリースノートを照合した。ソース ZIP のサンプルとプロバイダー定義24件がタグと一致した。
+- NuGet.org の所有者と署名を確認し、署名を除く59ファイルが GitHub の nupkg と一致した。公開直後は `dnx` で版を取得できなかったが、再送せずに時間を置いて新規キャッシュでの起動と隔離したグローバル導入に成功した。
+- Windows x64 で NuGet.org の `dnx` と GitHub の単体版を実行した。注文受付は初回2件合格、容量変更後も `preflight` は `ready`、`test` は1件不一致、復元後は2件合格。販売管理は事前検査で除外を検出し、比較は6件合格・2件不一致・1件除外、修正後は9件合格。Excel と HTML の日本語表示、設計差分8件、配列照合6件合格、3種類の Skill 導入と再導入拒否も確認した。
+- 公開後の他 OS での再実行、Azure 実測、各エージェント上での自動選択は未確認。単体版の配布用コード署名と macOS 公証は未実施。
+
 ## 2026-12-20 — 0.4.0 のリリース準備
 
 [v0.4.0](https://github.com/yomacky95/infra-spec-kit/milestone/11) の開発 Issue #57〜#60 が完了した。CLI の版と[同梱 README](../packaging/README.md) を 0.4.0 に更新し、[変更履歴](../CHANGELOG.md)に事前検査の使い方、未確認範囲と移行方法を記載した。設計・カタログ・保存 JSON・Azure 対応表の変換は不要。
