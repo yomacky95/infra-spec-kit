@@ -6,7 +6,7 @@ using Xunit;
 
 namespace InfraSpecKit.Tests;
 
-public sealed class PreflightTests : IDisposable
+public sealed partial class PreflightTests : IDisposable
 {
     private static readonly JsonSchema Contract = JsonSchema.FromText(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "preflight.schema.json")));
@@ -39,18 +39,20 @@ public sealed class PreflightTests : IDisposable
         return output.ToString();
     }
 
-    private static PreflightResult Check(string file, int exit, int count)
+    private static PreflightResult Check(string file, int exit, int count, string? snapshot = null, bool incomplete = false)
     {
-        string json = Run(exit, "preflight", file, "--format", "json");
+        string[] args = snapshot is null ? ["preflight", file] : ["preflight", file, "--snapshot", snapshot];
+        string scope = snapshot is null ? "design" : "snapshot";
+        string json = Run(exit, [.. args, "--format", "json"]);
         var element = JsonSerializer.Deserialize<JsonElement>(json);
         Assert.True(Contract.Evaluate(element).IsValid, json);
-        Assert.Equal("design", element.GetProperty("scope").GetString());
+        Assert.Equal(scope, element.GetProperty("scope").GetString());
         Assert.False(element.GetProperty("testExecuted").GetBoolean());
         var result = element.Deserialize<PreflightResult>(JsonSerializerOptions.Web)!;
         Assert.Equal(count, result.AssertionsChecked);
-        Assert.Equal(exit switch { 0 => "ready", 1 => "invalid", _ => "error" }, result.Status);
-        string text = Run(exit, "preflight", file);
-        Assert.Contains($"Preflight (design): {result.Status}", text);
+        Assert.Equal(exit switch { 0 => "ready", 1 => incomplete ? "incomplete" : "invalid", _ => "error" }, result.Status);
+        string text = Run(exit, args);
+        Assert.Contains($"Preflight ({scope}): {result.Status}", text);
         Assert.Contains("Test not run", text);
         Assert.DoesNotContain("PASS", text);
         foreach (var diagnostic in result.Diagnostics)
@@ -177,7 +179,6 @@ public sealed class PreflightTests : IDisposable
     [Theory]
     [InlineData("--format", "hidden-format")]
     [InlineData("--azure", "hidden-file")]
-    [InlineData("--snapshot", "hidden-file")]
     [InlineData("--catalog", "hidden-file")]
     public void InvalidArgumentsWriteOnlyUsage(string option, string value)
     {

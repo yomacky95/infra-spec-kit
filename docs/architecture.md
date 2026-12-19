@@ -3,7 +3,7 @@
 ```text
 CLI (ファイル、引数、出力、終了コード)
   ├─ Core（YAML イベント → JSON 値と位置索引 → 検証 → 診断と出力用の設計情報）
-  ├─ Core（ResourceTest.Prepare → 追加検査の式を解析 → PreflightResult）
+  ├─ Core（ResourceTest.Prepare → 追加検査の式を解析 → 任意の保存 JSON の対応確認 → PreflightResult）
   ├─ CLI/Azure（ローカル対応ファイルの照合 → AzureCliCredential → ARM GET）
   ├─ Core（OfflineTest または取得層 → ResourceTest → ResourceComparison で型付きの期待値と照合）
   ├─ CLI/Html（Core の出力用モデル → HTML 設計書・テスト仕様書）
@@ -47,7 +47,7 @@ CLI の `SkillInstaller` はリポジトリの Skill と既存のスキーマ・
 
 設計 YAML だけで基本検証、帳票生成、汎用比較に必要な期待値を得る。比較には別途、実測データが必要となる。外部の API 定義と組織ポリシーは検査を追加し、表示情報は出力に使う。表示名の欠落時はパスに戻す。どの定義も設計値を変更しない。
 
-[保存 JSON](offline-test.md) と [ARM GET](azure-test.md) は同じ比較処理に応答を渡す。取得失敗は ERROR とし、秘密は収集しない。比較結果はカタログなしでも期待値と実測値を出力しない。
+[`preflight --snapshot`](offline-test.md#保存-json-の事前検査) と `test --snapshot` は Core の `SnapshotBindings` で応答と除外指定を設計上のリソースに対応付ける。事前検査は対応の診断で終了する。構成テストでは[保存 JSON](offline-test.md) と [ARM GET](azure-test.md) が同じ比較処理に応答を渡す。取得失敗は ERROR とし、秘密は収集しない。比較結果はカタログなしでも期待値と実測値を出力しない。
 
 `diff` と `test --baseline` は共通の `ReviewPlan` でリソースを対応付け、`DesignComparison` で新旧の設計を比較する。両版の配列規則が一致した場合は `ResourceComparison` と共通の `ArrayMatching` で要素の索引を作る。CLI は新旧の要件と変更を記録した ReviewPlan と、テストを実行した場合の ComparisonResult を同じ ReviewDocument に格納する。HTML と JSON の生成時にリソースを再取得しない。
 
