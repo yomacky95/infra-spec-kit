@@ -4,7 +4,6 @@ using System.Xml.Linq;
 using ClosedXML.Excel;
 using InfraSpecKit.Cli;
 using InfraSpecKit.Core;
-using Json.Schema;
 using Xunit;
 
 namespace InfraSpecKit.Tests;
@@ -27,12 +26,7 @@ public sealed class ReviewTests : IDisposable
 
     private JsonElement Evidence(string name)
     {
-        string Schema(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, file));
-        var options = new BuildOptions { SchemaRegistry = new SchemaRegistry() };
-        var uri = new Uri("https://example.invalid/evidence.schema.json");
-        options.SchemaRegistry.Register(new Uri(uri, "test-result.schema.json"),
-            JsonSchema.FromText(Schema("test-result.schema.json")));
-        var schema = JsonSchema.FromText(Schema("evidence.schema.json"), options, uri);
+        var schema = TestSchemas.Load("evidence");
         string content = File.ReadAllText(Local(name));
         Assert.DoesNotContain("hidden-", content);
         var document = JsonSerializer.Deserialize<JsonElement>(content);

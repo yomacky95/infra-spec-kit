@@ -1,6 +1,5 @@
 using System.Text.Json;
 using InfraSpecKit.Core;
-using Json.Schema;
 using Xunit;
 
 namespace InfraSpecKit.Tests;
@@ -95,7 +94,7 @@ public sealed class ArrayMatchingTests
         Assert.Equal(new ConfigurationCheck("widget", "/items", null, CheckStatus.ERROR, reason), Assert.Single(result.Checks));
         foreach (var (name, data) in new (string, object)[] { ("diagnostics", validation), ("test-result", result) })
         {
-            var schema = JsonSchema.FromText(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, name + ".schema.json")));
+            var schema = TestSchemas.Load(name);
             Assert.True(schema.Evaluate(JsonSerializer.SerializeToElement(data, JsonSerializerOptions.Web)).IsValid);
         }
     }

@@ -24,7 +24,8 @@ internal sealed record Catalog(
     IReadOnlyDictionary<string, JsonElement> Policy)
 {
     private static readonly YamlSchema Schema = new("catalog.schema.json");
-    private static readonly JsonSchema Integer = JsonSchema.FromText("""{"type":"integer"}""");
+    private static readonly JsonSchema Integer = JsonSchema.FromText("""{"type":"integer"}""",
+        new BuildOptions { SchemaRegistry = new() });
 
     internal static bool MatchesType(JsonElement value, string type) =>
         type == "integer" ? Integer.Evaluate(value).IsValid : StrictJson.TypeName(value) == type;

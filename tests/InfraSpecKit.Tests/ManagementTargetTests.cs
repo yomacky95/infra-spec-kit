@@ -4,7 +4,6 @@ using ClosedXML.Excel;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using InfraSpecKit.Cli;
-using Json.Schema;
 using Xunit;
 
 namespace InfraSpecKit.Tests;
@@ -44,7 +43,7 @@ public sealed class ManagementTargetTests : IDisposable
         Assert.Equal(exit, code);
         Assert.Equal(exit == 0, File.Exists(Output));
         var result = JsonSerializer.Deserialize<JsonElement>(stdout.ToString());
-        var schema = JsonSchema.FromText(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "diagnostics.schema.json")));
+        var schema = TestSchemas.Load("diagnostics");
         Assert.True(schema.Evaluate(result).IsValid, stdout.ToString());
         Assert.DoesNotContain("hidden-", stdout.ToString());
         return result;

@@ -1,5 +1,13 @@
 # 開発状況
 
+## 2026-12-20 — 結果 JSON の参照解決を分離
+
+[#85](https://github.com/yomacky95/infra-spec-kit/issues/85) で JsonSchema.Net 8.0.5 の [既定の参照先](https://github.com/json-everything/json-everything/blob/3520d7ac43e5c6c9b91abeac5af992eb82ffbf63/src/JsonSchema/BuildOptions.cs#L21) と[登録処理](https://github.com/json-everything/json-everything/blob/3520d7ac43e5c6c9b91abeac5af992eb82ffbf63/src/JsonSchema/SchemaRegistry.cs#L125-L141)を確認した。複数のテストが別々のスキーマを構築しても、既定では共有辞書に書き込む。
+
+- Windows x64、SDK 10.0.401 で修正前の該当4件と全481件は直列・並列で各1回成功。別プロセスで同じ test-result スキーマの構築と正常な結果の評価を繰り返すと、直列2,000回は成功、最大16並列では2,000回ずつの3試行で12、11、28件が失敗した。ローカル参照の解決失敗と辞書の競合例外を確認した。レジストリを分けた同条件では全件成功した。
+- [テスト用の読み込み](../tests/InfraSpecKit.Tests/TestSchemas.cs)では構築ごとにレジストリを作り、エビデンスと参照する結果スキーマだけは同じ登録先に置く。製品は判定結果をこれらのスキーマで検証しないが、設計・カタログ・プロバイダーの入力検証と整数判定でも共有辞書への書き込みを避けた。CLI の判定差は観測していない。
+- 保存 JSON と模擬 ARM の結果を使い、単体とエビデンス内で正しい結果を受理し、全体・個別の不正な status を拒否する検査を追加。通常の並列設定で全482テストを5回実行し、すべて合格した。
+
 ## 2026-12-20 — 1.0.0 の公開条件の棚卸し
 
 [main の ce43ce9](https://github.com/yomacky95/infra-spec-kit/commit/ce43ce99e31d6343ed0e4225372f5737e62fb403) を Windows x64、.NET SDK 10.0.401 で確認した。公開版 0.6.0 との差分は文書と利用者向け Skill の8ファイル。[M15 の公開条件](roadmap.md#m15--100-の公開条件)を [#85](https://github.com/yomacky95/infra-spec-kit/issues/85) から [#93](https://github.com/yomacky95/infra-spec-kit/issues/93) に分けた。以下は現行版の検査記録で、1.0.0 候補では改めて検査する。

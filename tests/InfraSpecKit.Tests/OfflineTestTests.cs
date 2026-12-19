@@ -1,7 +1,6 @@
 using System.Text.Json;
 using InfraSpecKit.Cli;
 using InfraSpecKit.Core;
-using Json.Schema;
 using Xunit;
 
 namespace InfraSpecKit.Tests;
@@ -12,7 +11,7 @@ public sealed class OfflineTestTests
 
     private static void Conforms(string content, string name)
     {
-        var schema = JsonSchema.FromText(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, $"{name}.schema.json")));
+        var schema = TestSchemas.Load(name);
         Assert.True(schema.Evaluate(JsonSerializer.Deserialize<JsonElement>(content)).IsValid, content);
     }
 

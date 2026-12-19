@@ -14,7 +14,8 @@ internal sealed class YamlSchema
     {
         using var stream = typeof(YamlSchema).Assembly.GetManifestResourceStream(name)!;
         definition = JsonSerializer.Deserialize<JsonElement>(stream);
-        schema = JsonSchema.Build(definition);
+        // Independent schema initializers must not write to JsonSchema.Net's global registry concurrently.
+        schema = JsonSchema.Build(definition, new BuildOptions { SchemaRegistry = new() });
     }
 
     public ValidationResult Validate(YamlReader reader, string file, out JsonElement document)

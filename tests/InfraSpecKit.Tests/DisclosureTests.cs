@@ -1,7 +1,6 @@
 using System.Text.Json;
 using InfraSpecKit.Cli;
 using InfraSpecKit.Core;
-using Json.Schema;
 using Xunit;
 
 namespace InfraSpecKit.Tests;
@@ -56,7 +55,7 @@ public sealed class DisclosureTests
         Assert.Equal(strict ? 4 : 0, result.Diagnostics.Count(d => d.Code == "ISK406"));
         Assert.All(result.Diagnostics, d => Assert.NotNull(d.Line));
         var json = JsonSerializer.SerializeToElement(result, JsonSerializerOptions.Web);
-        var schema = JsonSchema.FromText(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "diagnostics.schema.json")));
+        var schema = TestSchemas.Load("diagnostics");
         Assert.True(schema.Evaluate(json).IsValid);
         Assert.DoesNotContain("hidden", json.GetRawText());
     }

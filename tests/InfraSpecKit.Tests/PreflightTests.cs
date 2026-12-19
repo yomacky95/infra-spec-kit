@@ -8,8 +8,7 @@ namespace InfraSpecKit.Tests;
 
 public sealed partial class PreflightTests : IDisposable
 {
-    private static readonly JsonSchema Contract = JsonSchema.FromText(
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "preflight.schema.json")));
+    private static readonly JsonSchema Contract = TestSchemas.Load("preflight");
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
     public void Dispose() => directory.Delete(true);
 

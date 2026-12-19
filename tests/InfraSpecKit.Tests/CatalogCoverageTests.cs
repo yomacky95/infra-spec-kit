@@ -8,8 +8,7 @@ namespace InfraSpecKit.Tests;
 
 public sealed class CatalogCoverageTests : IDisposable
 {
-    private static readonly JsonSchema Contract = JsonSchema.FromText(
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "catalog-coverage.schema.json")));
+    private static readonly JsonSchema Contract = TestSchemas.Load("catalog-coverage");
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
     public void Dispose() => directory.Delete(true);
 
