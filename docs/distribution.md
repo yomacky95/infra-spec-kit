@@ -44,6 +44,8 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 ## 検査モード
 
+開発版の [`catalog plan`](cli-reference.md#表示カタログの編集箇所を確認する) は各モードの共通検査で確認する。架空型のひな形に対する追加・修正・要確認、Storage の編集不要、カタログ版の選択エラーについて、終了コードと標準出力・標準エラーを検査する。旧版の比較には含めない。
+
 - Tool は一時ホームと専用パッケージキャッシュで [dnx](https://learn.microsoft.com/dotnet/core/tools/dotnet-tool-exec) と [グローバルインストール](https://learn.microsoft.com/dotnet/core/tools/dotnet-tool-install)を試す。SDK が複数ある環境でも global.json の選択を使えるよう `dotnet dnx` を用いる。版は固定し、`--source` でローカルフィードだけを指定する。
 - Native は対象 OS・CPU 上で ZIP から取り出した実行ファイルを直接実行する。例は `pwsh -File scripts/Test-Distribution.ps1 -Mode Native -Rid win-x64`。
 - Container は対象 CPU の Ubuntu 24.04 ホストで Docker と [runtime-deps](https://github.com/dotnet/dotnet-docker/blob/main/README.runtime-deps.md) の `10.0-noble` を使う。例は `pwsh -File scripts/Test-Distribution.ps1 -Mode Container -Rid linux-x64 -CompareTool`。Arm64 では `linux-arm64` を指定する。イメージ取得後、各コンテナーのネットワークは無効にする。

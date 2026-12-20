@@ -27,7 +27,9 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 `catalog coverage` と編集箇所の分類は Core の [CatalogEditPlan](../src/InfraSpecKit.Core/CatalogCoverage.cs) で同じ `ReadDesign` の結果を使う。`DesignReader` が保護済みの帳票項目に `display` への登録有無を記録する。API の未登録パスは分類に使わない。`CatalogCoverage` は従来の集計だけを返し、CLI のテキストと [JSON](../schemas/catalog-coverage.schema.json) に編集情報を加えない。
 
 - provider・型・API 版が一致したグループで、日本語名の不足をパスごとに分類する。`display` 未登録なら追加、英語名のみかパスと同じ仮名なら修正。名前が非表示か値が保護された不足項目は要確認とし、同一パスのどれかが要確認ならそれを優先する。既に表示名があれば提案しない。
-- 型未登録・API 版違いはグループの照合結果と不足パスだけを残す。無効な入力や安全に表示できない識別子があれば全グループを破棄し、エラーコードだけを返す。編集案に値やラベルは含めない。編集一覧の CLI 表示は [#107](https://github.com/yomacky95/infra-spec-kit/issues/107) で扱う。
+- 型未登録・API 版違いはグループの照合結果と不足パスだけを残す。無効な入力や安全に表示できない識別子があれば全グループを破棄し、エラーコードだけを返す。編集案に値やラベルは含めない。
+
+CLI は全グループの検証後に [`catalog plan`](cli-reference.md#表示カタログの編集箇所を確認する) で編集箇所をテキスト表示する。一致する版がない場合はグループの理由だけを表示し、入力エラー時は標準エラーにコードを示す。`catalog coverage` は同じ処理で得た `ToCoverage()` の結果を既存形式で出力する。
 
 ## 帳票出力
 

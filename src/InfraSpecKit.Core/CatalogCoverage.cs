@@ -6,11 +6,8 @@ public sealed record DisplayCoverageGroup(string Provider, string ResourceType, 
 public sealed record CatalogCoverage(string Status, IReadOnlyList<DisplayCoverageGroup> Groups,
     IReadOnlyList<string> ErrorCodes)
 {
-    public static CatalogCoverage Check(string yaml, IEnumerable<CatalogSource> catalogs, string? version = null)
-    {
-        var plan = CatalogEditPlan.Create(yaml, catalogs, version);
-        return new(plan.Status, plan.Groups.Select(g => g.Coverage).ToArray(), plan.ErrorCodes);
-    }
+    public static CatalogCoverage Check(string yaml, IEnumerable<CatalogSource> catalogs, string? version = null) =>
+        CatalogEditPlan.Create(yaml, catalogs, version).ToCoverage();
 }
 
 public enum DisplayEditKind { Add, Update, Review }
@@ -22,6 +19,8 @@ public sealed record CatalogEditGroup(DisplayCoverageGroup Coverage, IReadOnlyLi
 public sealed record CatalogEditPlan(string Status, IReadOnlyList<CatalogEditGroup> Groups,
     IReadOnlyList<string> ErrorCodes)
 {
+    public CatalogCoverage ToCoverage() => new(Status, Groups.Select(g => g.Coverage).ToArray(), ErrorCodes);
+
     public static CatalogEditPlan Create(string yaml, IEnumerable<CatalogSource> catalogs, string? version = null)
     {
         ArgumentNullException.ThrowIfNull(catalogs);
