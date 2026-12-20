@@ -31,6 +31,7 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     & "$PSScriptRoot/Test-SkillDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix -Demo $demo
     & "$PSScriptRoot/Test-PreflightDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix
     Test-CatalogReports $Name $Program $Prefix $demo
+    & "$PSScriptRoot/Test-CatalogEditDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix -Demo $demo
     Test-OfflineDemo $Name $Program $Prefix $demo
 }
 

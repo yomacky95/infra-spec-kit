@@ -107,6 +107,37 @@ public sealed class CatalogPlanTests : IDisposable
     }
 
     [Fact]
+    public void SharedPathsAreListedOnceAndNeverAppliedAcrossApiVersions()
+    {
+        string yaml = File.ReadAllText(Sample("targets.yaml")).ReplaceLineEndings("\n")
+            .Replace("location: japaneast", "location: japaneast\n      internal: {hidden-child: hidden-value}")
+            .TrimEnd() + "\n" + """
+              - id: hidden-another
+                target: audit
+                name: hidden-name
+                type: Microsoft.Storage/storageAccounts
+                apiVersion: "2099-01-01"
+                expected: {location: hidden-setting}
+            """;
+        string source = File.ReadAllText(Sample("display-catalogs/storage.catalog.yaml"))
+            .Replace("ja: 配置リージョン", "en: hidden-label").TrimEnd() + "\n" + """
+            policy:
+              - {path: /internal, sensitive: true}
+            """;
+        string design = Input("targets.yaml", yaml);
+        string catalog = Input("catalog.yaml", source);
+        string result = Run(1, design, "--catalog", catalog);
+        Assert.Contains("Example.Provider/widgets | API 2099-01-01 | No matching catalog (type not registered)", result);
+        Assert.EndsWith("Microsoft.Storage/storageAccounts | API 2099-01-01 | No matching catalog (API version mismatch)", result);
+        Assert.Single(result.Split('\n'), line => line == "  UPDATE  /location");
+        Assert.Single(result.Split('\n'), line => line == "  REVIEW  /internal");
+        Assert.Equal(result, Run(1, design, "--catalog", catalog));
+        Assert.Equal(yaml, File.ReadAllText(design));
+        Assert.Equal(source, File.ReadAllText(catalog));
+        Assert.Equal(2, directory.GetFileSystemInfos().Length);
+    }
+
+    [Fact]
     public void NeverPrintsPartialPlansOrPrivateDiagnostics()
     {
         var catalog = Sample("display-catalogs");

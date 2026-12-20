@@ -1,0 +1,7 @@
+{
+  "resources": {
+    "widget": {
+      "properties": { "featureEnabled": false, "capacity": 0, "extra": 123, "retryCount": 3 }
+    }
+  }
+}

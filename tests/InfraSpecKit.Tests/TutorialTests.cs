@@ -7,6 +7,23 @@ namespace InfraSpecKit.Tests;
 public sealed class TutorialTests
 {
     [Fact]
+    public void CatalogExerciseOnlyAddsTheDocumentedDisplayEntries()
+    {
+        static string Read(string path) =>
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, path)).ReplaceLineEndings("\n").TrimEnd();
+
+        string design = Read("samples/widgets-retry.yaml");
+        Assert.Equal(Read("samples/widgets.yaml") + "\n        retryCount: 3", design);
+        var result = OfflineTest.Run(design, Read("samples/offline/widgets-retry.json"));
+        Assert.Equal(new CheckSummary(3, 0, 0, 0), result.Summary);
+
+        string tutorial = Read("tutorial.md").Split("## 発展編 既存のカタログを手直しする", 2)[1];
+        string edits = tutorial.Split("```yaml\n", 2)[1].Split("\n```", 2)[0];
+        string original = Read("samples/catalogs/widgets.catalog.yaml");
+        Assert.Equal(original.Replace("\npolicy:", $"\n{edits}\npolicy:"), Read("samples/reviewed-catalogs/widgets.catalog.yaml"));
+    }
+
+    [Fact]
     public void TutorialSnapshotMatchesEveryDeclaredCheckAndPreservesNumericTypes()
     {
         // Only read the example data. Never execute a command from documentation.

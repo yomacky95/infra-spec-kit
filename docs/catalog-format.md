@@ -35,6 +35,14 @@ Excel の「注文受付」シートでは、分類「処理能力」の「同�
 
 注文受付の検証結果は `matched` で、`unregisteredPaths` には `/properties/capacity` と `/properties/publicAccess` の両方が残る。`--strict` を付けると両項目とも ISK406 で終了 1 になる。API の型が確認できた項目は、同じファイルの `properties` に追加できる。
 
+## 設計変更後の手直し
+
+開発版では [`catalog plan`](cli-reference.md#表示カタログの編集箇所を確認する) で既存カタログの編集箇所を探せる。公開版 1.0.0 では `catalog coverage` の不足パスを `display` と手で照合する。[編集前](../samples/catalogs/widgets.catalog.yaml)と[編集後](../samples/reviewed-catalogs/widgets.catalog.yaml)を使う[演習](tutorial.md#発展編-既存のカタログを手直しする)では、2項目の日本語名だけを補う。
+
+- 同じ provider・型・API 版で同一パスが繰り返されても編集は1か所。`ADD` は `display` への追加、`UPDATE` は既存の `name.ja` の補完・修正。英語名、分類、値の説明、`properties`、`policy` を残す。別の設計で使う項目を削除しない。
+- `REVIEW` は保護範囲を人が確認する。値や子キーを名前に転記しない。型や API 版が一致しなければ、一致する定義を別途用意する。複数のカタログ版を扱う場合は全コマンドで同じ `--catalog-version` を指定する。
+- 見本は同じカタログ版の編集前後を比較するために別ディレクトリに置いた。参照先には片方だけを指定する。編集後に表示名、API 制約、保存 JSON の判定をそれぞれ確認する。
+
 ## 部分カタログの例
 
 架空の型の `capacity` だけに型と許容値を定義する。パスは各リソースの `expected` を起点とする JSON Pointer。設計 YAML に実際の値を記述する。
