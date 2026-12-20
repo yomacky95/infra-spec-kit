@@ -13,16 +13,16 @@
 
 ## 最初の構成テスト
 
-[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) があれば、`dnx` で [NuGet 版 0.6.0](https://www.nuget.org/packages/infraspeckit/0.6.0) を試せます。初回はパッケージの取得にネットワークを使います。.NET がない場合は[単体版の動作確認範囲](#単体版)をご確認ください。ソースの取得やクラウドへのログインは不要です。
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) があれば、`dnx` で [NuGet 版 1.0.0](https://www.nuget.org/packages/infraspeckit/1.0.0) を試せます。初回はパッケージの取得にネットワークを使います。.NET がない場合は[単体版の動作確認範囲](#単体版)をご確認ください。ソースの取得やクラウドへのログインは不要です。
 
 新規または空の `demo` フォルダーに、架空の注文処理サービスの設計と保存データを生成します。
 
 ```sh
-dnx infraspeckit@0.6.0 -- init --output demo
-dnx infraspeckit@0.6.0 -- validate demo/design.yaml
-dnx infraspeckit@0.6.0 -- render demo/design.yaml --format html --output demo/design.html
-dnx infraspeckit@0.6.0 -- preflight demo/design.yaml --snapshot demo/snapshot.json
-dnx infraspeckit@0.6.0 -- test demo/design.yaml --snapshot demo/snapshot.json --report demo/result.html
+dnx infraspeckit@1.0.0 -- init --output demo
+dnx infraspeckit@1.0.0 -- validate demo/design.yaml
+dnx infraspeckit@1.0.0 -- render demo/design.yaml --format html --output demo/design.html
+dnx infraspeckit@1.0.0 -- preflight demo/design.yaml --snapshot demo/snapshot.json
+dnx infraspeckit@1.0.0 -- test demo/design.yaml --snapshot demo/snapshot.json --report demo/result.html
 ```
 
 `preflight` は設計と保存データの対応を調べます。`ready` なら比較の準備ができています。続く `test` の最終行が次のようになれば、設計した2項目が保存データと一致しています。
@@ -38,8 +38,8 @@ Result PASS | PASS 2 FAIL 0 ERROR 0 SKIP 0
 手元の設計から表示カタログのひな形を作れます。上の `demo` を使って試すには、次の2行を実行します。
 
 ```sh
-dnx infraspeckit@0.6.0 -- catalog scaffold demo/design.yaml --output demo/catalogs
-dnx infraspeckit@0.6.0 -- catalog coverage demo/design.yaml --catalog demo/catalogs
+dnx infraspeckit@1.0.0 -- catalog scaffold demo/design.yaml --output demo/catalogs
+dnx infraspeckit@1.0.0 -- catalog coverage demo/design.yaml --catalog demo/catalogs
 ```
 
 最初は `missing 2/2`（終了コード 1）です。2項目の表示名がパスのままなので、どちらも編集対象です。[チュートリアルの続き](docs/tutorial.md#注文受付の表示名を編集する)では、設計値を保ったまま、Excel と HTML に「同時に受け付ける注文数」「外部からのアクセス」と表示します。
@@ -54,39 +54,41 @@ API が配列を返す順番が変わる場合は、[照合するキー](docs/sp
 
 ## インストール
 
-**0.5.0 から更新する場合**は、設計 YAML、カタログ、保存 JSON、Azure 対応表をそのまま使えます。更新の影響を確かめるには、同じ設計と保存 JSON で更新前後に `infraspeckit test design.yaml --snapshot snapshot.json` を実行し、終了コードと判定を比較します。[互換性の検証範囲](docs/distribution.md#公開版との互換性)も参照してください。
+**0.6.0 からの更新**では、設計 YAML、カタログ、保存 JSON、Azure 対応表をそのまま使えます。CLI を 1.0.0 に更新しても、設計やカタログの形式版は変更不要です。[1.0 系の互換性](docs/compatibility.md)に、維持する引数、判定規則、JSON と終了コードをまとめています。更新の影響を確かめるには、同じ設計と保存 JSON で更新前後に `infraspeckit test design.yaml --snapshot snapshot.json` を実行し、終了コードと判定を比較します。[互換性の検証範囲](docs/distribution.md#公開版との互換性)も参照してください。
 
-以下の例では `infraspeckit` を使います。単発で実行する場合は、先頭の `infraspeckit` を `dnx infraspeckit@0.6.0 --` に置き換えてください。
+以下の例では `infraspeckit` を使います。単発で実行する場合は、先頭の `infraspeckit` を `dnx infraspeckit@1.0.0 --` に置き換えてください。
 
 ### .NET Tool
 
-.NET 10 SDK で継続して使う場合は、[NuGet.org](https://www.nuget.org/packages/infraspeckit/0.6.0) で所有者 `yomacky95` とバージョンを確認してインストールします。
+.NET 10 SDK で継続して使う場合は、[NuGet.org](https://www.nuget.org/packages/infraspeckit/1.0.0) で所有者 `yomacky95` とバージョンを確認してインストールします。
 
 ```sh
-dotnet tool install --global infraspeckit --version 0.6.0
+dotnet tool install --global infraspeckit --version 1.0.0
 infraspeckit --version
 ```
 
+既にグローバルツールとして導入している場合は `dotnet tool update --global infraspeckit --version 1.0.0` を実行します。`infraspeckit --version` で `1.0.0+` に続くコミットが `8aacb9c` で始まることを確認してください。
+
 ### 単体版
 
-単体版は .NET ランタイムを同梱しています。6環境で .NET Tool との照合を行っていますが、**.NET 未導入での実行を確認したのは Ubuntu 24.04（glibc 2.39）の x64・Arm64 コンテナー**です。Alpine Linux（musl）は対象外です。Windows・macOS の単体版は SDK のある環境で検査した参考配布です。両 OS では .NET 10 SDK があれば [Tool 版](#インストール)を推奨します。
+単体版は .NET ランタイムを同梱しています。**正式対応は Ubuntu 24.04（glibc 2.39）の x64・Arm64** です。.NET 未導入のコンテナーでチェックサム照合、展開、実行を確認しました。Alpine Linux（musl）は対象外です。Windows・macOS の単体版は SDK のある環境で検査した参考配布です。両 OS では .NET 10 SDK があれば [Tool 版](#インストール)を推奨します。
 
-[GitHub Releases v0.6.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.6.0) から OS と CPU に合う ZIP と [SHA256SUMS](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.6.0/SHA256SUMS) を取得します。
+[GitHub Releases v1.0.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.0.0) から OS と CPU に合う ZIP と [SHA256SUMS](https://github.com/yomacky95/infra-spec-kit/releases/download/v1.0.0/SHA256SUMS) を取得します。
 
 | OS | Intel / AMD 64 ビット | Arm64 |
 | --- | --- | --- |
-| Windows | [win-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.6.0/infraspeckit-0.6.0-win-x64.zip) | [win-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.6.0/infraspeckit-0.6.0-win-arm64.zip) |
-| Linux（glibc） | [linux-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.6.0/infraspeckit-0.6.0-linux-x64.zip) | [linux-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.6.0/infraspeckit-0.6.0-linux-arm64.zip) |
-| macOS | [osx-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.6.0/infraspeckit-0.6.0-osx-x64.zip) | [osx-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v0.6.0/infraspeckit-0.6.0-osx-arm64.zip) |
+| Windows | [win-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v1.0.0/infraspeckit-1.0.0-win-x64.zip) | [win-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v1.0.0/infraspeckit-1.0.0-win-arm64.zip) |
+| Ubuntu 24.04（glibc 2.39） | [linux-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v1.0.0/infraspeckit-1.0.0-linux-x64.zip) | [linux-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v1.0.0/infraspeckit-1.0.0-linux-arm64.zip) |
+| macOS | [osx-x64](https://github.com/yomacky95/infra-spec-kit/releases/download/v1.0.0/infraspeckit-1.0.0-osx-x64.zip) | [osx-arm64](https://github.com/yomacky95/infra-spec-kit/releases/download/v1.0.0/infraspeckit-1.0.0-osx-arm64.zip) |
 
 ZIP の SHA-256 を同名の行と照合し、一致したら空のフォルダーに展開してください。Windows x64 の PowerShell では次のコマンドで確認できます。
 
 ```powershell
-Get-FileHash .\infraspeckit-0.6.0-win-x64.zip -Algorithm SHA256
-Select-String -Path .\SHA256SUMS -SimpleMatch 'infraspeckit-0.6.0-win-x64.zip'
+Get-FileHash .\infraspeckit-1.0.0-win-x64.zip -Algorithm SHA256
+Select-String -Path .\SHA256SUMS -SimpleMatch 'infraspeckit-1.0.0-win-x64.zip'
 ```
 
-Linux・macOS では展開先で `chmod +x ./infraspeckit` を実行します。OS のライブラリとユーザー専用の書き込み可能な展開先が必要です。SHA-256 は ZIP の一致を確認するものです。配布用のコード署名・公証は行っていません。OS が実行を止めた場合は保護機能を維持してください。[動作確認と署名の方針](docs/distribution.md#対応候補と制限)を参照してください。
+Linux・macOS では展開先で `chmod +x ./infraspeckit` を実行します。OS のライブラリとユーザー専用の書き込み可能な展開先が必要です。SHA-256 は ZIP の一致を確認するものです。配布用のコード署名・公証は行っていません。OS が実行を止めた場合は保護機能を維持してください。[動作確認と署名の方針](docs/distribution.md#対応環境と制限)を参照してください。
 
 展開先から次のように実行できます。Linux・macOS では先頭の `.\infraspeckit.exe` を `./infraspeckit` に置き換えます。
 
@@ -100,7 +102,7 @@ Linux・macOS では展開先で `chmod +x ./infraspeckit` を実行します。
 
 ## 目的別の使い方
 
-以下の `samples/` を使う例は、[0.6.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.6.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。
+以下の `samples/` を使う例は、[1.0.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.0.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。
 
 | やりたいこと | コマンド | 確認できること |
 | --- | --- | --- |
@@ -142,7 +144,7 @@ infraspeckit render samples/targets.yaml --catalog samples/catalogs --format htm
 作業フォルダーで以下を実行し、Codex、Claude Code、GitHub Copilot のいずれかを選びます。設計例、検証用のサンプル、ストレージ用カタログも入るので、ソース ZIP の取得は不要です。
 
 ```sh
-dnx infraspeckit@0.6.0 -- skill install
+dnx infraspeckit@1.0.0 -- skill install
 ```
 
 プロジェクトを開き直し、例えば次のように依頼します。

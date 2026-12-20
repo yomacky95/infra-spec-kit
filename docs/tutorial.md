@@ -2,7 +2,7 @@
 
 注文受付の設計で合格と不一致を試し、設定項目に日本語の名前を付けて Excel と HTML を作ります。後半は販売管理システムの匿名サンプルを使って、不一致の調査と再テストを行います。Azure には接続しません。
 
-[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@0.6.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `0.6.0` で始まることを確認します。
+[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.0.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.0.0` で始まることを確認します。
 
 ## AI エージェントにパラシを依頼する場合
 
@@ -87,7 +87,7 @@ infraspeckit validate demo/design.yaml --catalog demo/orders.yaml --format json
 
 ## 準備
 
-[0.6.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v0.6.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
+[1.0.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.0.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 

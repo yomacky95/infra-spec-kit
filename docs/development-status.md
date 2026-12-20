@@ -1,5 +1,16 @@
 # 開発状況
 
+## 2026-12-20 — 1.0.0 の公開と配布物の確認
+
+[#93](https://github.com/yomacky95/infra-spec-kit/issues/93) で [タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/50638795674) の全12ジョブの成功と、公開した CLI の版 `1.0.0+8aacb9cafef957fd07f7c3b93991d338fc0fabb1` を確認した。
+
+- [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.0.0) の本文と添付9件をタグ実行の成果物と照合した。マニフェストと SHA-256 が一致し、[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.0.0.zip) の samples・providers 配下24ファイルもタグと一致した。
+- [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.0.0) の掲載版と所有者 `yomacky95` を確認し、リポジトリ署名を検証した。署名を除く59ファイルがタグ実行の nupkg と一致した。
+- Windows x64 で空のキャッシュの `dnx`、隔離したグローバルツール（.NET SDK 10.0.401）、公開 ZIP の単体版を別々に実行した。[チュートリアル](tutorial.md) の初期設計は2件合格、保存データ変更後は1件合格・1件不一致。複数対象では6件合格・2件不一致・1件除外で終了 1、保存データ修正後は9件合格で終了 0 になった。
+- 3通りの実行方法でカタログの表示名、Excel、HTML、テスト仕様書、報告書、エビデンス、設計差分を確認した。Codex、Claude Code、GitHub Copilot 向け Skill の導入、同梱例の実行、既存ファイルの上書き拒否も確認した。
+
+公開後の動作確認は SDK のある Windows x64 に限る。[6環境の照合と Ubuntu の .NET 未導入環境での検査](distribution.md#対応環境と制限)はタグ実行で行った。実 Azure への再接続は行っていない。
+
 ## 2026-12-20 — 1.0.0 の公開準備
 
 [#92](https://github.com/yomacky95/infra-spec-kit/issues/92) で CLI の版、[同梱 README](../packaging/README.md#060-から更新する場合)、[変更履歴](../CHANGELOG.md) を 1.0.0 の候補にそろえた。0.6.0 から入力ファイルの変換は不要。公開版の導入例は両配布先の実物を確認する [#93](https://github.com/yomacky95/infra-spec-kit/issues/93) まで 0.6.0 を維持する。
@@ -11,7 +22,7 @@
 | #87 旧版比較 | [公開版5件の比較](#2026-12-20--060-との比較と単独の設計差分)で Tool・単体版の計212件が一致した | Windows x64 の実績。候補でも再実行する |
 | #88 設計と報告 | [架空型と Storage](workflow-acceptance.md) で設計、帳票、差分、修正後の再検査を確認した | 目視確認は Excel と Edge |
 | #89 Azure | [明示した対象の ARM GET](azure-test.md#受け入れ検査の記録)に限定する。0.6.0 で Storage 1件の合格・不一致を実測した | 複数対象と取得エラーは模擬応答。他クラウドの実測は対象外 |
-| #90 配布 | [.NET 10 SDK での Tool と単体版](distribution.md#対応候補と制限)を6環境で照合する。単体版の正式対応は Ubuntu 24.04 x64・Arm64 | Windows・macOS の単体版は参考配布。両 OS の .NET 未導入環境は未確認。単体版の配布用署名・公証なし |
+| #90 配布 | [.NET 10 SDK での Tool と単体版](distribution.md#対応環境と制限)を6環境で照合する。単体版の正式対応は Ubuntu 24.04 x64・Arm64 | Windows・macOS の単体版は参考配布。両 OS の .NET 未導入環境は未確認。単体版の配布用署名・公証なし |
 | #91 機密性・依存 | [疑似秘密と配布物の点検](#2026-12-20--公開前の機密情報と配布条件の点検)を実施し、依存は現行版を維持する | 自動検査ではバイナリ内部や過去の添付などを網羅できない |
 
 リソース定義は YAML で拡張する。全リソース型の内蔵、Web UI、MCP は含めない。マージ後の対象 SHA、プレビュー、再検査結果と公開可否は #92 に記録する。タグと両配布先の承認は別途行う。
@@ -30,7 +41,7 @@
 
 ## 2026-12-20 — 単体版の対応範囲と署名の方針
 
-[#90](https://github.com/yomacky95/infra-spec-kit/issues/90) で[6環境の実績と正式対応の条件](distribution.md#対応候補と制限)を整理した。Ubuntu 24.04（glibc 2.39）の x64・Arm64 は .NET 未導入のコンテナー内で SHA-256 の照合と展開から検査する。Windows・macOS は参考配布。配布用のコード署名・公証は未実施。
+[#90](https://github.com/yomacky95/infra-spec-kit/issues/90) で[6環境の実績と正式対応の条件](distribution.md#対応環境と制限)を整理した。Ubuntu 24.04（glibc 2.39）の x64・Arm64 は .NET 未導入のコンテナー内で SHA-256 の照合と展開から検査する。Windows・macOS は参考配布。配布用のコード署名・公証は未実施。
 
 [152eba7](https://github.com/yomacky95/infra-spec-kit/commit/152eba7953456f0c87b5401e6373bfda15ae9aff) から SDK 10.0.401 で Tool と単体版6種（.NET 10.0.12）を生成し、マニフェストとチェックサムを照合した。Windows x64 の SDK 導入済み環境で、Tool と単体版の判定 JSON・終了コード6件、エビデンス4件が一致した。変更した ZIP を拒否する検査、Release の全488テスト、書式検査と依存台帳47件の照合が成功した。6環境の候補検査のコミットと結果は #90 の完了記録を参照。公開時には配布対象コミットで再実行する。
 
@@ -218,7 +229,7 @@ Azure 実測は行っていない。次は [#60 旧版比較と配布検証](htt
 
 ## 2026-12-19 — 1.0 に向けた実装確認
 
-[計画 #56](https://github.com/yomacky95/infra-spec-kit/issues/56) で [1.0 までの順序](roadmap.md#10-のゴール)と[受け入れ条件案](requirements.md#10-の受け入れ条件案)を整理した。公開タグ `v0.3.1` から `main` の `89208c7` までの差分は公開後の文書と Skill。CLI のソースに変更はない。以下は Windows x64 で後者を Release ビルドした結果。
+[計画 #56](https://github.com/yomacky95/infra-spec-kit/issues/56) で [1.0 までの順序](roadmap.md#10-のゴール)と[受け入れ条件案](requirements.md#10-の受け入れ条件)を整理した。公開タグ `v0.3.1` から `main` の `89208c7` までの差分は公開後の文書と Skill。CLI のソースに変更はない。以下は Windows x64 で後者を Release ビルドした結果。
 
 | 付属サンプルでの確認 | 観測結果 |
 | --- | --- |
@@ -279,7 +290,7 @@ Windows x64 で NuGet.org の 0.2.0 の署名と GitHub Releases の ZIP の SHA
 - ローカルで Tool と6 ZIP（ランタイム 10.0.12）を生成し、8件の SHA-256 とリリースノートを確認した。Windows x64 の `dotnet dnx`、隔離したグローバル導入、単体版で[注文受付の手順](distribution.md#注文受付の帳票を試す)を実行した。
 - 表示名の不足は編集前2件、編集後0件。注文受付と Storage Account の API 未登録件数は2件と4件。Excel・HTML の表示名と値、機密項目のマスキングと子キーの非表示を確認した。Azure 接続は行っていない。自動保護の対象外となる独自の項目には別途機密指定が必要。
 
-単体版の [CI 検査範囲](distribution.md#対応候補と制限)は Linux、Windows、macOS の x64 / Arm64。Linux では .NET 未導入のコンテナーを使用する。Windows と macOS は .NET 未導入端末での動作は未確認。配布用のコード署名と macOS の公証は未実施。
+単体版の [CI 検査範囲](distribution.md#対応環境と制限)は Linux、Windows、macOS の x64 / Arm64。Linux では .NET 未導入のコンテナーを使用する。Windows と macOS は .NET 未導入端末での動作は未確認。配布用のコード署名と macOS の公証は未実施。
 
 ## 2026-12-14 — M11 カタログの表示名の不足確認
 

@@ -1,20 +1,20 @@
 # ロードマップ
 
-[0.6.0](../CHANGELOG.md#060) は 2026-12-20 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
+[1.0.0](../CHANGELOG.md#100) は 2026-12-20 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
 
 ## 1.0 のゴール
 
 **チームが設計 YAML を Git で管理し、CLI を更新しても同じ設計と取得データから同じ判定を得られること。** 設計者は Excel や HTML で設定の意図を読み、運用担当者は変更点から未検証・不一致の理由をたどり、CI は終了コードと JSON で判断できるようにする。
 
-[計画 #56](https://github.com/yomacky95/infra-spec-kit/issues/56) では、まず実行前に見つけられる問題を減らし、次に実行後のレビューを改善する。最後に、両方を含む[互換性と配布の受け入れ条件](requirements.md#10-の受け入れ条件案)を固定する。CLI の 1.0 と、既に利用できる設計 YAML・カタログの形式 1.0 / 1.1 は独立して扱う。
+[計画 #56](https://github.com/yomacky95/infra-spec-kit/issues/56) に沿って実行前の点検と実行後のレビューを改善し、[互換性と配布の受け入れ条件](requirements.md#10-の受け入れ条件)を定めた。CLI の 1.0 と、既に利用できる設計 YAML・カタログの形式 1.0 / 1.1 は独立して扱う。
 
 ### 現状と優先順位
 
-次の [v1.0.0](https://github.com/yomacky95/infra-spec-kit/milestone/14) に向けて、[互換性の範囲](requirements.md#互換性の範囲)とサポートする実行環境を確定する。0.6.0 の検査結果と未検証の条件を分けて、公開可否を判断する。
+[v1.0.0](https://github.com/yomacky95/infra-spec-kit/milestone/14) を .NET Tool と単体版で公開した。今後の変更では[互換性の範囲](requirements.md#互換性の範囲)を守り、[対応環境](distribution.md#対応環境と制限)ごとに動作を検査する。
 
 ### M15 — 1.0.0 の公開条件
 
-[棚卸し結果](development-status.md#2026-12-20--100-の公開条件の棚卸し)と [CLI 1.0 の互換性](compatibility.md)を基に、候補版を検証する。公開判断の記録は [#92](https://github.com/yomacky95/infra-spec-kit/issues/92) に集約する。
+[棚卸し結果](development-status.md#2026-12-20--100-の公開条件の棚卸し)と [CLI 1.0 の互換性](compatibility.md)を基に、候補版を検証した。公開判断は [#92](https://github.com/yomacky95/infra-spec-kit/issues/92)、公開後の実物検査は [#93](https://github.com/yomacky95/infra-spec-kit/issues/93) に記録した。
 
 | 順序 | 確認すること | 完了の目安 |
 | --- | --- | --- |
@@ -55,7 +55,7 @@
 
 [架空の型](../samples/widgets.yaml)と [Storage](../samples/storage.yaml) は保存 JSON のコピーで設定値だけを変更し、事前検査は終了 0、実際の `test` は不一致で終了 1 になることを両配布形式で確認した。事前検査の成功から、API 制約の充足や構成テストの合格を推定しない。
 
-### 1.0 に向けた候補
+### 今後の変更方針
 
 [M15 の公開条件](#m15--100-の公開条件)を満たせるかを候補ごとに判断する。互換性に影響する差分は再現例と移行手順を揃える。日付や中間版の数は固定しない。
 
