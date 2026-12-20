@@ -1,5 +1,30 @@
 # 開発状況
 
+## 2026-12-21 — 1.0.0 の実装棚卸し
+
+[計画 #104](https://github.com/yomacky95/infra-spec-kit/issues/104) の基準は [v1.0.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.0.0) と公開後の [main 15baf0c](https://github.com/yomacky95/infra-spec-kit/commit/15baf0cabaa7d84c3735bcfbec425bc5bc8f0d9c)。タグ以降の差分は同梱 Skill を含む文書8ファイルで、実装・テスト・スキーマに差分はない。以下は[構成](architecture.md)と[既存操作の回帰テスト](compatibility.md)に照らした範囲。
+
+| 利用場面 | 1.0.0 でできること | 境界・残る作業 |
+| --- | --- | --- |
+| 導入と設計 | `init`、3種類のエージェントへの `skill install`、[設計形式](specification-format.md) 1.0 の単一対象と 1.1 の複数対象、任意型の `expected` | 管理対象の provider と実測の取得方法は別。任意の型を書けても任意のクラウドに接続できるわけではない |
+| 検証と表示 | カタログなしの `validate`、[外部カタログ](catalog-format.md)による API 制約・組織ルール・表示定義、ひな形作成と表示名の不足検出 | 登録済みの英語名や仮名を修正するか、定義を追加するかは人が照合する |
+| 帳票 | `render` で Excel・HTML の設計書と HTML テスト仕様書を生成。複数対象・同型複数件・変更履歴を表示 | [実機での確認](workflow-acceptance.md)では印刷時に対象の見出しが前ページに残る例がある |
+| 構成テスト | `preflight` で入力をオフライン検査。`test` で[保存 JSON](offline-test.md)と[明示した ARM GET](azure-test.md)に共通の比較規則を適用 | 事前検査では実値を比較しない。実測は Azure パブリッククラウドのリソースグループ直下に限定 |
+| レビュー | [HTML 報告書・エビデンス JSON](review.md)、`diff` と `test --baseline` による設計差分 | 過去のテスト結果同士の比較は未対応。エビデンスには設定値や実測値を保存しない |
+| 配布 | .NET Tool と単体版を[6環境で照合](distribution.md#対応環境と制限)。単体版の正式対応は Ubuntu 24.04 の x64 と Arm64 | Windows・macOS の .NET 未導入環境は未確認。単体版の署名・公証は未対応。[旧版比較スクリプト](../scripts/Compare-Distribution.ps1)の比較元は 0.6.0 まで |
+
+### 公開版で再現した編集作業
+
+公開 ZIP の Windows x64 単体版でローカルのコピーだけを使った。クラウド接続なし。以下の不足数は `catalog coverage`、API 未登録数は `validate --strict` に対応する。
+
+1. [widgets](../samples/widgets.yaml) と[部分カタログ](../samples/catalogs/widgets.catalog.yaml)では表示名が1件不足。設計の `expected.properties` に `retryCount: 3` を加えると3件中2件が不足し、終了 1。新しい場所への `catalog scaffold` は「容量」も含む3件すべてを仮名で出力し、同じ出力先への再実行は終了 2 で上書きを拒否した。
+2. カタログのコピーで `display` に「機能の有効化」「再試行回数」を追加すると、表示名の不足は0件で終了 0。API 未登録は編集前後とも2件で終了 1。[保存 JSON](../samples/offline/widgets.json) に同じ設定値を加え、編集前後で報告書の日本語名が1件から3件に増えたこと、判定はともに3件合格でエビデンス JSON の SHA-256 が一致することを確認した。
+3. [Storage](../samples/storage.yaml) と [samples/catalogs](../samples/catalogs) は表示名の不足が7件中0件、API 未登録が4件。[複数対象](../samples/targets.yaml)と[差異のある保存 JSON](../samples/offline/targets-drift.json)では6件合格・2件不一致・1件除外で終了 1 を再現した。
+
+この結果から、[1.1.0 の計画](roadmap.md#110-以降の計画)では既存カタログの編集箇所を示す作業を優先した。着手前の公開 Issue に未解決の機能要望はなく、優先順はサンプルでの再現に基づく提案。
+
+ローカルでは .NET SDK 10.0.401 で Release ビルド（警告・エラーなし）と全489件のテストが成功した。依存台帳47件、公開手順のスクリプト検査、書式を確認し、推移的依存を含む NuGet の脆弱性検査で該当はなかった。
+
 ## 2026-12-20 — 1.0.0 の公開と配布物の確認
 
 [#93](https://github.com/yomacky95/infra-spec-kit/issues/93) で [タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/50638795674) の全12ジョブの成功と、公開した CLI の版 `1.0.0+8aacb9cafef957fd07f7c3b93991d338fc0fabb1` を確認した。
