@@ -46,6 +46,12 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 開発版の [`catalog plan`](cli-reference.md#表示カタログの編集箇所を確認する) は各モードの共通検査で確認する。架空型のひな形に対する追加・修正・要確認、Storage の編集不要、カタログ版の選択エラーについて、終了コードと標準出力・標準エラーを検査する。旧版の比較には含めない。
 
+続けて [編集前後の検査](../scripts/Test-CatalogEditDistribution.ps1) で、一時プロジェクトに導入した Skill のサンプルを使って[チュートリアルの発展編](tutorial.md#発展編-既存のカタログを手直しする)を再現する。次の条件が揃うことを確認する。
+
+- 架空型では `featureEnabled` と `retryCount` だけが追加候補になり、編集後は不足 0/3。両方の厳密検証で同じ2パスが未登録。Storage では表示名の不足 0/7 に対して API 未登録4件。
+- 同じ保存 JSON で3件合格し、表示名だけを編集した前後で判定 JSON とエビデンスが一致する。入力ファイルの SHA-256 も実行前後で変わらない。
+- Excel と HTML の設計書で3件の日本語名と値、テスト報告書で同じ名前と元のパスを照合する。セルと HTML の内容を検査するため、印刷や画面上のレイアウトは別途確認する。
+
 - Tool は一時ホームと専用パッケージキャッシュで [dnx](https://learn.microsoft.com/dotnet/core/tools/dotnet-tool-exec) と [グローバルインストール](https://learn.microsoft.com/dotnet/core/tools/dotnet-tool-install)を試す。SDK が複数ある環境でも global.json の選択を使えるよう `dotnet dnx` を用いる。版は固定し、`--source` でローカルフィードだけを指定する。
 - Native は対象 OS・CPU 上で ZIP から取り出した実行ファイルを直接実行する。例は `pwsh -File scripts/Test-Distribution.ps1 -Mode Native -Rid win-x64`。
 - Container は対象 CPU の Ubuntu 24.04 ホストで Docker と [runtime-deps](https://github.com/dotnet/dotnet-docker/blob/main/README.runtime-deps.md) の `10.0-noble` を使う。例は `pwsh -File scripts/Test-Distribution.ps1 -Mode Container -Rid linux-x64 -CompareTool`。Arm64 では `linux-arm64` を指定する。イメージ取得後、各コンテナーのネットワークは無効にする。
