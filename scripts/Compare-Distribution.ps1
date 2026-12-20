@@ -4,7 +4,7 @@
 param(
     [Parameter(Mandatory)][string]$Published,
     [Parameter(Mandatory)][string]$Candidate,
-    [ValidateSet('0.2.0','0.3.1','0.4.0','0.5.0','0.6.0')][string]$PublishedVersion = '0.2.0'
+    [ValidateSet('0.2.0','0.3.1','0.4.0','0.5.0','0.6.0','1.0.0')][string]$PublishedVersion = '0.2.0'
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -114,8 +114,10 @@ try {
             }
         }
         $cases += @(
-            @{ Args = 'catalog','coverage','starter.yaml','--catalog'; Draft = $true; Exit = 1 }
-            @{ Args = 'catalog','coverage','starter.yaml','--catalog','starter.catalog.yaml'; Exit = 0 }
+            @{ Args = 'catalog','coverage','starter.yaml','--catalog'; Draft = $true; Exit = 1
+                Match = 'matched'; Missing = '/properties/capacity,/properties/publicAccess' }
+            @{ Args = 'catalog','coverage','starter.yaml','--catalog','starter.catalog.yaml'; Exit = 0
+                Match = 'matched'; Missing = '' }
             @{ Args = 'validate','starter.yaml','--catalog','starter.catalog.yaml'; Exit = 0 }
         )
     }
@@ -135,6 +137,23 @@ try {
     if ($hasReviewLabels) {
         $cases += @{ Args = 'test','targets.yaml','--snapshot','targets-drift.json','--baseline','change-history.yaml',
             '--catalog','storage.catalog.yaml','--catalog-version','2026.12'; Labeled = $true; Exit = 1 }
+    }
+    if ([version]$PublishedVersion -ge [version]'1.0.0') {
+        # Change only the API version of the tagged fixture. Never try another version on a mismatch.
+        (Get-Content widgets.catalog.yaml -Raw).Replace('2099-01-01', '2099-01-02') |
+            Set-Content other-api.catalog.yaml -Encoding utf8NoBOM
+        $widgetPaths = '/properties/capacity,/properties/featureEnabled'
+        $cases += @(
+            @{ Args = 'catalog','coverage','widgets.yaml','--catalog','widgets.catalog.yaml'; Exit = 1
+                Match = 'matched'; Missing = '/properties/featureEnabled' }
+            @{ Args = 'catalog','coverage','widgets.yaml','--catalog','storage.catalog.yaml'; Exit = 1
+                Match = 'notFound'; Missing = $widgetPaths }
+            @{ Args = 'catalog','coverage','widgets.yaml','--catalog','other-api.catalog.yaml'; Exit = 1
+                Match = 'apiVersionMismatch'; Missing = $widgetPaths }
+            @{ Args = 'catalog','coverage','widgets.yaml','--catalog','invalid.yaml'; Exit = 2
+                Errors = 'ISK201,ISK202' }
+            @{ Args = 'validate','widgets.yaml','--catalog','widgets.catalog.yaml','--strict'; Exit = 1 }
+        )
     }
     foreach ($case in $cases) {
         $review = $case.Args -contains '--baseline'
@@ -160,10 +179,17 @@ try {
         $paths = '/properties/capacity,/properties/publicAccess'
         if ($schema -eq 'catalog-coverage') {
             $result = $outputs[0] | ConvertFrom-Json
-            $status = if ($case.Draft) { 'incomplete' } else { 'complete' }
-            $missing = if ($case.Draft) { $paths } else { '' }
-            if ($result.status -cne $status -or $result.groups.Count -ne 1 -or $result.groups[0].totalPaths -ne 2 -or
-                ($result.groups[0].missingPaths -join ',') -cne $missing) { throw "Unexpected $status coverage." }
+            if ($case.Errors) {
+                if ($result.status -cne 'error' -or $result.groups.Count -ne 0 -or
+                    ($result.errorCodes -join ',') -cne $case.Errors) { throw 'Unexpected coverage error.' }
+            } else {
+                $status = $case.Missing ? 'incomplete' : 'complete'
+                $group = $result.groups[0]
+                if ($result.status -cne $status -or $result.groups.Count -ne 1 -or $group.totalPaths -ne 2 -or
+                    $group.status -cne $case.Match -or ($group.missingPaths -join ',') -cne $case.Missing) {
+                    throw "Unexpected $status coverage."
+                }
+            }
         } elseif ($case.Args[1] -eq 'starter.yaml') {
             $catalogs = ($outputs[0] | ConvertFrom-Json).catalogs
             if ($catalogs.Count -ne 1 -or $catalogs[0].status -cne 'matched' -or
