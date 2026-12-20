@@ -61,14 +61,21 @@ public static class Program
         };
         var coverage = new Command("coverage", "List report paths missing a Japanese display name. Requires --catalog.")
             { file, catalog, version, format };
-        coverage.Validators.Add(result =>
+        var plan = new Command("plan", "List display entries to add, update or review without writing files. Requires --catalog.")
+            { file, catalog, version };
+        foreach (var command in new[] { coverage, plan })
         {
-            if (result.GetValue(catalog) is null)
-                result.AddError("Specify a catalog file or directory with --catalog.");
-        });
-        coverage.SetAction(parse => Coverage(parse.GetValue(file)!, parse.GetValue(catalog)!,
-            parse.GetValue(version), parse.GetValue(format)!, output));
-        catalogs.Add(coverage);
+            command.Validators.Add(result =>
+            {
+                if (result.GetValue(catalog) is null)
+                    result.AddError("Specify a catalog file or directory with --catalog.");
+            });
+            catalogs.Add(command);
+        }
+        CatalogEditPlan ReadPlan(ParseResult parse) =>
+            ReadCatalogPlan(parse.GetValue(file)!, parse.GetValue(catalog)!, parse.GetValue(version));
+        coverage.SetAction(parse => Coverage(ReadPlan(parse).ToCoverage(), parse.GetValue(format)!, output));
+        plan.SetAction(parse => WriteCatalogPlan(ReadPlan(parse), output, error));
         var strict = new Option<bool>("--strict")
         {
             Description = "Reject unregistered paths, unknown types and API version mismatches. Requires --catalog."
@@ -128,6 +135,7 @@ public static class Program
             error.WriteLine("       infraspeckit skill install [--agent codex|claude|copilot] [--output <project>]");
             error.WriteLine("       infraspeckit catalog scaffold <file> --output <directory>");
             error.WriteLine("       infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <version>] [--format text|json]");
+            error.WriteLine("       infraspeckit catalog plan <file> --catalog <path> [--catalog-version <version>]");
             error.WriteLine("       infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
             error.WriteLine("       infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.json>] [--format text|json]");
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
@@ -182,22 +190,52 @@ public static class Program
         return sources;
     }
 
-    private static int Coverage(string path, string catalog, string? version, string format, TextWriter output)
+    private static CatalogEditPlan ReadCatalogPlan(string path, string catalog, string? version)
     {
-        CatalogCoverage result;
         try
         {
-            result = CatalogCoverage.Check(ReadUtf8(path), ReadCatalogs(catalog, out _), version);
+            return CatalogEditPlan.Create(ReadUtf8(path), ReadCatalogs(catalog, out _), version);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            result = new("error", [], ["ISK001"]);
+            return new("error", [], ["ISK001"]);
         }
         catch (Exception)
         {
-            result = new("error", [], ["ISK002"]);
+            return new("error", [], ["ISK002"]);
+        }
+    }
+
+    private static int WriteCatalogPlan(CatalogEditPlan plan, TextWriter output, TextWriter error)
+    {
+        if (plan.Status == "error")
+        {
+            error.WriteLine($"Cannot plan display edits ({string.Join(", ", plan.ErrorCodes)}). Check inputs with validate.");
+            return 2;
         }
 
+        foreach (var group in plan.Groups)
+        {
+            var info = group.Coverage;
+            string target = $"{PlainText(info.Provider)} | {PlainText(info.ResourceType)} | API {PlainText(info.ApiVersion)}";
+            if (info.CatalogVersion is null)
+            {
+                string reason = info.Status == "notFound" ? "type not registered" : "API version mismatch";
+                output.WriteLine($"{target} | No matching catalog ({reason})");
+                continue;
+            }
+
+            output.WriteLine($"{target} | catalog {PlainText(info.CatalogVersion)}");
+            if (group.Edits.Count == 0)
+                output.WriteLine("  No edits needed.");
+            foreach (var edit in group.Edits)
+                output.WriteLine($"  {edit.Kind.ToString().ToUpperInvariant(),-7} {PlainText(edit.Path)}");
+        }
+        return plan.Status == "complete" ? 0 : 1;
+    }
+
+    private static int Coverage(CatalogCoverage result, string format, TextWriter output)
+    {
         if (format == "json")
             output.WriteLine(JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
         else if (result.Status == "error")

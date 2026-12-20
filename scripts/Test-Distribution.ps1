@@ -34,6 +34,34 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     Test-OfflineDemo $Name $Program $Prefix $demo
 }
 
+function Test-CatalogPlan([string]$Name, [string]$Program, [string[]]$Prefix, [string]$demo) {
+    # Extend the protected design without regenerating its draft. This exercises all three actions.
+    $design = "$demo/extended.yaml"
+    (Get-Content "$demo/protected.yaml" -Raw).TrimEnd() + "`n        retries: probeSetting" |
+        Set-Content $design -Encoding utf8NoBOM
+    $stderr = "$demo/plan.stderr"
+    $lines = & $Program @Prefix catalog plan $design --catalog "$demo/protected" --catalog-version draft 2> $stderr
+    if ($LASTEXITCODE -ne 1 -or (Get-Item $stderr).Length -or
+        ($lines -join "`n") -cne (@(
+            'example | Example.Provider/widgets | API 2099-01-01 | catalog draft'
+            '  UPDATE  /properties/capacity'
+            '  REVIEW  /properties/credentials'
+            '  UPDATE  /properties/publicAccess'
+            '  ADD     /properties/retries'
+        ) -join "`n")) { throw "$Name failed read-only catalog plan or non-disclosure check." }
+
+    $lines = & $Program @Prefix catalog plan storage.yaml --catalog storage.catalog.yaml 2> $stderr
+    if ($LASTEXITCODE -or (Get-Item $stderr).Length -or $lines.Count -ne 2 -or $lines[1] -cne '  No edits needed.') {
+        throw "$Name failed complete catalog plan."
+    }
+    $lines = & $Program @Prefix catalog plan $design --catalog "$demo/protected" --catalog-version probeAbsent 2> $stderr
+    if ($LASTEXITCODE -ne 2 -or $lines -or (Get-Content $stderr -Raw).Trim() -cne
+        'Cannot plan display edits (ISK305). Check inputs with validate.') {
+        throw "$Name failed catalog plan error handling."
+    }
+    Write-Host "$Name passed catalog plan, exit codes 0/1/2 and non-disclosure checks."
+}
+
 function Test-CatalogReports([string]$Name, [string]$Program, [string[]]$Prefix, [string]$demo) {
     $catalogs = "$demo/catalogs"
     $null = New-Item -ItemType Directory -Path "$work/$catalogs"
@@ -89,6 +117,7 @@ function Test-CatalogReports([string]$Name, [string]$Program, [string[]]$Prefix,
     $null = New-Item -ItemType Directory -Path $protected
     $null = & $Program @Prefix catalog scaffold "$protected.yaml" --output $protected
     if ($LASTEXITCODE) { throw "$Name failed protected scaffold." }
+    Test-CatalogPlan $Name $Program $Prefix $demo
     $catalog = Get-Content "$protected/001-widgets.catalog.yaml" -Raw
     $pending = & $Program @Prefix catalog coverage "$protected.yaml" --catalog $protected --format json
     if ($LASTEXITCODE -ne 1 -or '/properties/credentials' -cnotin ($pending | ConvertFrom-Json).groups[0].missingPaths) {

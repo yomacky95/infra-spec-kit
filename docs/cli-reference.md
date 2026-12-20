@@ -2,11 +2,14 @@
 
 [CLI 1.0 の互換性](compatibility.md)に、各操作の既定値、終了コード、出力の読み分けと検証例をまとめています。
 
+[`catalog plan`](#表示カタログの編集箇所を確認する) は開発版の機能です。公開版 1.0.0 では `catalog coverage` で表示名の不足を確認できます。
+
 ```text
 infraspeckit init [--output <directory>]
 infraspeckit skill install [--agent codex|claude|copilot] [--output <project>]
 infraspeckit catalog scaffold <file> --output <directory>
 infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <version>] [--format text|json]
+infraspeckit catalog plan <file> --catalog <path> [--catalog-version <version>]
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
 infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.json>] [--format text|json]
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
@@ -119,6 +122,35 @@ infraspeckit catalog coverage samples/starter.yaml --catalog samples/display-cat
 設定値、照合キーの実値、論理 ID は表示しない。自動保護と**一致した**カタログの機密指定は親パスまでを対象とする。型、版、パス自体を安全に表示できない場合は `protectedIdentifier` で集計を停止する。マップのキーに秘密を含めない。
 
 表示名を付けても API の検証範囲は変わらない。API の定義漏れは別途 `validate --catalog <path> --strict` で検査する。`catalog coverage` では `--strict` を受け付けない。
+
+## 表示カタログの編集箇所を確認する
+
+**開発版（未リリース）**。設計を変更した後、既存のカタログのどこに日本語名を補うかを標準出力で確認できる。ローカルの設計とカタログを読み取るだけで、ファイルの生成・変更やクラウドへの接続は行わない。
+
+リポジトリのルートで次を実行する。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- catalog plan samples/widgets.yaml --catalog samples/catalogs --catalog-version 2026.12
+```
+
+```text
+azure | Example.Provider/widgets | API 2099-01-01 | catalog 2026.12
+  ADD     /properties/featureEnabled
+```
+
+この例は終了 1。対象は [widgets.catalog.yaml](../samples/catalogs/widgets.catalog.yaml) の `display` で、登録済みの「容量」は変更せず、`/properties/featureEnabled` の定義を追加する。編集後に同じコマンドで再確認する。
+
+| 表示 | 確認・編集する内容 |
+| --- | --- |
+| `ADD` | このパスの `display` 項目を新規に追加し、`name.ja` を付ける |
+| `UPDATE` | 既存の項目に `name.ja` を追加するか仮名を直す。英語名や分類を残し、同じパスを重複登録しない |
+| `REVIEW` | 保護対象のため人が確認する。秘密を名前や説明に転記しない |
+| `No matching catalog` | 型未登録（`type not registered`）または API 版違い（`API version mismatch`）。一致する定義を用意する。別の版には編集を提案しない |
+| `No edits needed.` | このグループに表示名の不足はない。API の登録範囲は別途 `validate --strict` で確認する |
+
+終了 0 は全グループで編集不要、終了 1 は1件以上の編集・確認が必要な場合で、どちらも標準エラーは空。終了 2 は標準出力が空で、標準エラーに入力エラーのコードまたは引数の使い方を表示する。例えば存在しないカタログ版を指定すると `ISK305` になり、他のグループの一覧も出力しない。
+
+グループとパスの順序・保護範囲は [`catalog coverage`](#表示名の不足を確認する) と共通。設計値、実 ID、既存ラベルの内容は出力しない。型、版、マップのキーには秘密を書かない。`--output`、`--strict`、`--format` は受け付けない。CI で不足を機械的に判定する場合は従来の `catalog coverage --format json` を使う。
 
 ## 構成テストの事前検査
 
