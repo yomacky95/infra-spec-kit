@@ -215,6 +215,66 @@ infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arr
 
 新版の設計と保存データは一致し、6件すべてが合格します。一方、報告書の[設計差分](review.md#配列の差分を確認する)には旧版から容量を変更した1件が残ります。順序も検査したい配列には `arrayMatching` を指定しません。
 
+## 発展編 既存のカタログを手直しする
+
+**開発版の演習です。** 公開版 1.0.0 には `catalog plan` がありません。この節だけは .NET 10 SDK と開発版のソースを使い、リポジトリのルートで実行します。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
+
+### 1. 変更した設計から不足を探す
+
+[widgets.yaml](../samples/widgets.yaml) のコピーに `retryCount: 3` を加えた[設計](../samples/widgets-retry.yaml)と、対応する[保存 JSON](../samples/offline/widgets-retry.json)を用意しました。[元のカタログ](../samples/catalogs/widgets.catalog.yaml)には「容量」だけが登録されています。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- catalog plan samples/widgets-retry.yaml --catalog samples/catalogs/widgets.catalog.yaml
+```
+
+```text
+azure | Example.Provider/widgets | API 2099-01-01 | catalog 2026.12
+  ADD     /properties/featureEnabled
+  ADD     /properties/retryCount
+```
+
+終了 1 は確認する項目があるという意味です。以前から名前がなかった `featureEnabled` と、追加した `retryCount` の両方が出ます。コマンドはファイルを変更しません。
+
+### 2. 表示名だけを補う
+
+手で試す場合は元のカタログを別の作業フォルダーにコピーし、`display` の「容量」の後、`policy:` の直前に次の4行を挿入します。英語名、分類、順序、型や制約はそのまま残します。
+
+```yaml
+  - path: /properties/featureEnabled
+    name: {ja: 機能の有効化}
+  - path: /properties/retryCount
+    name: {ja: 再試行回数}
+```
+
+以下は[編集済みの見本](../samples/reviewed-catalogs/widgets.catalog.yaml)を使います。自分で編集した場合は `--catalog` の引数をコピー先のファイルに替えてください。同じ型・版の2ファイルを一つの検索先に入れると重複エラーになります。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- catalog plan samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml
+dotnet run --project src/InfraSpecKit.Cli -- catalog coverage samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml
+dotnet run --project src/InfraSpecKit.Cli -- validate samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml --strict
+```
+
+再度の `plan` は `No edits needed.`、`coverage` は `missing 0/3` で、どちらも終了 0 です。`validate --strict` は2件の ISK406 で終了 1 のままです。日本語名を足しても API の定義は増えません。
+
+### 3. 帳票と判定を照合する
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- render samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml --output reports/catalog-edit/design.xlsx
+dotnet run --project src/InfraSpecKit.Cli -- render samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml --format html --output reports/catalog-edit/design.html
+dotnet run --project src/InfraSpecKit.Cli -- test samples/widgets-retry.yaml --snapshot samples/offline/widgets-retry.json --catalog samples/catalogs/widgets.catalog.yaml --report reports/catalog-edit/before.html --evidence reports/catalog-edit/before.json
+dotnet run --project src/InfraSpecKit.Cli -- test samples/widgets-retry.yaml --snapshot samples/offline/widgets-retry.json --catalog samples/reviewed-catalogs/widgets.catalog.yaml --report reports/catalog-edit/after.html --evidence reports/catalog-edit/after.json
+```
+
+Excel と HTML 設計書で「容量」「機能の有効化」「再試行回数」を探します。`after.html` の「判定の詳細」では同じ名前の横に元のパスがあります。設計と保存 JSON は同じなので、編集前後で3件とも合格し、エビデンス JSON も一致します。
+
+| 設計とカタログ | 表示名の不足 | 厳密検証での API 未登録 |
+| --- | --- | --- |
+| 架空型・編集前 | 2/3 | 2件 |
+| 架空型・編集後 | 0/3 | 2件 |
+| [Storage](../samples/storage.yaml) と[対応カタログ](../samples/catalogs/storage.catalog.yaml) | 0/7 | 4件 |
+
+実際の設計では [編集区分と終了コード](cli-reference.md#表示カタログの編集箇所を確認する) を確認してください。型や API 版が違う場合は別の版から表示名を流用せず、保護された項目には秘密を書かないでください。
+
 ## 困ったとき
 
 | 現象 | 次に確認すること |

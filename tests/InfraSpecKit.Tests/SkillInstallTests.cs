@@ -43,6 +43,14 @@ public sealed class SkillInstallTests : IDisposable
             Assert.True(File.Exists(path), path);
         }
         var samples = Path.Combine(skill, "references", "samples");
+        Assert.Contains("catalog plan", markdown);
+        string retry = Path.Combine(samples, "widgets-retry.yaml");
+        string reviewed = Path.Combine(samples, "reviewed-catalogs");
+        var plan = Run("catalog", "plan", retry, "--catalog", Path.Combine(samples, "catalogs"));
+        Assert.Equal(1, plan.Code);
+        Assert.Contains("/properties/retryCount", plan.Output);
+        Assert.Equal(0, Run("catalog", "plan", retry, "--catalog", reviewed).Code);
+        Assert.Equal(0, Run("test", retry, "--snapshot", Path.Combine(samples, "offline", "widgets-retry.json")).Code);
         string yaml = Path.Combine(samples, "storage.yaml");
         string html = Path.Combine(root, "design.html");
         Assert.Equal(0, Run("render", yaml, "--format", "html", "--catalog", Path.Combine(samples, "catalogs"),

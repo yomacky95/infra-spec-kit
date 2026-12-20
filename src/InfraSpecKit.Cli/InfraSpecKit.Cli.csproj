@@ -28,6 +28,11 @@
     <EmbeddedResource Include="../../samples/storage.yaml" LogicalName="skill/references/samples/storage.yaml" />
     <EmbeddedResource Include="../../samples/offline/storage.json" LogicalName="skill/references/samples/offline/storage.json" />
     <EmbeddedResource Include="../../samples/catalogs/storage.catalog.yaml" LogicalName="skill/references/samples/catalogs/storage.catalog.yaml" />
+    <EmbeddedResource Include="../../samples/widgets.yaml" LogicalName="skill/references/samples/widgets.yaml" />
+    <EmbeddedResource Include="../../samples/widgets-retry.yaml" LogicalName="skill/references/samples/widgets-retry.yaml" />
+    <EmbeddedResource Include="../../samples/offline/widgets-retry.json" LogicalName="skill/references/samples/offline/widgets-retry.json" />
+    <EmbeddedResource Include="../../samples/catalogs/widgets.catalog.yaml" LogicalName="skill/references/samples/catalogs/widgets.catalog.yaml" />
+    <EmbeddedResource Include="../../samples/reviewed-catalogs/widgets.catalog.yaml" LogicalName="skill/references/samples/reviewed-catalogs/widgets.catalog.yaml" />
     <EmbeddedResource Include="../../schemas/specification.schema.json" LogicalName="skill/references/schemas/specification.schema.json" />
     <ProjectReference Include="../InfraSpecKit.Core/InfraSpecKit.Core.csproj" />
     <ProjectReference Include="../InfraSpecKit.Excel/InfraSpecKit.Excel.csproj" />
