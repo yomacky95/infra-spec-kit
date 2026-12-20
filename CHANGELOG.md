@@ -1,10 +1,12 @@
 # 変更履歴
 
-## 1.0.0（未リリース）
+## 1.0.0
+
+2026-12-20 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.0.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.0.0)
 
 - [CLI 1.0 系の互換性](docs/compatibility.md)を定めた。設計の検証、帳票生成、構成テスト、設計差分など9操作の引数と終了コード、判定規則、理由コード、機械向け JSON を維持する。CI の分岐には JSON と終了コードを使う。表示文言や Excel のセル位置は変わる場合がある。
 - JSON Schema の参照先を構築ごとに分離し、並列実行時の競合を防いだ。保存 JSON と模擬 ARM 応答を使った回帰検査、カタログの有無による機密情報の保護、[旧版との比較](docs/distribution.md#公開版との互換性)を拡充した。
-- .NET Tool は .NET 10 SDK を使用する。[単体版](docs/distribution.md#対応候補と制限)は Ubuntu 24.04（glibc 2.39）の x64・Arm64 に正式対応する。Windows・macOS の x64・Arm64 は参考配布で、配布用のコード署名・公証は行っていない。
+- .NET Tool は .NET 10 SDK を使用する。[単体版](docs/distribution.md#対応環境と制限)は Ubuntu 24.04（glibc 2.39）の x64・Arm64 に正式対応する。Windows・macOS の x64・Arm64 は参考配布で、配布用のコード署名・公証は行っていない。
 - **0.6.0 からの移行**　設計 YAML、カタログ、保存 JSON、Azure 対応表は変換不要。判定規則と終了コードに変更はない。`dnx` は `infraspeckit@1.0.0` に更新し、グローバルツールは `dotnet tool update --global infraspeckit --version 1.0.0` を実行する。単体版は SHA-256 を照合後、新しいフォルダーに展開する。
 
 ## 0.6.0
