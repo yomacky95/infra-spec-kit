@@ -8,6 +8,22 @@ public sealed record CatalogCoverage(string Status, IReadOnlyList<DisplayCoverag
 {
     public static CatalogCoverage Check(string yaml, IEnumerable<CatalogSource> catalogs, string? version = null)
     {
+        var plan = CatalogEditPlan.Create(yaml, catalogs, version);
+        return new(plan.Status, plan.Groups.Select(g => g.Coverage).ToArray(), plan.ErrorCodes);
+    }
+}
+
+public enum DisplayEditKind { Add, Update, Review }
+
+public sealed record DisplayEdit(string Path, DisplayEditKind Kind);
+
+public sealed record CatalogEditGroup(DisplayCoverageGroup Coverage, IReadOnlyList<DisplayEdit> Edits);
+
+public sealed record CatalogEditPlan(string Status, IReadOnlyList<CatalogEditGroup> Groups,
+    IReadOnlyList<string> ErrorCodes)
+{
+    public static CatalogEditPlan Create(string yaml, IEnumerable<CatalogSource> catalogs, string? version = null)
+    {
         ArgumentNullException.ThrowIfNull(catalogs);
         var validation = SpecificationValidator.ReadDesign(yaml, "design.yaml", out var design, catalogs, version);
         if (!validation.Valid)
@@ -16,7 +32,7 @@ public sealed record CatalogCoverage(string Status, IReadOnlyList<DisplayCoverag
             return new("error", [], validation.Diagnostics.Select(d => d.Code).Distinct().Order(StringComparer.Ordinal).ToArray());
         }
 
-        var groups = new List<DisplayCoverageGroup>();
+        var groups = new List<CatalogEditGroup>();
         foreach (var group in CatalogKey.Groups(design!))
         {
             var key = group.Key;
@@ -26,22 +42,31 @@ public sealed record CatalogCoverage(string Status, IReadOnlyList<DisplayCoverag
                 return new("error", [], ["protectedIdentifier"]);
 
             var paths = new HashSet<string>(StringComparer.Ordinal);
-            var missing = new SortedSet<string>(StringComparer.Ordinal);
+            var missing = new SortedDictionary<string, DisplayEditKind>(StringComparer.Ordinal);
             foreach (var parameter in group.SelectMany(item => item.Resource.Parameters))
             {
                 if (Redaction.IsProtectedIdentifier(parameter.Path))
                     return new("error", [], ["protectedIdentifier"]);
                 paths.Add(parameter.Path);
                 // The report uses the pointer for absent Japanese labels and unedited scaffolds.
-                if (parameter.Name == parameter.Path || parameter.Name == Redaction.Mask)
-                    missing.Add(parameter.Path);
+                if (parameter.Name != parameter.Path && parameter.Name != Redaction.Mask)
+                    continue;
+
+                // One protected occurrence takes precedence, independent of resource order.
+                if (parameter.IsMasked || parameter.Name == Redaction.Mask)
+                    missing[parameter.Path] = DisplayEditKind.Review;
+                else
+                    missing.TryAdd(parameter.Path, parameter.HasDisplayEntry ? DisplayEditKind.Update : DisplayEditKind.Add);
             }
 
-            groups.Add(new(key.Provider, key.ResourceType, key.ApiVersion, match.Status, match.CatalogVersion,
-                paths.Count, missing.ToArray()));
+            var coverage = new DisplayCoverageGroup(key.Provider, key.ResourceType, key.ApiVersion,
+                match.Status, match.CatalogVersion, paths.Count, missing.Keys.ToArray());
+            // Without an exact match there is no catalog to edit. Keep the group status and coverage.
+            groups.Add(new(coverage, match.Status == "matched"
+                ? missing.Select(pair => new DisplayEdit(pair.Key, pair.Value)).ToArray() : []));
         }
 
-        bool complete = groups.All(g => g.Status == "matched" && g.MissingPaths.Count == 0);
+        bool complete = groups.All(g => g.Coverage.Status == "matched" && g.Coverage.MissingPaths.Count == 0);
         return new(complete ? "complete" : "incomplete", groups, []);
     }
 }

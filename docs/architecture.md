@@ -24,7 +24,10 @@ CLI が指定されたローカルファイルを読み、Core に名前と内�
 
 `catalog scaffold` はカタログなしの `ReadDesign` から帳票と共通の保護済みパスを得る。Core の `CatalogScaffold` が照合キーごとにパスをまとめ、生成した全ファイルを `Catalog.Read` で再検証してから CLI に渡す。CLI はローカル出力を担当し、途中で失敗した場合は今回作成したファイルだけを取り消す。
 
-`catalog coverage` は指定したカタログを使って `ReadDesign` を実行する。Core の `CatalogCoverage` がひな形と共通の単位で帳票の表示名を集計し、CLI がテキストまたは [JSON](../schemas/catalog-coverage.schema.json) に変換する。API 未登録パスの一覧はこの判定に使わない。
+`catalog coverage` と編集箇所の分類は Core の [CatalogEditPlan](../src/InfraSpecKit.Core/CatalogCoverage.cs) で同じ `ReadDesign` の結果を使う。`DesignReader` が保護済みの帳票項目に `display` への登録有無を記録する。API の未登録パスは分類に使わない。`CatalogCoverage` は従来の集計だけを返し、CLI のテキストと [JSON](../schemas/catalog-coverage.schema.json) に編集情報を加えない。
+
+- provider・型・API 版が一致したグループで、日本語名の不足をパスごとに分類する。`display` 未登録なら追加、英語名のみかパスと同じ仮名なら修正。名前が非表示か値が保護された不足項目は要確認とし、同一パスのどれかが要確認ならそれを優先する。既に表示名があれば提案しない。
+- 型未登録・API 版違いはグループの照合結果と不足パスだけを残す。無効な入力や安全に表示できない識別子があれば全グループを破棄し、エラーコードだけを返す。編集案に値やラベルは含めない。編集一覧の CLI 表示は [#107](https://github.com/yomacky95/infra-spec-kit/issues/107) で扱う。
 
 ## 帳票出力
 

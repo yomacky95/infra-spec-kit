@@ -29,6 +29,7 @@ public sealed record DesignParameter(string Category, string Name, string Path, 
 {
     public bool IsMatchingKey { get; init; }
     public bool IsMasked { get; init; }
+    internal bool HasDisplayEntry { get; init; }
 }
 
 // Only the protected projection crosses the reporting boundary.
@@ -125,8 +126,10 @@ internal static class DesignReader
             };
             string shown = text;
             double order = double.MaxValue;
+            bool hasDisplayEntry = false;
             if (catalog is not null && catalog.Display.TryGetValue(path, out var display))
             {
+                hasDisplayEntry = true;
                 label = Catalog.DisplayName(display) ?? label;
                 category = Text(display, "category", category);
                 description = Text(display, "description");
@@ -147,7 +150,8 @@ internal static class DesignReader
             Parameters.Add(new(category, label, Redaction.Text(path), StrictJson.TypeName(value), text, shown, description, order)
             {
                 IsMatchingKey = isKey,
-                IsMasked = mask
+                IsMasked = mask,
+                HasDisplayEntry = hasDisplayEntry
             });
         }
     }
