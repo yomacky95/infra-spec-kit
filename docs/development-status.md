@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-21 — 公開版 1.0.0 との互換性比較
+
+[#105](https://github.com/yomacky95/infra-spec-kit/issues/105) で[公開版との比較](distribution.md#公開版との互換性)に 1.0.0 を追加した。Windows x64、PowerShell 7.6.9、.NET SDK 10.0.401 で公開版 `8aacb9c` の保管済み nupkg の署名と ZIP の SHA-256 を再確認し、候補 `7fa3d97` を別途生成した。両方とも版は 1.0.0。比較元を候補に入れ替えた負のテストは Tool と単体版の両方でコミットの相違を検出した。
+
+公開版 1.0.0 の31件に加え、0.2.0 から 0.6.0 までの既存5版106件も各形式で実行し、合計274件で差異なし。今回の範囲で移行は不要。保存 JSON とローカルの対応表を使い、ARM GET や他 OS での旧版比較は行っていない。Release ビルド、全489件のテスト、書式、依存台帳47件、候補のチェックサム検査が成功した。配布時には対象コミットで再実行する。
+
 ## 2026-12-21 — 1.0.0 の実装棚卸し
 
 [計画 #104](https://github.com/yomacky95/infra-spec-kit/issues/104) の基準は [v1.0.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.0.0) と公開後の [main 15baf0c](https://github.com/yomacky95/infra-spec-kit/commit/15baf0cabaa7d84c3735bcfbec425bc5bc8f0d9c)。タグ以降の差分は同梱 Skill を含む文書8ファイルで、実装・テスト・スキーマに差分はない。以下は[構成](architecture.md)と[既存操作の回帰テスト](compatibility.md)に照らした範囲。
