@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-21 — 1.1.0 の公開準備
+
+[#114](https://github.com/yomacky95/infra-spec-kit/issues/114) で本体と[同梱 README](../packaging/README.md) の版を 1.1.0 にそろえ、[変更履歴](../CHANGELOG.md) に `catalog plan` の用途、終了コードと 1.0.0 からの移行方法を記載した。同梱例ではひな形と編集後のカタログを同じ設計に対して検査する。
+
+公開版の導入例は両配布先の実物を確認するまで 1.0.0 を維持する。マージ後の対象コミットで行う旧版比較と公開前検査の結果は #114 に記録する。
+
 ## 2026-12-21 — 設計変更からカタログの手直しまでの検証
 
 [#108](https://github.com/yomacky95/infra-spec-kit/issues/108) で [widgets の編集演習](tutorial.md#発展編-既存のカタログを手直しする)と[編集前後の見本](catalog-format.md#設計変更後の手直し)を追加した。Codex・Claude Code・GitHub Copilot に展開した Skill から見本を参照できる。開発版では `catalog plan` を使用し、非対応版では `coverage` と既存の表示定義を照合する。

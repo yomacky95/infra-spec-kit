@@ -1,5 +1,12 @@
 # 変更履歴
 
+## 1.1.0（未リリース）
+
+- 設計変更後に `catalog plan <file> --catalog <path>` で表示カタログの編集箇所を確認できるようにした。表示定義の追加（`ADD`）、日本語名の補完・修正（`UPDATE`）、保護対象の確認（`REVIEW`）を区別する。ファイルは書き換えず、別の API 版の定義は流用しない。
+- 編集不要なら終了 0、編集・確認が必要な場合や該当カタログがない場合は 1、入力や読み込みのエラーは 2。CI での集計には引き続き `catalog coverage --format json` を使える。チュートリアルと同梱 Skill に編集前後の見本と検証手順を追加した。
+- **1.0.0 からの移行**　設計 YAML、カタログ、保存 JSON、Azure 対応表は変換不要。既存の判定規則、終了コード、JSON 形式に変更はない。`dnx` は `infraspeckit@1.1.0` を指定し、グローバルツールは `dotnet tool update --global infraspeckit --version 1.1.0` で更新する。単体版は ZIP の SHA-256 を照合後、新しいフォルダーに展開する。
+- .NET Tool は .NET 10 SDK を使用する。単体版の正式対応は Ubuntu 24.04（glibc 2.39）の x64・Arm64。Windows・macOS の x64・Arm64 は参考配布で、配布用のコード署名・公証は行っていない。
+
 ## 1.0.0
 
 2026-12-20 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.0.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.0.0)
