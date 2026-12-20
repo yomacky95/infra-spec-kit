@@ -46,8 +46,10 @@ public sealed class ReviewTests : IDisposable
         return doc;
     }
 
-    [Fact]
-    public void CatalogFreeProtectionCoversTheWholeReviewWorkflow()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ProtectionCoversTheWholeReviewWorkflow(bool withCatalog)
     {
         const string yaml = """
             version: "1.0"
@@ -74,16 +76,27 @@ public sealed class ReviewTests : IDisposable
               "endpoint":"https://example.invalid/?sig=hidden-link"}}}
             """);
         File.WriteAllText(Local("invalid.yaml"), yaml.Replace("hidden-new", "hidden-new, hidden-child: hidden-duplicate"));
+        File.WriteAllText(Local("display.yaml"), """
+            formatVersion: "1.1"
+            catalogVersion: demo
+            provider: azure
+            resourceType: Example.Provider/widgets
+            apiVersion: "2099-01-01"
+            display:
+              - {path: /capacity, name: {ja: 設計容量}}
+              - {path: /client_secret, name: {ja: 認証情報}}
+            """);
+        string[] catalog = withCatalog ? ["--catalog", Local("display.yaml")] : [];
         foreach (string format in new[] { "json", "text" })
         {
-            Assert.Contains("ISK102", Run(1, "validate", Local("invalid.yaml"), "--format", format));
+            Assert.Contains("ISK102", Run(1, ["validate", Local("invalid.yaml"), "--format", format, .. catalog]));
             Run(0, "preflight", file, "--snapshot", Local("snapshot.json"), "--format", format);
         }
 
         foreach (string format in new[] { "html", "test-spec", "xlsx" })
         {
             string report = Local(format == "xlsx" ? "design.xlsx" : format + ".html");
-            Run(0, "render", file, "--format", format, "--output", report);
+            Run(0, ["render", file, "--format", format, "--output", report, .. catalog]);
             if (format == "xlsx")
             {
                 using var archive = ZipFile.OpenRead(report);
@@ -93,23 +106,28 @@ public sealed class ReviewTests : IDisposable
                     Assert.DoesNotContain("hidden-", reader.ReadToEnd());
                 }
                 using var workbook = new XLWorkbook(report);
-                Assert.Contains(workbook.Worksheets.SelectMany(s => s.CellsUsed()), c => c.GetString().Contains("[MASKED]"));
+                var cells = workbook.Worksheets.SelectMany(s => s.CellsUsed()).Select(c => c.GetString()).ToArray();
+                Assert.Contains(cells, value => value.Contains("[MASKED]"));
+                Assert.Equal(withCatalog, cells.Contains("設計容量"));
             }
             else
             {
                 string html = File.ReadAllText(report);
                 Assert.DoesNotContain("hidden-", html);
                 Assert.Contains("[MASKED]", html);
+                Assert.Equal(withCatalog, html.Contains("設計容量", StringComparison.Ordinal));
             }
         }
         Run(0, "diff", Local("old.yaml"), file, "--report", Local("diff.html"), "--evidence", Local("diff.json"));
-        Run(1, "test", file, "--baseline", Local("old.yaml"), "--snapshot", Local("snapshot.json"),
-            "--report", Local("review.html"), "--evidence", Local("review.json"), "--format", "json");
+        Run(1, ["test", file, "--baseline", Local("old.yaml"), "--snapshot", Local("snapshot.json"),
+            "--report", Local("review.html"), "--evidence", Local("review.json"), "--format", "json", .. catalog]);
         foreach (string name in new[] { "diff", "review" })
         {
             var changes = Evidence(name + ".json").GetProperty("design").GetProperty("changes");
             Assert.Equal(["/capacity", "/client_secret"], changes.EnumerateArray().Select(c => c.GetProperty("path").GetString()));
-            Assert.Contains("/client_secret", Report(name + ".html").Root!.Value);
+            string report = Report(name + ".html").Root!.Value;
+            Assert.Contains("/client_secret", report);
+            Assert.Equal(withCatalog && name == "review", report.Contains("設計容量", StringComparison.Ordinal));
         }
     }
 

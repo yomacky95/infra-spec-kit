@@ -160,5 +160,20 @@ Windows と macOS は SDK のあるホストでの実行に限る。両 OS で�
 4. [SECURITY.md](../SECURITY.md) の非公開連絡経路、配布先とパッケージ名の所有権、署名、同梱物と再現手順を確認する。公開範囲変更、NuGet.org 送信、GitHub Releases 作成はそれぞれ所有者の明示承認を得る。
 
 ```powershell
+git fetch origin --tags '+refs/heads/*:refs/remotes/origin/*'
+dotnet restore -p:NuGetAuditMode=all
+pwsh -File scripts/Sync-DependencyDocs.ps1
+dotnet package list --vulnerable --include-transitive --no-restore
+pwsh -File scripts/Read-Distribution.ps1 -Candidates artifacts/candidates
 pwsh -File scripts/Test-Disclosure.ps1 -Candidates artifacts/candidates -IncludeGitHub
 ```
+
+各コマンドの成功を確認してから次に進む。[NuGet の監査](https://learn.microsoft.com/nuget/concepts/auditing-packages)では照会失敗や警告を指摘ゼロに数えない。候補は対象の CI 実行から空のディレクトリに取得し、チェックサム検査に加えて `manifest.json` の commit と配布対象 SHA の一致を確認する。
+
+| 点検対象 | 照合方法 |
+| --- | --- |
+| Tool と単体版全種 | アーカイブ内の `README.md`、`LICENSE`、`THIRD-PARTY-NOTICES.md` を対象 SHA の配布用 README と原文に照合する。Tool は nuspec の MIT・コミットと runtimeconfig のフレームワーク参照を確認する。 |
+| 単体版の .NET | RID ごとに manifest の版と [.NET 10 の修正情報](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) を照合する。対応する `Microsoft.NETCore.App.Runtime.<RID>` の nuspec で ID・版・MIT を確認し、`LICENSE.TXT` と `THIRD-PARTY-NOTICES.TXT` の SHA-256 を ZIP 内の各 `DOTNET-*.txt` と比較する。 |
+| 非開示と報告経路 | GitHub の非公開報告の有効状態と [報告先](../SECURITY.md)、未解決の Dependabot・Secret scanning の通知を確認する。候補の自動検査はアーカイブの深さ3まで。添付、バイナリ、個人情報など別途点検した範囲と未確認箇所を分けて残す。 |
+
+検査日、対象 SHA、CI 実行、版、結果と未確認事項を記録する。機密情報の露出、未解決の重大な問題、配布条件の不明な同梱物があれば公開を保留する。機密値や脆弱性の詳細は非公開で扱う。修正時は対象 SHA で再検査し、公開済みの場合は修正版を別の版として配布する。

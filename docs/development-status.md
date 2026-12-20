@@ -1,5 +1,17 @@
 # 開発状況
 
+## 2026-12-20 — 公開前の機密情報と配布条件の点検
+
+[#91](https://github.com/yomacky95/infra-spec-kit/issues/91) で [40e01ff](https://github.com/yomacky95/infra-spec-kit/commit/40e01ff818cb5c728c67270021b361fa9b2215ae) を基準に[公開前の確認](distribution.md#公開前の確認)を実施した。
+
+- 同じ疑似秘密をカタログあり・なしで検査し、通常の項目には指定した表示名が反映されることも確認した。診断・標準エラー、Excel、HTML、テスト仕様書、差分、報告書、エビデンス、実 ID の既定非表示、数式化防止、HTML エスケープを含む Release の全489テストが成功した。
+- 4プロジェクトの復元結果は台帳47件（製品32件、テスト専用15件）と一致した。推移的依存を含む NuGet の脆弱性照会と Dependabot の未解決通知は各0件。[更新案 #73 の保留理由](adr/0010-offline-test.md#2026-12-20-の更新判断)を記録し、依存は変更していない。
+- 同じ Git ツリーの [CI 候補 750ab77](https://github.com/yomacky95/infra-spec-kit/actions/runs/50555691584) で SHA-256 と、Tool・全6 ZIP の README、本体ライセンス、第三者告知を照合した。Tool は .NET 10 を参照し、全 ZIP は SDK 10.0.405 で生成した .NET 10.0.16 を同梱する。RID ごとのランタイムパックの ID・版・MIT 表示を確認し、ライセンスと告知は各 ZIP とバイト単位で一致した。
+- [公開版 0.6.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v0.6.0) のマニフェストも全6種が 10.0.16 で、[修正情報](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) と照合した範囲で再配布を要する問題は確認されなかった。手元の旧候補（10.0.12）は配布に使わない。
+- Git 履歴116コミット、Issue・PR 本文やコメント、51件の PR のレビュー、完了済み Actions 132件のログと上記候補で Gitleaks の検出は0件。GitHub の非公開報告、Secret scanning、Push protection は有効で、未解決の Secret scanning 通知は0件。過去の添付、バイナリ内部、パターン外の個人情報は網羅していない。
+
+この点検は 1.0.0 の公開判断には代用しない。[#92](https://github.com/yomacky95/infra-spec-kit/issues/92) で配布対象 SHA とその成果物を再検査する。
+
 ## 2026-12-20 — 単体版の対応範囲と署名の方針
 
 [#90](https://github.com/yomacky95/infra-spec-kit/issues/90) で[6環境の実績と正式対応の条件](distribution.md#対応候補と制限)を整理した。Ubuntu 24.04（glibc 2.39）の x64・Arm64 は .NET 未導入のコンテナー内で SHA-256 の照合と展開から検査する。Windows・macOS は参考配布。配布用のコード署名・公証は未実施。
