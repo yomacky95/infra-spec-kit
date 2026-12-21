@@ -107,7 +107,7 @@ dotnet test -c Release --no-build --filter "FullyQualifiedName~LabeledReviewLink
 
 2026-12-21、Windows x64、.NET SDK 10.0.401、Excel 16.0.20625.20232 で確認した。1.1.0 の [targets.yaml](../samples/targets.yaml) では4ページ目に監査ログの名前と管理対象があり、5ページ目のリソースグループと設定値からは論理 ID を確認できなかった。
 
-開発版の確認はリポジトリ直下から未使用の出力先を指定して行う。
+同じ条件で試すには `v1.2.0` のソースを展開し、ルートから未使用の出力先を指定する。
 
 ```powershell
 dotnet build -c Release
