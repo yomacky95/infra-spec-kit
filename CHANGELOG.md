@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 1.1.0（未リリース）
+## 1.1.0
+
+2026-12-21 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.1.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.1.0)
 
 - 設計変更後に `catalog plan <file> --catalog <path>` で表示カタログの編集箇所を確認できるようにした。表示定義の追加（`ADD`）、日本語名の補完・修正（`UPDATE`）、保護対象の確認（`REVIEW`）を区別する。ファイルは書き換えず、別の API 版の定義は流用しない。
 - 編集不要なら終了 0、編集・確認が必要な場合や該当カタログがない場合は 1、入力や読み込みのエラーは 2。CI での集計には引き続き `catalog coverage --format json` を使える。チュートリアルと同梱 Skill に編集前後の見本と検証手順を追加した。

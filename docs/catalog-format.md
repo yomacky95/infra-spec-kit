@@ -37,7 +37,7 @@ Excel の「注文受付」シートでは、分類「処理能力」の「同�
 
 ## 設計変更後の手直し
 
-開発版では [`catalog plan`](cli-reference.md#表示カタログの編集箇所を確認する) で既存カタログの編集箇所を探せる。公開版 1.0.0 では `catalog coverage` の不足パスを `display` と手で照合する。[編集前](../samples/catalogs/widgets.catalog.yaml)と[編集後](../samples/reviewed-catalogs/widgets.catalog.yaml)を使う[演習](tutorial.md#発展編-既存のカタログを手直しする)では、2項目の日本語名だけを補う。
+1.1.0 から [`catalog plan`](cli-reference.md#表示カタログの編集箇所を確認する) で既存カタログの編集箇所を探せる。1.0.0 では `catalog coverage` の不足パスを `display` と手で照合する。[編集前](../samples/catalogs/widgets.catalog.yaml)と[編集後](../samples/reviewed-catalogs/widgets.catalog.yaml)を使う[演習](tutorial.md#発展編-既存のカタログを手直しする)では、2項目の日本語名だけを補う。
 
 - 同じ provider・型・API 版で同一パスが繰り返されても編集は1か所。`ADD` は `display` への追加、`UPDATE` は既存の `name.ja` の補完・修正。英語名、分類、値の説明、`properties`、`policy` を残す。別の設計で使う項目を削除しない。
 - `REVIEW` は保護範囲を人が確認する。値や子キーを名前に転記しない。型や API 版が一致しなければ、一致する定義を別途用意する。複数のカタログ版を扱う場合は全コマンドで同じ `--catalog-version` を指定する。

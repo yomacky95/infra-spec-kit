@@ -2,7 +2,7 @@
 
 注文受付の設計で合格と不一致を試し、設定項目に日本語の名前を付けて Excel と HTML を作ります。後半は販売管理システムの匿名サンプルを使って、不一致の調査と再テストを行います。Azure には接続しません。
 
-[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.0.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.0.0` で始まることを確認します。
+[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.1.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.1.0` で始まることを確認します。
 
 ## AI エージェントにパラシを依頼する場合
 
@@ -38,10 +38,11 @@ README で `demo/catalogs` を生成済みなら、[表示名の編集](#注文�
 
 ```sh
 infraspeckit catalog scaffold demo/design.yaml --output demo/catalogs
+infraspeckit catalog plan demo/design.yaml --catalog demo/catalogs
 infraspeckit catalog coverage demo/design.yaml --catalog demo/catalogs
 ```
 
-ひな形は `demo/catalogs/001-widgets.catalog.yaml` です。項目名がまだパスのままなので、最後のコマンドは `missing 2/2` と2つのパスを表示して終了 1 になります。
+ひな形は `demo/catalogs/001-widgets.catalog.yaml` です。項目名がまだパスのままなので、`plan` は `UPDATE` を2件、`coverage` は `missing 2/2` と2つのパスを表示し、どちらも終了 1 になります。
 
 ## 注文受付の表示名を編集する
 
@@ -61,12 +62,13 @@ display:
 以降の `--catalog` には編集済みのファイルを指定します。
 
 ```sh
+infraspeckit catalog plan demo/design.yaml --catalog demo/orders.yaml
 infraspeckit catalog coverage demo/design.yaml --catalog demo/orders.yaml
 infraspeckit render demo/design.yaml --catalog demo/orders.yaml --output demo/orders.xlsx
 infraspeckit render demo/design.yaml --catalog demo/orders.yaml --format html --output demo/orders.html
 ```
 
-`missing 0/2` と `complete` が表示され、終了 0 になります。Excel の「widgets」シートと HTML の「orders-demo」で次の2行を確認してください。
+`plan` は `No edits needed.`、`coverage` は `missing 0/2` と `complete` を表示し、どちらも終了 0 になります。Excel の「widgets」シートと HTML の「orders-demo」で次の2行を確認してください。
 
 | 設定項目 | 帳票の設計値 | 設計 YAML の値 |
 | --- | --- | --- |
@@ -87,7 +89,7 @@ infraspeckit validate demo/design.yaml --catalog demo/orders.yaml --format json
 
 ## 準備
 
-[1.0.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.0.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
+[1.1.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.1.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 
@@ -217,14 +219,14 @@ infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arr
 
 ## 発展編 既存のカタログを手直しする
 
-**開発版の演習です。** 公開版 1.0.0 には `catalog plan` がありません。この節だけは .NET 10 SDK と開発版のソースを使い、リポジトリのルートで実行します。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
+1.1.0 の `catalog plan` で設計変更後の編集箇所を確認します。[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.1.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
 
 ### 1. 変更した設計から不足を探す
 
 [widgets.yaml](../samples/widgets.yaml) のコピーに `retryCount: 3` を加えた[設計](../samples/widgets-retry.yaml)と、対応する[保存 JSON](../samples/offline/widgets-retry.json)を用意しました。[元のカタログ](../samples/catalogs/widgets.catalog.yaml)には「容量」だけが登録されています。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- catalog plan samples/widgets-retry.yaml --catalog samples/catalogs/widgets.catalog.yaml
+infraspeckit catalog plan samples/widgets-retry.yaml --catalog samples/catalogs/widgets.catalog.yaml
 ```
 
 ```text
@@ -249,9 +251,9 @@ azure | Example.Provider/widgets | API 2099-01-01 | catalog 2026.12
 以下は[編集済みの見本](../samples/reviewed-catalogs/widgets.catalog.yaml)を使います。自分で編集した場合は `--catalog` の引数をコピー先のファイルに替えてください。同じ型・版の2ファイルを一つの検索先に入れると重複エラーになります。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- catalog plan samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml
-dotnet run --project src/InfraSpecKit.Cli -- catalog coverage samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml
-dotnet run --project src/InfraSpecKit.Cli -- validate samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml --strict
+infraspeckit catalog plan samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml
+infraspeckit catalog coverage samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml
+infraspeckit validate samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml --strict
 ```
 
 再度の `plan` は `No edits needed.`、`coverage` は `missing 0/3` で、どちらも終了 0 です。`validate --strict` は2件の ISK406 で終了 1 のままです。日本語名を足しても API の定義は増えません。
@@ -259,10 +261,10 @@ dotnet run --project src/InfraSpecKit.Cli -- validate samples/widgets-retry.yaml
 ### 3. 帳票と判定を照合する
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- render samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml --output reports/catalog-edit/design.xlsx
-dotnet run --project src/InfraSpecKit.Cli -- render samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml --format html --output reports/catalog-edit/design.html
-dotnet run --project src/InfraSpecKit.Cli -- test samples/widgets-retry.yaml --snapshot samples/offline/widgets-retry.json --catalog samples/catalogs/widgets.catalog.yaml --report reports/catalog-edit/before.html --evidence reports/catalog-edit/before.json
-dotnet run --project src/InfraSpecKit.Cli -- test samples/widgets-retry.yaml --snapshot samples/offline/widgets-retry.json --catalog samples/reviewed-catalogs/widgets.catalog.yaml --report reports/catalog-edit/after.html --evidence reports/catalog-edit/after.json
+infraspeckit render samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml --output reports/catalog-edit/design.xlsx
+infraspeckit render samples/widgets-retry.yaml --catalog samples/reviewed-catalogs/widgets.catalog.yaml --format html --output reports/catalog-edit/design.html
+infraspeckit test samples/widgets-retry.yaml --snapshot samples/offline/widgets-retry.json --catalog samples/catalogs/widgets.catalog.yaml --report reports/catalog-edit/before.html --evidence reports/catalog-edit/before.json
+infraspeckit test samples/widgets-retry.yaml --snapshot samples/offline/widgets-retry.json --catalog samples/reviewed-catalogs/widgets.catalog.yaml --report reports/catalog-edit/after.html --evidence reports/catalog-edit/after.json
 ```
 
 Excel と HTML 設計書で「容量」「機能の有効化」「再試行回数」を探します。`after.html` の「判定の詳細」では同じ名前の横に元のパスがあります。設計と保存 JSON は同じなので、編集前後で3件とも合格し、エビデンス JSON も一致します。
