@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | [1.1.0](https://github.com/yomacky95/infra-spec-kit/milestone/15) | 設計変更後に、表示カタログのどこを追加・修正すればよいか分かる | 公開済み。[編集前後を確認する演習](tutorial.md#発展編-既存のカタログを手直しする)と[公開物の検証](https://github.com/yomacky95/infra-spec-kit/issues/116) |
 | [1.2.0](https://github.com/yomacky95/infra-spec-kit/milestone/16) | Excel の設定表を途中のページから読んでも対象を特定できる | 公開済み。[印刷手順](tutorial.md#2-設計レビュー用の資料を作る)と[公開物の検証](https://github.com/yomacky95/infra-spec-kit/issues/124) |
-| 1.3.0 以降の候補 | 前回から新たに失敗した検査と、解消・継続した検査を見分けられる | [設計差分と今回の判定](review.md)だけでは困る例を集め、保存した2回分の結果を安全に対応付けられる場合に進める |
+| [1.3.0](https://github.com/yomacky95/infra-spec-kit/milestone/17) | 前回から新たに失敗した検査と、解消・継続した検査を見分けられる | 開発版。[不一致が2件のままでも内訳が変わる例](review.md#前回と今回のテスト結果を比較する)で確認できる。公開日未定 |
 
 ### 1.1.0 の実績
 
@@ -30,6 +30,12 @@
 - [#118 設定表](https://github.com/yomacky95/infra-spec-kit/issues/118) — 同一種別を1枚にまとめたまま、印刷した各ページで名前・論理 ID・管理対象と設定値を照合できる。
 - [#119 長文と見出し](https://github.com/yomacky95/infra-spec-kit/issues/119) — 設計理由や履歴の続きがどの項目・改訂に属するか、塗りつぶしがなくても分かる。
 - [#120 回帰検証](https://github.com/yomacky95/infra-spec-kit/issues/120) — 実際の Excel で印刷を確認し、CI では Excel を使わずに印刷範囲・見出し・リンクと出力内容を検査する。
+
+### 1.3.0 のテスト実行結果の比較
+
+- [#126 照合](https://github.com/yomacky95/infra-spec-kit/issues/126) — 既存の証跡と設計を検証し、[同じ検査と確認できた範囲](adr/0020-result-comparison.md)で判定を追う。
+- [#127 CLI](https://github.com/yomacky95/infra-spec-kit/issues/127) — `compare-results` で変化と比較不能の理由をテキスト・JSON・HTML で読む。
+- [#128 配布検証](https://github.com/yomacky95/infra-spec-kit/issues/128) — 架空型と Storage を検証し、Tool と単体版で同じ演習結果が得られることを確かめる。
 
 ### 1.2.0 以降の判断基準
 

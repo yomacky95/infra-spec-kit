@@ -1,0 +1,18 @@
+{
+  "resources": {
+    "storage-app": {
+      "location": "japaneast",
+      "sku": { "name": "Standard_ZRS" },
+      "properties": {
+        "allowBlobPublicAccess": true,
+        "supportsHttpsTrafficOnly": false
+      },
+      "tags": { "Owner": "example" }
+    },
+    "storage-logs": {
+      "location": "japaneast",
+      "properties": { "publicNetworkAccess": "Disabled", "minimumTlsVersion": "TLS1_2" }
+    }
+  },
+  "skipped": ["network-monitor"]
+}

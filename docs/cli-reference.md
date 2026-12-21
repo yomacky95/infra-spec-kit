@@ -15,6 +15,7 @@ infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
 infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--baseline <before.yaml>] [--report <file.html> [--catalog <path> [--catalog-version <version>]]] [--evidence <file.json>]
 infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]
+infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--previous-design <file.yaml>] [--before-bindings <file.json> --after-bindings <file.json>] [--format text|json] [--report <file.html>]
 ```
 
 診断の既定はテキスト。`validate --format json` と `render --json` は標準出力に[診断スキーマ](../schemas/diagnostics.schema.json)に従う JSON 文書を1個だけ書く。成功例は `{"valid":true,"diagnostics":[]}`。引数エラーは標準エラーに出し、検証結果を生成しない。ヘルプとバージョンは通常のテキスト出力。
@@ -194,6 +195,18 @@ infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bind
 ## 構成テスト
 
 `test` は [保存 JSON](offline-test.md) の `--snapshot` と [Azure からの取得](azure-test.md) の `--azure` のうち片方を必須とする。既定ではテキスト、`--format json` では[テスト結果スキーマ](../schemas/test-result.schema.json)に従う JSON 文書1個を出力する。終了コードは全件 PASS が 0、FAIL または SKIP を含む場合が 1、ERROR または引数エラーが 2。引数エラーは標準エラーのみに出力する。設計自体が不正なら `invalidDesign` になるので、詳細は `validate` で確認する。
+
+## テスト実行結果の比較
+
+`compare-results`（1.3.0 向け開発版）は前回と今回の `test --evidence` と当時の設計をローカルで照合する。[演習と判定規則](review.md#前回と今回のテスト結果を比較する)を参照。設計が異なる場合は前回を `--previous-design`、今回を `--design` に指定する。
+
+既定のテキストは集計と継続合格以外の明細を表示する。`--format json` は[比較結果のスキーマ](../schemas/result-comparison.schema.json)に従い、全件を論理 ID・パス・追加確認 ID の序数順に出力する。`--report` は新規のローカル HTML に全件を保存する。両方を併用できる。
+
+| 終了コード | 意味 |
+| --- | --- |
+| 0 | 全件が継続合格または解消 |
+| 1 | 新規・継続の不一致または比較不能がある |
+| 2 | どちらかの実行に ERROR がある場合は比較結果を出力する。引数・入力・保存が不正な場合は診断を標準エラーに出し、結果を出力しない |
 
 ## 設計差分・テスト報告書
 

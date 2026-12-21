@@ -1,5 +1,48 @@
 # 設計差分とテスト報告書
 
+## 前回と今回のテスト結果を比較する
+
+1.3.0 向け開発版。例えば、[前回の保存データ](../samples/offline/targets-drift.json)と[今回の保存データ](../samples/offline/targets-next.json)では、どちらも不一致が2件ある。どの設定に変化があったかを、保存した証跡から調べる。
+
+リポジトリ直下で次のコマンドを順番に実行する。3回とも終了 1 が想定どおりの結果。出力先には未使用のファイル名を指定する。
+
+```sh
+dotnet run --project src/InfraSpecKit.Cli -- test samples/targets.yaml --snapshot samples/offline/targets-drift.json --evidence reports/before.json
+dotnet run --project src/InfraSpecKit.Cli -- test samples/targets.yaml --snapshot samples/offline/targets-next.json --evidence reports/after.json
+dotnet run --project src/InfraSpecKit.Cli -- compare-results reports/before.json reports/after.json --design samples/targets.yaml --report reports/comparison.html
+```
+
+`reports/comparison.html` の「新たな不一致」から確認する。業務データ用ストレージの HTTPS 設定を調べ、継続中の匿名アクセスの不一致を追う。監視用リソースは未検証のままなので、確認が必要なら別途テストを計画する。
+
+| 区分 | 件数 | 前回 → 今回 | この例での確認箇所 |
+| --- | ---: | --- | --- |
+| 新たな不一致 | 1 | PASS → FAIL | `storage-app` の `/properties/supportsHttpsTrafficOnly` |
+| 継続中の不一致 | 1 | FAIL → FAIL | 同じリソースの `/properties/allowBlobPublicAccess` |
+| 解消 | 1 | FAIL → PASS | 追加確認 `TAG-001` が管理担当者タグを確認できた |
+| 継続合格 | 5 | PASS → PASS | リージョンや監査ログの設定など |
+| 比較不能 | 1 | SKIP → SKIP | `network-monitor` は両方で除外 |
+
+### 入力の選び方
+
+- 比較する順に `test --evidence` のファイルを2件指定する。`test --format json` 単体や `diff --evidence` は入力に使えない。既存の 1.2.0 のテスト証跡も使える。
+- 両方に使った設計を `--design` に渡す。設計を改訂した場合は `--previous-design old.yaml --design new.yaml` とする。前回の実行時の設計を用意できなければ、解消の判断は保留する。証跡だけでは実行順や元の設計・対応表を証明できない。
+- Azure の証跡同士では、当時のローカル対応表を `--before-bindings before.local.json --after-bindings after.local.json` で指定する。両方省略すると接続先を確認できず比較不能になる。片方のみ、不正な対応表、保存 JSON の証跡への対応表指定はエラー。認証や GET は行わない。
+- 設計差分を調べる場合は [`diff` や `test --baseline`](#変更した設計をレビューする) を使う。比較時に実測値や設定値を読み直すための保存 JSON は不要。
+
+### 比較不能の読み方
+
+[判定規則](adr/0020-result-comparison.md)に従い、前後の論理 ID、パス、追加確認 ID が一致する検査を照合する。JSON の `changes[].reason` で比較不能の理由を確認できる。
+
+| 理由 | 確認すること |
+| --- | --- |
+| `noPreviousCheck` / `noCurrentCheck` | 片側の判定がない。項目の追加・削除、親の不一致、除外や取得失敗を確認する |
+| `notEvaluated` | 片方以上で SKIP または ERROR。実行全体やリソース単位の行は個別の検査と分けて読む |
+| `sourceChanged` / `targetChanged` / `unverifiedBinding` | 取得方法、対象や環境の変更、対応表の不足を確認する |
+| `definitionChanged` | 同じパスでも期待値が変わった |
+| `array` / `protected` / `ambiguous` | 配列・複数候補、保護された項目、重複した判定を確認する。キー付き配列も対象。重複は片側ずつ記載する |
+
+集計は比較表の行数。例えば前回の個別検査3件が今回はリソース全体で除外されると、今回の記録がない3行と除外1行になる。設定値、実測値、対応表の実 ID は表示しない。論理 ID やプロパティ名に秘密を含めず、共有前に確認する。
+
 ## 変更した設計をレビューする
 
 ```sh

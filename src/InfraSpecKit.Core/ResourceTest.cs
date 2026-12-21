@@ -8,14 +8,21 @@ public sealed class ResourceTest
     private readonly JsonElement definition;
     private readonly JsonElement scope;
 
-    private ResourceTest(JsonElement resource, JsonElement target)
+    private ResourceTest(JsonElement resource, JsonElement target, JsonElement metadata)
     {
         definition = resource;
+        Target = target;
+        Project = metadata.GetProperty("project").GetString()!;
+        Environment = metadata.GetProperty("environment").GetString()!;
         scope = target.TryGetProperty("scope", out var fields) ? fields : target;
         Provider = target.GetProperty("provider").GetString()!;
     }
 
     public string Provider { get; }
+    internal JsonElement Definition => definition;
+    internal JsonElement Target { get; }
+    internal string Project { get; }
+    internal string Environment { get; }
     public string Id => definition.GetProperty("id").GetString()!;
     public string Name => definition.GetProperty("name").GetString()!;
     public string Type => definition.GetProperty("type").GetString()!;
@@ -35,7 +42,7 @@ public sealed class ResourceTest
             : null;
         return design.GetProperty("resources").EnumerateArray().Select(resource =>
             new ResourceTest(resource, targets is null ? design.GetProperty("target")
-                : targets[resource.GetProperty("target").GetString()!])).ToArray();
+                : targets[resource.GetProperty("target").GetString()!], design.GetProperty("metadata"))).ToArray();
     }
 
     internal IEnumerable<string> AssertionPaths()

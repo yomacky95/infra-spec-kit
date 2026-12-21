@@ -1,5 +1,15 @@
 # 開発状況
 
+## 2026-12-21 — 1.3.0 向けのテスト実行結果比較
+
+1.2.0 の `diff` と `test --baseline` は設計の変更を扱い、過去の判定は読み込まなかった。テスト証跡には設定値や接続先がないため、同じ論理 ID とパスだけでは対象変更と修正を見分けられなかった。
+
+- [#126](https://github.com/yomacky95/infra-spec-kit/issues/126) で既存の証跡と各時点の設計を照合する処理を Core に追加した。[ADR 0020](adr/0020-result-comparison.md) に対応付けの条件と、配列・保護項目・未記録を比較不能とする理由を記載した。
+- [#127](https://github.com/yomacky95/infra-spec-kit/issues/127) で [`compare-results`](cli-reference.md#テスト実行結果の比較) を追加した。テキスト・JSON・日本語 HTML で変化を確認できる。既存のコマンドと証跡形式は維持した。
+- [#128](https://github.com/yomacky95/infra-spec-kit/issues/128) の[演習](review.md#前回と今回のテスト結果を比較する)で新規・継続・解消・比較不能が各1件、継続合格5件になった。配布検査にも同じ演習と比較 JSON の照合を追加した。
+
+Release ビルド、全532テスト、書式、依存台帳47件、リリース手順の検査に成功した。1.2.0 の Tool と単体版で保存した証跡も読み込めた。Azure は架空の対応表で確認し、実際の認証や通信は行っていない。入力と実行順は利用者が管理する。公開版は 1.2.0。
+
 ## 2026-12-21 — 1.2.0 の公開と実物検証
 
 [公開準備 #122](https://github.com/yomacky95/infra-spec-kit/issues/122) 後、[タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/50799971708)（`6795ff3`）で6環境の検査と両配布先への公開が成功した。[#124](https://github.com/yomacky95/infra-spec-kit/issues/124) で公開物を取得し、利用手順を 1.2.0 に更新した。
