@@ -1,5 +1,13 @@
 # 変更履歴
 
+## 1.2.0（未リリース）
+
+- Excel の設定表をリソース単位で印刷できるようにした。同じ種別を1シートにまとめ、長い表の続きにもリソース名、論理 ID、指定された管理対象と列見出しを表示する。A4 横向きで、塗りつぶしを外しても太字と罫線で見出しを区別できる。
+- 設計理由や備考などの長文を分割した。変更履歴の各段落から、詳細番号と版（未指定なら日付）を確認し、一覧の該当行へ戻れる。
+- **1.1.0 からの移行**　設計 YAML、カタログ、保存 JSON、Azure 対応表は変換不要。CLI の引数・判定規則・終了コード・JSON 形式に変更はない。Excel の行番号やページ数が変わるため、固定セルを参照する集計や独自の印刷設定は見直す。極端に長い設定値は数式バーでも確認する。
+- `dnx` は `infraspeckit@1.2.0` を指定し、グローバルツールは `dotnet tool update --global infraspeckit --version 1.2.0` で更新する。単体版は ZIP の SHA-256 を照合後、新しいフォルダーに展開する。
+- .NET Tool は .NET 10 SDK を使用する。単体版の正式対応は Ubuntu 24.04（glibc 2.39）の x64・Arm64。Windows・macOS の x64・Arm64 は参考配布で、配布用のコード署名・公証は行っていない。
+
 ## 1.1.0
 
 2026-12-21 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.1.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.1.0)
