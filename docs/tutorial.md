@@ -2,7 +2,7 @@
 
 注文受付の設計で合格と不一致を試し、設定項目に日本語の名前を付けて Excel と HTML を作ります。後半は販売管理システムの匿名サンプルを使って、不一致の調査と再テストを行います。Azure には接続しません。
 
-[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.1.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.1.0` で始まることを確認します。
+[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.2.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.2.0+6795ff3` で始まることを確認します。
 
 ## AI エージェントにパラシを依頼する場合
 
@@ -89,7 +89,7 @@ infraspeckit validate demo/design.yaml --catalog demo/orders.yaml --format json
 
 ## 準備
 
-[1.1.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.1.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
+[1.2.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.2.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 
@@ -120,6 +120,8 @@ infraspeckit render samples/targets.yaml --catalog samples/catalogs --format tes
 - Excel の「管理対象一覧」で対象を確認し、「リソース一覧」から同じ型の2つのストレージを見比べます。「API参照」で元のパスを確認できます。
 - HTML 設計書の「要件対応表」から `SEC-001` をたどると、業務データと監査ログの該当箇所へ移動できます。
 - テスト仕様書の `TAG-001` はまだ未実行です。次の手順で保存 JSON を照合します。
+
+「ストレージ アカウント」シートの印刷プレビューを開き、業務データの `storage-app` と監査ログの `storage-logs` が別々のページにあることを確認します。監査ログのページでは、管理対象「監査ログ」、リソース名 `stsamplelogs001` と「最小 TLS バージョン」の設計値 `TLS 1.2` を一緒に読めます。長い設定表は[続きのページにも名前と論理 ID が入ります](cli-reference.md#設定表の印刷)。
 
 未登録パスが表示されたら、カタログがその設定の型や制約を定義しているか確認します。表示名が付いていても型が未定義の場合があります。
 
@@ -219,7 +221,7 @@ infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arr
 
 ## 発展編 既存のカタログを手直しする
 
-1.1.0 の `catalog plan` で設計変更後の編集箇所を確認します。[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.1.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
+1.2.0 の `catalog plan` で設計変更後の編集箇所を確認します。[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.2.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
 
 ### 1. 変更した設計から不足を探す
 

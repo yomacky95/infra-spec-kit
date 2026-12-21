@@ -1,5 +1,13 @@
 # 開発状況
 
+## 2026-12-21 — 1.2.0 の公開と実物検証
+
+[公開準備 #122](https://github.com/yomacky95/infra-spec-kit/issues/122) 後、[タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/50799971708)（`6795ff3`）で6環境の検査と両配布先への公開が成功した。[#124](https://github.com/yomacky95/infra-spec-kit/issues/124) で公開物を取得し、利用手順を 1.2.0 に更新した。
+
+- [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.2.0) の所有者と署名を確認し、署名を除く59ファイルが候補と一致した。[GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.2.0) の添付9件とリリースノートを候補と照合し、ソース ZIP のサンプルとプロバイダー定義27ファイルもタグと照合した。
+- 公開後の実行確認は Windows x64 で行った。`dnx`、隔離したグローバルツール、単体版で Skill 導入、初回の2件合格、表示名の編集、Excel・HTML 出力、期待どおりの1件不一致を確認した。
+- [チュートリアル](tutorial.md#2-設計レビュー用の資料を作る)のストレージ2件は印刷範囲が分かれ、Tool と単体版の証跡も一致した（合格6、不一致2、エラー0、除外1）。公開後はブックの構造を検査した。実際の Excel での印刷確認は[公開前の記録](workflow-acceptance.md#120-向けの印刷確認)を参照。Azure には接続していない。
+
 ## 2026-12-21 — 1.2.0 の公開準備
 
 [#122](https://github.com/yomacky95/infra-spec-kit/issues/122) で本体と[同梱 README](../packaging/README.md) を 1.2.0 にそろえ、[変更履歴](../CHANGELOG.md) に Excel の印刷範囲、長文の表示と移行時の注意点を記載した。同梱例では業務データと監査ログを別ページで確認できる。
