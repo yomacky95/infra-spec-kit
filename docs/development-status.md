@@ -1,5 +1,13 @@
 # 開発状況
 
+## 2026-12-21 — 1.1.0 の公開と実物検証
+
+[公開前検査 #114](https://github.com/yomacky95/infra-spec-kit/issues/114) を通過した `aaeb3cd` に `v1.1.0` を付け、[タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/50654960822) で全507テストと6環境の配布検査に成功した。両配布先の承認後に [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.1.0) と [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.1.0) から取得し、[#116](https://github.com/yomacky95/infra-spec-kit/issues/116) で公開版の案内を更新した。公開日は日本時間で記録した。
+
+- 成果物 `17378435085` とリリースノート、添付9件、SHA256SUMS の8件を照合した。NuGet.org の所有者とリポジトリ署名を確認し、署名を除く59ファイルが候補と一致した。ソース ZIP のサンプルとプロバイダー定義27件もタグと一致した。
+- Windows x64 で公開版の `dnx`、隔離したグローバルツール、単体版を実行した。初回の2件合格と、保存データのコピーを変えた1件合格・1件不一致、Excel と HTML、Skill の導入を確認した。
+- [カタログの編集演習](tutorial.md#発展編-既存のカタログを手直しする)では追加候補が2件から0件に変わり、API 未登録は2件のまま。編集前後の3件合格とエビデンスが一致した。公開後の実行検査は Windows x64 に限り、Azure には接続していない。
+
 ## 2026-12-21 — 1.1.0 の公開準備
 
 [#114](https://github.com/yomacky95/infra-spec-kit/issues/114) で本体と[同梱 README](../packaging/README.md) の版を 1.1.0 にそろえ、[変更履歴](../CHANGELOG.md) に `catalog plan` の用途、終了コードと 1.0.0 からの移行方法を記載した。同梱例ではひな形と編集後のカタログを同じ設計に対して検査する。

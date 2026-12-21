@@ -2,7 +2,7 @@
 
 [CLI 1.0 の互換性](compatibility.md)に、各操作の既定値、終了コード、出力の読み分けと検証例をまとめています。
 
-[`catalog plan`](#表示カタログの編集箇所を確認する) は開発版の機能です。公開版 1.0.0 では `catalog coverage` で表示名の不足を確認できます。
+[`catalog plan`](#表示カタログの編集箇所を確認する) は 1.1.0 から使えます。1.0.0 では `catalog coverage` で表示名の不足を確認できます。
 
 ```text
 infraspeckit init [--output <directory>]
@@ -125,12 +125,12 @@ infraspeckit catalog coverage samples/starter.yaml --catalog samples/display-cat
 
 ## 表示カタログの編集箇所を確認する
 
-**開発版（未リリース）**。設計を変更した後、既存のカタログのどこに日本語名を補うかを標準出力で確認できる。ローカルの設計とカタログを読み取るだけで、ファイルの生成・変更やクラウドへの接続は行わない。
+設計を変更した後、既存のカタログのどこに日本語名を補うかを標準出力で確認できる。ローカルの設計とカタログを読み取るだけで、ファイルの生成・変更やクラウドへの接続は行わない。
 
-リポジトリのルートで次を実行する。
+[サンプルの準備](../README.md#目的別の使い方)を済ませ、`samples` があるフォルダーで次を実行する。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- catalog plan samples/widgets.yaml --catalog samples/catalogs --catalog-version 2026.12
+infraspeckit catalog plan samples/widgets.yaml --catalog samples/catalogs --catalog-version 2026.12
 ```
 
 ```text
