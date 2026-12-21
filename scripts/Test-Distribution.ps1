@@ -220,6 +220,7 @@ function Test-OfflineDemo([string]$Name, [string]$Program, [string[]]$Prefix, [s
         if ($sheets.Count -ne 6 -or $sheets[1].GetAttribute('name') -cne '変更履歴' -or
             $sheets[4].GetAttribute('name') -cne 'ストレージ アカウント') { throw "$Name workbook mismatch." }
     } finally { $zip.Dispose() }
+    Test-ParameterPages $Name $Program $Prefix
     $design = Get-Content -LiteralPath "$work/$Name.html" -Raw -Encoding utf8
     $tests = Get-Content -LiteralPath "$work/$Name-tests.html" -Raw -Encoding utf8
     if (!$design.Contains('インフラ設計書') -or !$tests.Contains('テスト仕様書') -or
@@ -227,6 +228,27 @@ function Test-OfflineDemo([string]$Name, [string]$Program, [string[]]$Prefix, [s
         throw "$Name HTML documents mismatch."
     }
     Write-Host "$Name passed JSON, exit codes 0/1/2, offline comparison, XLSX and HTML checks."
+}
+
+function Test-ParameterPages([string]$Name, [string]$Program, [string[]]$Prefix) {
+    $file = "$Name-targets.xlsx"
+    $null = & $Program @Prefix render targets.yaml --catalog storage.catalog.yaml --output $file
+    if ($LASTEXITCODE) { throw "$Name failed to render the multi-target workbook." }
+    $zip = [IO.Compression.ZipFile]::OpenRead("$work/$file")
+    try {
+        $reader = [IO.StreamReader]::new($zip.GetEntry('xl/workbook.xml').Open())
+        try { $names = ([xml]$reader.ReadToEnd()).workbook.definedNames.definedName } finally { $reader.Dispose() }
+    } finally { $zip.Dispose() }
+    $area = $names | Where-Object { $_.name -ceq '_xlnm.Print_Area' -and $_.InnerText.Contains('ストレージ アカウント') }
+    $pages = $area.InnerText -split ','
+    if ($pages.Count -ne 2) { throw "$Name expected separate print areas for the two storage accounts." }
+    $rows = & "$PSScriptRoot/Read-WorkbookForDistribution.ps1" $file
+    $ids = 'storage-app','storage-logs'
+    for ($i = 0; $i -lt $ids.Count; $i++) {
+        if ($pages[$i] -notmatch '\$A\$(\d+):\$D\$\d+$') { throw "$Name invalid parameter area." }
+        $first = $Matches[1]
+        if (!($rows -clike "A$first=リソース名*D$first=$($ids[$i])")) { throw "$Name missing identity on parameter page." }
+    }
 }
 
 function Test-ArrayReview([string]$Name, [string]$Program, [string[]]$Prefix) {

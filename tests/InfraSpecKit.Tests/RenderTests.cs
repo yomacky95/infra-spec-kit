@@ -147,6 +147,8 @@ public sealed class RenderTests : IDisposable
         Assert.Contains("A9", sheet.Cell("E4").GetHyperlink().InternalAddress);
         Assert.Contains("A4", sheet.Cell("E9").GetHyperlink().InternalAddress);
         Assert.Contains("最小 TLS", sheet.Cell("B10").GetString());
+        Assert.Contains("版 1.3", sheet.Cell("A10").GetString());
+        Assert.Equal(sheet.Cell("E9").GetHyperlink().InternalAddress, sheet.Cell("A10").GetHyperlink().InternalAddress);
         Assert.False(sheet.Cell("E5").HasHyperlink);
         Assert.Equal("2026-11-05", sheet.Cell("A7").GetString());
     }
@@ -187,7 +189,57 @@ public sealed class RenderTests : IDisposable
         Assert.Equal(summary, sheet.Cell("B8").GetString());
         var rows = sheet.RowsUsed().Where(r => r.RowNumber() >= 9).ToArray();
         Assert.All(rows, r => Assert.True(r.Height < 400));
+        Assert.All(rows, r => Assert.EndsWith("2024-02-29", r.Cell(1).GetString()));
+        Assert.All(rows.Skip(1), r => Assert.Contains("続き", r.Cell(1).GetString()));
         Assert.Equal(details, string.Concat(rows.Select(r => r.Cell(2).GetString())));
+    }
+
+    [Fact]
+    public void HistoryKeepsHeadingsWithTextAndSeparatesPrintAreas()
+    {
+        string lines = string.Join("\n", Enumerable.Range(1, 36).Select(i => $"      第{i}行"));
+        string yaml = File.ReadAllText(Sample("change-history.yaml")).ReplaceLineEndings("\n")
+            .Replace("\ntargets:", $"\n{lines}\ntargets:");
+        Render(Input("pages.yaml", yaml), 0);
+        using var book = new XLWorkbook(Output);
+        var sheet = book.Worksheet("変更履歴");
+        var pages = sheet.PageSetup.PrintAreas.ToArray();
+        Assert.True(pages.Length > 1);
+        Assert.Equal(sheet.RowsUsed().Skip(2).Select(r => r.RowNumber()),
+            pages.SelectMany(page => page.RowsUsed()).Select(r => r.RowNumber()));
+        for (int i = 1; i < pages.Length; i++)
+            Assert.True(pages[i].FirstRow().RowNumber() > pages[i - 1].LastRow().RowNumber() + 1);
+        var headings = sheet.RowsUsed().Where(r => r.Cell(5).GetString().EndsWith("一覧へ", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(2, headings.Length);
+        foreach (var heading in headings)
+        {
+            var area = Assert.Single(pages, p => p.Contains(heading.Cell(1)));
+            var paragraph = sheet.Cell(heading.RowNumber() + 1, 1);
+            Assert.True(area.Contains(paragraph));
+            Assert.Equal(heading.Cell(5).GetHyperlink().InternalAddress, paragraph.GetHyperlink().InternalAddress);
+        }
+    }
+
+    [Fact]
+    public void SameDayHistoryWithoutVersionsHasDistinctReferencesOnPaper()
+    {
+        string yaml = File.ReadAllText(Sample("widgets.yaml")) + """
+
+            changeHistory:
+              - {date: 2024-02-29, summary: first, details: one}
+              - {date: 2024-02-29, summary: second, details: two}
+            """;
+        Render(Input("same-day.yaml", yaml), 0);
+        using var book = new XLWorkbook(Output);
+        var sheet = book.Worksheet("変更履歴");
+        for (int i = 0; i < 2; i++)
+        {
+            var index = sheet.Cell(4 + i, 5);
+            var body = sheet.Cell(8 + 3 * i, 1);
+            Assert.Equal($"詳細 {i + 1}", index.GetString());
+            Assert.Contains(index.GetString(), body.GetString());
+            Assert.EndsWith("A" + (4 + i), body.GetHyperlink().InternalAddress);
+        }
     }
 
     [Fact]
