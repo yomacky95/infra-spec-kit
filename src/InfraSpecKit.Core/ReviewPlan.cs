@@ -87,7 +87,7 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
     private static JsonElement Target(JsonElement root, JsonElement item, Dictionary<string, JsonElement> targets) =>
         item.TryGetProperty("target", out var reference) ? targets[reference.GetString()!] : root.GetProperty("target");
 
-    private static string[]? Requirements(JsonElement resource)
+    internal static string[]? Requirements(JsonElement resource)
     {
         if (resource.ValueKind == JsonValueKind.Undefined)
             return null;

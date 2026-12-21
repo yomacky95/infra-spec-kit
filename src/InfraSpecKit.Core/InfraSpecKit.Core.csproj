@@ -5,6 +5,8 @@
     <PackageReference Include="JsonSchema.Net" />
     <PackageReference Include="JsonPointer.Net" />
     <PackageReference Include="JsonPath.Net" />
+    <EmbeddedResource Include="../../schemas/evidence.schema.json" LogicalName="evidence.schema.json" />
+    <EmbeddedResource Include="../../schemas/test-result.schema.json" LogicalName="test-result.schema.json" />
     <EmbeddedResource Include="../../schemas/specification.schema.json" LogicalName="specification.schema.json" />
     <EmbeddedResource Include="../../schemas/catalog.schema.json" LogicalName="catalog.schema.json" />
     <EmbeddedResource Include="../../schemas/provider.schema.json" LogicalName="provider.schema.json" />

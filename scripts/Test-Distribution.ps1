@@ -202,6 +202,17 @@ function Test-OfflineDemo([string]$Name, [string]$Program, [string[]]$Prefix, [s
         if (!$html.Contains($item)) { throw "$Name missing $item in review." }
     }
     if ($html -cmatch 'Standard_ZRS|許可しない|stsampleapp001') { throw "$Name disclosed design values in review." }
+    $null = & $Program @Prefix test targets.yaml --snapshot targets-next.json --evidence "$Name-next.json"
+    if ($LASTEXITCODE -ne 1) { throw "$Name failed the second comparison fixture." }
+    $comparison = & $Program @Prefix compare-results "$Name-evidence.json" "$Name-next.json" --design targets.yaml --format json --report "$Name-comparison.html"
+    if ($LASTEXITCODE -ne 1) { throw "$Name failed recorded results comparison." }
+    $summary = ($comparison | ConvertFrom-Json).summary
+    if ($summary.newFailures -ne 1 -or $summary.continuingFailures -ne 1 -or $summary.resolved -ne 1 -or
+        $summary.unchangedPasses -ne 5 -or $summary.incomparable -ne 1 -or
+        !(Select-String -LiteralPath "$Name-comparison.html" -SimpleMatch 'TAG-001' -Quiet)) {
+        throw "$Name failed the comparison summary or HTML."
+    }
+    $comparison | Set-Content -LiteralPath "$Name-comparison.json" -Encoding utf8NoBOM
     $null = & $Program @Prefix diff change-history.yaml targets.yaml --evidence "$Name-diff.json"
     if ($LASTEXITCODE -ne 0) { throw "$Name failed design comparison." }
     & "$PSScriptRoot/Test-DesignDiffDistribution.ps1" -Diff "$Name-diff.json" -Review "$Name-evidence.json"
@@ -305,7 +316,7 @@ function Test-InstalledTool {
 }
 
 function Assert-SameResults([string]$Name) {
-    foreach ($file in 'results.txt','evidence.json','diff.json','routes.json','routes-diff.json') {
+    foreach ($file in 'results.txt','evidence.json','comparison.json','diff.json','routes.json','routes-diff.json') {
         if ((Get-FileHash -LiteralPath "$Name-$file").Hash -ne (Get-FileHash -LiteralPath "global-$file").Hash) {
             throw "$Name and installed Tool disagree on $file."
         }
@@ -329,7 +340,7 @@ try {
     }
     foreach ($file in 'widgets.yaml','invalid.yaml','change-history.yaml','catalogs/storage.catalog.yaml',
         'keyed-arrays.yaml','keyed-arrays-before.yaml','offline/keyed-arrays.json','offline/widgets.json',
-        'storage.yaml','targets.yaml','offline/storage.json','offline/storage.bindings.json','offline/targets-drift.json') {
+        'storage.yaml','targets.yaml','offline/storage.json','offline/storage.bindings.json','offline/targets-drift.json','offline/targets-next.json') {
         Copy-Item -LiteralPath "$root/samples/$file" -Destination $work
     }
     if ($Mode -eq 'Tool' -or $CompareTool) {
