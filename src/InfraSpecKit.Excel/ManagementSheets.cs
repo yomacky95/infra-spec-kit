@@ -97,6 +97,7 @@ public static partial class ExcelRenderer
             Cell(sheet, row, 5, resource.Id);
         }
         sheet.Range(3, 1, row, 5).SetAutoFilter();
+        sheet.PageSetup.SetRowsToRepeatAtTop(1, 3);
         sheet.SheetView.FreezeRows(3);
     }
 }

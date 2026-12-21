@@ -184,6 +184,31 @@ public sealed class ManagementTargetTests : IDisposable
     }
 
     [Fact]
+    public void ContinuedTableKeepsSecondTargetWhenNamesAreIdentical()
+    {
+        string extra = string.Join("\n", Enumerable.Range(1, 34).Select(i => $"        option{i}: {i}"));
+        string yaml = File.ReadAllText(Sample("targets.yaml")).ReplaceLineEndings("\n")
+            .Replace("stsamplelogs001", "stsampleapp001")
+            .Replace("        minimumTlsVersion:", extra + "\n        adminPassword: hidden-value\n        minimumTlsVersion:");
+        Render(yaml, 0, "--catalog", Sample("catalogs"));
+        using var book = new XLWorkbook(Output);
+        var sheet = book.Worksheet("ストレージ アカウント");
+        var areas = sheet.PageSetup.PrintAreas.Skip(1).ToArray();
+        Assert.True(areas.Length > 1);
+        foreach (var area in areas)
+        {
+            Assert.Equal("storage-logs", area.Cell(1, 4).GetString());
+            Assert.Equal("監査ログ  (audit)", area.Cell(2, 2).GetString());
+            Assert.Equal(book.Worksheet("リソース一覧").Cell("C5").GetHyperlink().InternalAddress,
+                area.Cell(2, 2).GetHyperlink().InternalAddress);
+            Assert.Contains(area.CellsUsed(), c => c.GetString() == "設定の意味");
+            Assert.DoesNotContain(area.CellsUsed(), c => c.GetString() == "storage-app");
+        }
+        Assert.Single(sheet.CellsUsed(), c => c.GetString() == "[MASKED]");
+        Assert.DoesNotContain(book.Worksheets.SelectMany(s => s.CellsUsed()), c => c.GetString().Contains("hidden-value"));
+    }
+
+    [Fact]
     public void OverviewAndInventoryLinkToEachResourceAndScope()
     {
         Render(File.ReadAllText(Sample("targets.yaml")), 0, "--catalog", Sample("catalogs"));
@@ -202,5 +227,23 @@ public sealed class ManagementTargetTests : IDisposable
         var storage = book.Worksheet("ストレージ アカウント");
         Assert.Contains(storage.CellsUsed(), c => c.GetString() == "rg-monitoring");
         Assert.Contains(storage.CellsUsed(), c => c.GetString() == "rg-data");
+        Assert.Equal(3, list.PageSetup.LastRowToRepeatAtTop);
+        var areas = storage.PageSetup.PrintAreas.ToArray();
+        Assert.Equal(2, areas.Length);
+        for (int i = 0; i < areas.Length; i++)
+        {
+            var area = areas[i];
+            string id = i == 0 ? "storage-app" : "storage-logs";
+            Assert.Equal(id, area.Cell(1, 4).GetString());
+            Assert.Equal(list.Cell(4 + i, 1).GetString(), area.Cell(1, 2).GetString());
+            Assert.Equal(list.Cell(4 + i, 3).GetHyperlink().InternalAddress, area.Cell(2, 2).GetHyperlink().InternalAddress);
+            string address = list.Cell(4 + i, 2).GetHyperlink().InternalAddress;
+            Assert.EndsWith("A" + area.FirstRow().RowNumber(), address);
+            var links = book.Worksheet("API参照").RowsUsed().Where(r => r.Cell(1).GetString() == id).ToArray();
+            Assert.Equal(i == 0 ? 4 : 3, links.Length);
+            Assert.All(links, r => Assert.Equal(address, r.Cell(1).GetHyperlink().InternalAddress));
+            Assert.Contains(area.CellsUsed(), c => c.GetString() == "設定の意味");
+            Assert.Contains(area.CellsUsed(), c => c.GetString() == (i == 0 ? "許可しない" : "TLS 1.2"));
+        }
     }
 }

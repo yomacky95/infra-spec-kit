@@ -7,6 +7,10 @@ namespace InfraSpecKit.Excel;
 
 public static partial class ExcelRenderer
 {
+    // A4 landscape is about 595 pt high. Reserve 67 pt for the two print titles.
+    // Excel scales each area to fit the actual margins and printer.
+    private const int PageBodyHeight = 528;
+
     // Keep every foreground legible when a previewer drops cell fills.
     private static readonly XLColor Ink = XLColor.FromHtml("#182F4A");
     private static readonly XLColor Accent = XLColor.FromHtml("#12537D");
@@ -151,90 +155,8 @@ public static partial class ExcelRenderer
             Cell(sheet, row, 5, "").Value = r.Parameters.Count;
         }
         sheet.Range(7, 1, row, 5).SetAutoFilter();
+        sheet.PageSetup.SetRowsToRepeatAtTop(7, 7);
         sheet.SheetView.FreezeRows(7);
-    }
-
-    private static void Details(IXLWorksheet sheet, string title, Design design,
-        DesignResource[] resources, Dictionary<string, IXLCell> targets, Dictionary<DesignTarget, IXLCell> locations)
-    {
-        bool explain = resources.Any(r => r.Parameters.Any(p => p.Description.Length > 0));
-        int last = explain ? 4 : 3;
-        Setup(sheet, explain ? [21, 36, 32, 48] : [24, 50, 43]);
-        Title(sheet, title, 2);
-        if (explain)
-        {
-            Field(sheet, 2, 1, "プロジェクト", design.Project, 2);
-            Field(sheet, 2, 3, "対象環境", design.Environment, 4);
-        }
-        else
-            Field(sheet, 2, 1, "プロジェクト・環境", design.Project + "  /  " + design.Environment, last);
-        int row = 3;
-        foreach (var r in resources)
-        {
-            if (row > 3)
-                sheet.Row(row++).Height = 16;
-            targets.Add(r.Id, sheet.Cell(row, 1));
-            Field(sheet, row, 1, "リソース名", r.Name, explain ? 2 : 3);
-            sheet.Cell(row, 2).Style.Font.Bold = true;
-            if (explain)
-                Field(sheet, row, 3, "論理 ID", r.Id, 4);
-            row++;
-            if (!explain)
-                Field(sheet, row++, 1, "論理 ID", r.Id, last);
-            if (r.Target is { } target)
-            {
-                Field(sheet, row, 1, "管理対象", TargetLabel(target), last);
-                SetLink(sheet.Cell(row++, 2), locations[target]);
-                foreach (var field in target.Fields)
-                    Field(sheet, row++, 1, field.Label, field.Value, last);
-            }
-            foreach (var (name, value) in new[] { ("用途", r.Purpose), ("設計理由", r.Rationale),
-                         ("関連要件 ID", r.Requirements), ("備考", r.Notes) })
-                if (value.Length > 0)
-                    Field(sheet, row++, 1, name, value, last);
-
-            if (r.ArrayRules.Count > 0)
-            {
-                sheet.Row(row++).Height = 9;
-                Headings(sheet, row, "配列の照合規則", "対象パス");
-                Cell(sheet, row++, 3, "照合キー", last, bold: true).Style.Fill.BackgroundColor = Header;
-                foreach (var rule in r.ArrayRules)
-                {
-                    Cell(sheet, row, 1, "順序不問", bold: true);
-                    Cell(sheet, row, 2, rule.Path);
-                    Cell(sheet, row++, 3, rule.Key, last, bold: true);
-                }
-                Cell(sheet, row++, 1, "一意の文字列キーで照合します。指定のない配列は順序も検査します。", last);
-            }
-
-            sheet.Row(row++).Height = 9;
-            Headings(sheet, row++, explain ? ["分類", "設定項目", "設計値", "設定の意味"] : ["分類", "設定項目", "設計値"]);
-            string? category = null;
-            foreach (var p in r.Parameters)
-            {
-                var group = Cell(sheet, row, 1, p.Category, bold: true);
-                group.Style.Fill.BackgroundColor = Subtle;
-                group.Style.Font.FontColor = Accent;
-                Cell(sheet, row, 2, p.Name);
-                var value = Cell(sheet, row, 3, p.DisplayValue, bold: true);
-                value.Style.Fill.BackgroundColor = ValueFill;
-                value.Style.Font.FontColor = ValueInk;
-                if (explain)
-                    Cell(sheet, row, 4, p.Description);
-                if (category is not null && category != p.Category)
-                {
-                    var border = sheet.Range(row, 1, row, last).Style.Border;
-                    border.TopBorder = XLBorderStyleValues.Thin;
-                    border.TopBorderColor = Rule;
-                }
-                category = p.Category;
-                row++;
-            }
-        }
-        // Keep short multi-target tables together on paper, without shrinking long lists.
-        if (design.Targets.Count > 0 && sheet.Rows(1, row - 1).Sum(r => r.Height) <= 760)
-            sheet.PageSetup.FitToPages(1, 1);
-        sheet.SheetView.FreezeRows(1);
     }
 
     private static void Reference(IXLWorksheet sheet, Design design, Dictionary<string, IXLCell> targets,
@@ -262,6 +184,7 @@ public static partial class ExcelRenderer
             }
         }
         sheet.Range(3, 1, row, 7).SetAutoFilter();
+        sheet.PageSetup.SetRowsToRepeatAtTop(1, 3);
         sheet.SheetView.FreezeRows(3);
     }
 
@@ -271,6 +194,7 @@ public static partial class ExcelRenderer
         sheet.TabColor = ValueInk;
         sheet.SheetView.ZoomScale = 90;
         sheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
+        sheet.PageSetup.PaperSize = XLPaperSize.A4Paper;
         sheet.PageSetup.FitToPages(1, 0);
         sheet.PageSetup.SetRowsToRepeatAtTop(1, 1);
         for (int i = 0; i < widths.Length; i++)
@@ -290,11 +214,19 @@ public static partial class ExcelRenderer
         Cell(sheet, row, start + 1, text, end);
     }
 
+    private const int HeadingHeight = 29;
+
     private static void Headings(IXLWorksheet sheet, int row, params string[] labels)
     {
         for (int i = 0; i < labels.Length; i++)
-            Cell(sheet, row, i + 1, labels[i], bold: true).Style.Fill.BackgroundColor = Header;
-        sheet.Row(row).Height = Math.Max(29, sheet.Row(row).Height);
+            Heading(Cell(sheet, row, i + 1, labels[i], bold: true));
+        sheet.Row(row).Height = Math.Max(HeadingHeight, sheet.Row(row).Height);
+    }
+
+    private static void Heading(IXLCell cell)
+    {
+        cell.Style.Fill.BackgroundColor = Header;
+        cell.Style.Border.BottomBorderColor = Accent;
     }
 
     private static void Link(IXLCell cell, IXLCell target, string? text = null)
@@ -330,9 +262,14 @@ public static partial class ExcelRenderer
         style.Font.FontColor = Ink;
         style.Border.BottomBorder = XLBorderStyleValues.Thin;
         style.Border.BottomBorderColor = XLColor.FromHtml("#DCE5ED");
+        sheet.Row(row).Height = Math.Max(sheet.Row(row).Height, TextHeight(sheet, column, last, text));
+        return cell;
+    }
+
+    private static double TextHeight(IXLWorksheet sheet, int column, int last, string text)
+    {
         int width = (int)sheet.Columns(column, last).Sum(c => c.Width) - 4;
         int lines = text.Split('\n').Sum(s => 1 + s.Sum(c => c > 127 ? 2 : 1) / width);
-        sheet.Row(row).Height = Math.Max(sheet.Row(row).Height, Math.Min(400, 10 + lines * 18));
-        return cell;
+        return Math.Min(400, 10 + lines * 18);
     }
 }

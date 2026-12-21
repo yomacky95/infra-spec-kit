@@ -1,5 +1,15 @@
 # 開発状況
 
+## 2026-12-21 — 1.2.0 向け Excel パラメーターシート
+
+1.1.0 の設定表は同じ種別を縦に並べ、印刷時に種別名だけを繰り返していた。2件目の名前と値が別ページになる現象を再現した。設計理由は1セルに入り、長文の変更履歴は続きの行だけでは改訂を見分けにくかった。
+
+- [#118](https://github.com/yomacky95/infra-spec-kit/issues/118) で種別単位のシートを維持し、リソースごとに印刷範囲を分けた。長い表は続きにも名前・論理 ID・管理対象と列見出しを載せる。[印刷の設計判断](adr/0007-excel-rendering.md)は Excel 出力層に限定した。
+- [#119](https://github.com/yomacky95/infra-spec-kit/issues/119) で長文を段落に分け、変更履歴には一覧に戻れる番号と版または日付を添えた。白地で判別できるよう罫線と太字を使う。
+- [#120](https://github.com/yomacky95/infra-spec-kit/issues/120) で [Excel から出力した PDF](workflow-acceptance.md#120-向けの印刷確認) とブックの内容を確認した。Release ビルド、全516テスト、書式、依存台帳47件、リリース手順の検査に成功。配布検査に2件の印刷範囲の照合を追加した。
+
+YAML、カタログ、比較結果と CLI の指定方法に変更はない。極端に長い設定値は印刷時に見切れる場合がある。Azure には接続していない。公開版は引き続き 1.1.0。
+
 ## 2026-12-21 — 1.1.0 の公開と実物検証
 
 [公開前検査 #114](https://github.com/yomacky95/infra-spec-kit/issues/114) を通過した `aaeb3cd` に `v1.1.0` を付け、[タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/50654960822) で全507テストと6環境の配布検査に成功した。両配布先の承認後に [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.1.0) と [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.1.0) から取得し、[#116](https://github.com/yomacky95/infra-spec-kit/issues/116) で公開版の案内を更新した。公開日は日本時間で記録した。

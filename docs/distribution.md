@@ -82,6 +82,8 @@ pwsh -File scripts/Test-Distribution.ps1 -Mode Native -Rid win-x64 -CompareTool
 
 0.3.1 からは [`skill install`](cli-reference.md#プロジェクトに-skill-を導入する) で Codex、Claude Code、GitHub Copilot の各導入先に Skill と参照資料を展開する。Codex 専用のメタデータの有無と、同梱のストレージ設計と保存 JSON でテストが合格することを確認する。各導入先で SKILL.md を編集した後、再導入が終了 2 で拒否され、編集内容が残ることも確認する。
 
+1.2.0 向けの検査では、各形式で `targets.yaml` と Storage のカタログから Excel を生成する。ブックの印刷範囲を読み、同じシートに2つの範囲があり、それぞれの先頭行に `storage-app` と `storage-logs` があることを確かめる。[実際の印刷確認](workflow-acceptance.md#120-向けの印刷確認)は別途行う。
+
 0.3.0 からは [`catalog scaffold`](cli-reference.md#表示カタログのひな形を生成する) の出力に同梱 README の YAML 例を反映し、[`catalog coverage`](cli-reference.md#表示名の不足を確認する) の不足2件・終了1から不足0件・終了0への変化を確認する。注文受付と Storage Account の両方で、API 未登録件数と Excel・HTML の表示名と値の組み合わせを照合する。さらに架空の機密項目を加え、ひな形・不足一覧・帳票出力時の診断・帳票に子キーと値が出ないことを確認する。
 
 0.2.0 からは、全形式で実行ファイルの版とコミットをマニフェストに照合し、`init` の再実行拒否と不一致も確認する。配送先の例は並べ替えで6件合格、キー重複で終了2、容量変更で設計差分1件。`diff` と `test --baseline` の設計記録、Excel・HTML 設計書とテスト仕様書の照合規則、実値の非表示を確認する。
