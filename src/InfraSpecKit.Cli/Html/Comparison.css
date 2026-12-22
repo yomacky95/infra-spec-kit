@@ -1,0 +1,7 @@
+.comparison thead th:first-child { width: 40% }
+.comparison thead th:nth-child(2), .comparison thead th:nth-child(3) { width: 20% }
+.comparison td code { display: block }
+@media screen and (max-width: 680px) {
+  .comparison td:nth-child(2)::before { content: "前回　" }
+  .comparison td:nth-child(3)::before { content: "今回　" }
+}

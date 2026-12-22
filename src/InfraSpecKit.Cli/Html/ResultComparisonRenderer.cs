@@ -16,7 +16,7 @@ internal static class ResultComparisonRenderer
     {
         using var output = new StreamWriter(stream, new UTF8Encoding(false), leaveOpen: true) { NewLine = "\n" };
         var groups = result.Changes.ToLookup(c => c.Kind);
-        Head(output, "テスト実行結果の比較 | InfraSpecKit");
+        Head(output, "テスト実行結果の比較 | InfraSpecKit", comparison: true);
         output.WriteLine("""
             <body id="top" class="review comparison">
             <header><div class="wrap bar"><b class="brand"><i aria-hidden="true"></i>InfraSpecKit</b>
