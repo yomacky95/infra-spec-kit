@@ -19,9 +19,17 @@ internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
     internal static string H(string text) => WebUtility.HtmlEncode(text.ReplaceLineEndings("\n"));
     private static string Number(int index) => (index + 1).ToString("D2", CultureInfo.InvariantCulture);
 
-    internal static void Head(TextWriter output, string title)
+    private static string ReadCss(string resource)
     {
-        using var css = new StreamReader(typeof(HtmlRenderer).Assembly.GetManifestResourceStream("Report.css")!);
+        using var css = new StreamReader(typeof(HtmlRenderer).Assembly.GetManifestResourceStream(resource)!);
+        return css.ReadToEnd().ReplaceLineEndings("\n");
+    }
+
+    internal static void Head(TextWriter output, string title, bool comparison = false)
+    {
+        var styles = ReadCss("Report.css");
+        if (comparison)
+            styles += ReadCss("Comparison.css");
         output.WriteLine($"""
             <!DOCTYPE html>
             <html lang="ja">
@@ -30,7 +38,7 @@ internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
             <meta name="viewport" content="width=device-width, initial-scale=1" />
             <title>{H(title)}</title>
-            <style>{css.ReadToEnd().ReplaceLineEndings("\n")}</style>
+            <style>{styles}</style>
             </head>
             """);
     }

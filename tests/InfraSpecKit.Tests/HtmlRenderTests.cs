@@ -62,6 +62,7 @@ public sealed class HtmlRenderTests : IDisposable
         string html = File.ReadAllText(PathTo("a.html"));
         Assert.DoesNotContain("\r", html);
         var doc = XDocument.Parse(html);
+        Assert.DoesNotContain(".comparison", Assert.Single(doc.Descendants("style")).Value);
         Assert.Equal(catalog, json.Contains("/properties/featureEnabled"));
         Assert.Equal(catalog, doc.Root!.Value.Contains("容量"));
         var rows = Section(doc, "r01").Descendants("tbody").Single().Elements("tr").ToArray();

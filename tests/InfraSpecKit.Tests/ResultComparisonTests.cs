@@ -71,6 +71,10 @@ public sealed class ResultComparisonTests : IDisposable
         Assert.DoesNotContain("japaneast", text + json);
         var content = File.ReadAllText(html);
         var report = XDocument.Parse(content);
+        var css = Assert.Single(report.Descendants("style")).Value;
+        Assert.Contains(".comparison thead", css);
+        Assert.Contains(".comparison td:nth-child(2)::before", css);
+        Assert.Contains(".comparison td:nth-child(3)::before", css);
         Assert.Empty(report.Descendants("script"));
         Assert.Contains("新たな不一致", content);
         Assert.Contains("TAG-001", content);
