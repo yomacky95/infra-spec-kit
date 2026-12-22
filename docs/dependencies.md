@@ -49,7 +49,7 @@
 | [System.Memory.Data](https://www.nuget.org/packages/System.Memory.Data/10.0.3) | 10.0.3 | 製品 | 推移 | MIT | バイナリデータ型 |
 | [System.Security.AccessControl](https://www.nuget.org/packages/System.Security.AccessControl/6.0.1) | 6.0.1 | テスト専用 | 推移 | MIT | アクセス制御用の型 |
 | [System.Security.Cryptography.ProtectedData](https://www.nuget.org/packages/System.Security.Cryptography.ProtectedData/4.5.0) | 4.5.0 | 製品 | 推移 | MIT | 認証キャッシュのデータ保護 |
-| [YamlDotNet](https://www.nuget.org/packages/YamlDotNet/18.1.1) | 18.1.1 | 製品 | 直接 | MIT | YAML のイベント解析 |
+| [YamlDotNet](https://www.nuget.org/packages/YamlDotNet/18.1.2) | 18.1.2 | 製品 | 直接 | MIT | YAML のイベント解析 |
 | [xunit.analyzers](https://www.nuget.org/packages/xunit.analyzers/2.4.0) | 2.4.0 | テスト専用 | 推移 | Apache-2.0 | テストコードの静的解析 |
 | [xunit.v3.assert](https://www.nuget.org/packages/xunit.v3.assert/4.0.4) | 4.0.4 | テスト専用 | 推移 | Apache-2.0 | アサーション |
 | [xunit.v3.common](https://www.nuget.org/packages/xunit.v3.common/4.0.4) | 4.0.4 | テスト専用 | 推移 | Apache-2.0 | テストとランナーの共通型 |

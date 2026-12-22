@@ -51,7 +51,7 @@ The standalone archives include Microsoft.NETCore.App for the target operating s
 | System.Memory.Data | 10.0.3 | MIT | [dotnet-runtime](#dotnet-runtime) |
 | System.Security.AccessControl | 6.0.1 | MIT | [dotnet-runtime](#dotnet-runtime) |
 | System.Security.Cryptography.ProtectedData | 4.5.0 | MIT | [dotnet-runtime](#dotnet-runtime) |
-| YamlDotNet | 18.1.1 | MIT | [yaml](#yaml) |
+| YamlDotNet | 18.1.2 | MIT | [yaml](#yaml) |
 | xunit.analyzers | 2.4.0 | Apache-2.0 | [xunit](#xunit) |
 | xunit.v3.assert | 4.0.4 | Apache-2.0 | [xunit](#xunit) |
 | xunit.v3.common | 4.0.4 | Apache-2.0 | [xunit](#xunit) |
@@ -120,10 +120,10 @@ Copyright (c) .NET Foundation and Contributors
 
 ### yaml
 
-[YamlDotNet](https://github.com/aaubry/YamlDotNet/blob/2ed3325a9869c5b7109b7dda0cb17fe4294abbaa/LICENSE.txt) — MIT
+[YamlDotNet](https://github.com/YamlDotNet/YamlDotNet/blob/96e95091cd4f554fe0e6b5adfdd78032aed87272/LICENSE.txt) — MIT
 
 - Copyright (c) 2008, 2009, 2010, 2011, 2012, 2013, 2014 Antoine Aubry and contributors
-- [libyaml](https://github.com/aaubry/YamlDotNet/blob/2ed3325a9869c5b7109b7dda0cb17fe4294abbaa/LICENSE-libyaml) — MIT, Copyright (c) 2006 Kirill Simonov
+- [libyaml](https://github.com/YamlDotNet/YamlDotNet/blob/96e95091cd4f554fe0e6b5adfdd78032aed87272/LICENSE-libyaml) — MIT, Copyright (c) 2006 Kirill Simonov
 
 ### application-insights
 

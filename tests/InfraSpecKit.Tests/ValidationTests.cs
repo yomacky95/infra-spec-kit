@@ -20,6 +20,8 @@ public class ValidationTests
     [InlineData("<<: {a: b}", "ISK103")]
     [InlineData("true: a", "ISK103")]
     [InlineData("[a, b]: 1", "ISK103")]
+    [InlineData("{a: b}: 1", "ISK103")]
+    [InlineData("item: &ref [a, b]", "ISK103")]
     public void RejectsMalformedOrUnsupportedDocuments(string yaml, string code)
     {
         var error = Assert.Single(Validate(yaml).Diagnostics);
