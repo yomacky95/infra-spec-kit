@@ -1,5 +1,14 @@
 # 変更履歴
 
+## 1.3.0（未リリース）
+
+- [`compare-results`](docs/review.md#前回と今回のテスト結果を比較する) を追加した。前回と今回の `test --evidence` を指定すると、新たな不一致・継続中の不一致・解消・継続合格・比較不能をテキスト、JSON、HTML で確認できる。
+- 今回の設計を `--design` に指定する。前回の設計が異なる場合は `--previous-design` に当時の YAML を指定する。Azure 実測の証跡では当時の対応表を `--before-bindings` と `--after-bindings` に渡す。比較はオフラインで行う。対象の変更、配列の要素、除外、取得失敗、片方だけの記録は解消に含めない。
+- YamlDotNet を 18.1.1 から 18.1.2 に更新した。
+- **1.2.0 からの移行**　設計 YAML、カタログ、保存 JSON、Azure 対応表、テスト証跡は変換不要。既存の `test --baseline` は引き続き設計差分を扱う。テスト結果を比較するには当時の設計と証跡を保管する。
+- `dnx` は `infraspeckit@1.3.0` を指定し、グローバルツールは `dotnet tool update --global infraspeckit --version 1.3.0` で更新する。単体版は ZIP の SHA-256 を照合後、新しいフォルダーに展開する。
+- .NET Tool は .NET 10 SDK を使用する。単体版の正式対応は Ubuntu 24.04（glibc 2.39）の x64・Arm64。Windows・macOS の x64・Arm64 は参考配布で、配布用のコード署名・公証は行っていない。
+
 ## 1.2.0
 
 2026-12-21 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.2.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.2.0)
