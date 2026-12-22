@@ -1,5 +1,11 @@
 # 開発状況
 
+## 2026-12-22 — 1.3.0 の公開準備
+
+[#131](https://github.com/yomacky95/infra-spec-kit/issues/131) で本体と[同梱 README](../packaging/README.md) を 1.3.0 にそろえ、[変更履歴](../CHANGELOG.md) に実行結果の比較、YamlDotNet の更新、移行手順を記載した。同梱例では前回の不一致1件が解消し、もう1件は継続合格になることを確認できる。
+
+マージ後の対象コミット、旧版比較、予行演習と公開前検査の結果は #131 に記録する。両配布先で公開物を検証するまで、公開版の案内は 1.2.0 を維持する。
+
 ## 2026-12-22 — YamlDotNet の修正版への更新
 
 [上流の修正版 18.1.2](https://github.com/YamlDotNet/YamlDotNet/releases/tag/v18.1.2) に 18.1.1 から更新した。[YAML 読み込み](../src/InfraSpecKit.Core/YamlReader.cs)は従来どおりイベント単位で処理する。マッピングをキーにした入力とアンカー付きの配列を `ISK103` で拒否する回帰テストを追加した。設計形式と CLI の変更はない。
