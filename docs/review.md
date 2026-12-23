@@ -2,14 +2,14 @@
 
 ## 前回と今回のテスト結果を比較する
 
-1.3.0 向け開発版。例えば、[前回の保存データ](../samples/offline/targets-drift.json)と[今回の保存データ](../samples/offline/targets-next.json)では、どちらも不一致が2件ある。どの設定に変化があったかを、保存した証跡から調べる。
+1.3.0 以降の `compare-results` を使う。例えば、[前回の保存データ](../samples/offline/targets-drift.json)と[今回の保存データ](../samples/offline/targets-next.json)では、どちらも不一致が2件ある。どの設定に変化があったかを、保存した証跡から調べる。
 
-リポジトリ直下で次のコマンドを順番に実行する。3回とも終了 1 が想定どおりの結果。出力先には未使用のファイル名を指定する。
+[CLI をインストール](../README.md#インストール)し、[1.3.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.3.0.zip) を展開して `samples` があるフォルダーで次のコマンドを順番に実行する。3回とも終了 1 が想定どおりの結果。出力先には未使用のファイル名を指定する。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli -- test samples/targets.yaml --snapshot samples/offline/targets-drift.json --evidence reports/before.json
-dotnet run --project src/InfraSpecKit.Cli -- test samples/targets.yaml --snapshot samples/offline/targets-next.json --evidence reports/after.json
-dotnet run --project src/InfraSpecKit.Cli -- compare-results reports/before.json reports/after.json --design samples/targets.yaml --report reports/comparison.html
+infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.json --evidence reports/before.json
+infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-next.json --evidence reports/after.json
+infraspeckit compare-results reports/before.json reports/after.json --design samples/targets.yaml --report reports/comparison.html
 ```
 
 `reports/comparison.html` の「新たな不一致」から確認する。業務データ用ストレージの HTTPS 設定を調べ、継続中の匿名アクセスの不一致を追う。監視用リソースは未検証のままなので、確認が必要なら別途テストを計画する。
