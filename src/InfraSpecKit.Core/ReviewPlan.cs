@@ -6,10 +6,12 @@ public sealed record ReviewResource(string ResourceId, IReadOnlyList<string>? Pr
     IReadOnlyList<string>? Requirements)
 {
     // Presentation metadata stays out of the evidence JSON.
-    internal IReadOnlyDictionary<string, string>? Names { get; init; }
+    internal ReviewFields? Fields { get; init; }
 
-    public string? DisplayName(string path) => Names?.GetValueOrDefault(path);
+    public string? DisplayName(string path) => Fields?.Names.GetValueOrDefault(path);
 }
+
+internal sealed record ReviewFields(IReadOnlyDictionary<string, string> Names, IReadOnlySet<string> Sensitive);
 
 public sealed record DesignDifference(string ResourceId, string Area, string Path, string Kind);
 
@@ -34,7 +36,7 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
         var oldTargets = Index(previous, "targets");
         var newTargets = Index(current, "targets");
         var labels = new HashSet<string>(StringComparer.Ordinal);
-        var names = new Dictionary<Catalog, Dictionary<string, string>>(ReferenceEqualityComparer.Instance);
+        var fields = new Dictionary<Catalog, ReviewFields>(ReferenceEqualityComparer.Instance);
         foreach (var id in after.Keys.Union(before.Keys, StringComparer.Ordinal))
         {
             var label = Redaction.Text(id);
@@ -44,11 +46,11 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
             before.TryGetValue(id, out var old);
             after.TryGetValue(id, out var next);
             var catalog = resolved.GetValueOrDefault(id);
-            if (catalog is not null && !names.ContainsKey(catalog))
-                names.Add(catalog, DisplayNames(catalog));
+            if (catalog is not null && !fields.ContainsKey(catalog))
+                fields.Add(catalog, DisplayFields(catalog));
             resources.Add(new(label, Requirements(old), Requirements(next))
             {
-                Names = catalog is null ? null : names[catalog]
+                Fields = catalog is null ? null : fields[catalog]
             });
             if (changes is null)
                 continue;
@@ -65,7 +67,7 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
         return new(resources, changes);
     }
 
-    private static Dictionary<string, string> DisplayNames(Catalog catalog)
+    private static ReviewFields DisplayFields(Catalog catalog)
     {
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (path, display) in catalog.Display)
@@ -76,7 +78,11 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
                 continue;
             names.Add(path, name);
         }
-        return names;
+        var sensitive = catalog.Properties.Keys.Concat(catalog.Policy.Keys)
+            .Where(catalog.IsSensitive)
+            .Where(path => !Redaction.IsProtectedIdentifier(path) && Redaction.Pointer(path, catalog.IsSensitive) == path)
+            .ToHashSet(StringComparer.Ordinal);
+        return new(names, sensitive);
     }
 
     private static Dictionary<string, JsonElement> Index(JsonElement root, string key) =>
