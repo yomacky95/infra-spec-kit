@@ -2,7 +2,7 @@
 
 注文受付の設計で合格と不一致を試し、設定項目に日本語の名前を付けて Excel と HTML を作ります。後半は販売管理システムの匿名サンプルを使って、不一致の調査と再テストを行います。Azure には接続しません。
 
-[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.3.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.3.0+7a2e240` で始まることを確認します。
+[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.4.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.4.0+e35f79d` で始まることを確認します。
 
 ## AI エージェントにパラシを依頼する場合
 
@@ -89,7 +89,7 @@ infraspeckit validate demo/design.yaml --catalog demo/orders.yaml --format json
 
 ## 準備
 
-[1.3.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.3.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
+[1.4.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.4.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 
@@ -164,10 +164,18 @@ Result FAIL | PASS 6 FAIL 2 ERROR 0 SKIP 1
 
 ```sh
 infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-next.json --evidence reports/tutorial/next.json
-infraspeckit compare-results reports/tutorial/evidence.json reports/tutorial/next.json --design samples/targets.yaml --report reports/tutorial/comparison.html
+infraspeckit compare-results reports/tutorial/evidence.json reports/tutorial/next.json --design samples/targets.yaml --report reports/tutorial/comparison.html --catalog samples/catalogs
 ```
 
-両方とも不一致は2件です。`comparison.html` を開くと、追加確認 `TAG-001` が解消し、HTTPS 限定の設定 `supportsHttpsTrafficOnly` が新たに失敗したことが分かります。Blob の匿名アクセスは引き続き不一致です。残りは継続合格5件と、両方で除外した `network-monitor` の比較不能1件です。
+両方とも不一致は2件です。`comparison.html` を開き、手順3の報告書と同じ項目名で変化を追います。
+
+| 区分 | 検査項目 | 前回 → 今回 |
+| --- | --- | --- |
+| 新たな不一致 | HTTPS の必須化（`/properties/supportsHttpsTrafficOnly`） | PASS → FAIL |
+| 継続中の不一致 | Blob の匿名アクセス（`/properties/allowBlobPublicAccess`） | FAIL → FAIL |
+| 解消 | 追加確認 `TAG-001`（`$.tags.Owner`） | FAIL → PASS |
+
+残りは継続合格5件と、両方で除外した `network-monitor` の比較不能1件です。表示名は今回の設計に対応するカタログから取得します。[一部の項目にだけ名前がある場合](review.md#比較-html-に項目名を添える)も、元のパスで検査を追えます。
 
 実際の運用では、証跡と一緒に実行時の設計を保存してください。[前回の設計が異なる場合や Azure の証跡を比較する場合](review.md#前回と今回のテスト結果を比較する)も、比較はオフラインで行えます。
 
@@ -234,7 +242,7 @@ infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arr
 
 ## 発展編 既存のカタログを手直しする
 
-1.3.0 の `catalog plan` で設計変更後の編集箇所を確認します。[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.3.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
+1.4.0 の `catalog plan` で設計変更後の編集箇所を確認します。[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.4.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
 
 ### 1. 変更した設計から不足を探す
 

@@ -1,5 +1,16 @@
 # 開発状況
 
+## 1.4.0 の公開と比較レポートの検証
+
+2026-12-24（日本時間） · [公開後の確認 #144](https://github.com/yomacky95/infra-spec-kit/issues/144) · [タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/51345687641) · [e35f79d](https://github.com/yomacky95/infra-spec-kit/commit/e35f79d002253c2065118d3cfc8c26bf7bd799ae)
+
+- [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.4.0) の添付9件を取得し、公開ダイジェスト、タグ実行の成果物 `17668936242`、SHA256SUMS 全8件、マニフェスト、リリースノートを照合した。ソース ZIP のサンプル26件、プロバイダー定義とスキーマもタグと一致した。
+- [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.4.0) の所有者とリポジトリ署名を確認した。署名を除く全59ファイルが検査済みパッケージと一致した。公開直後は版一覧とインストール先の反映に時間差があった。反映後に分離した環境で通常のグローバルインストールと `dnx` を試し、両方で `1.4.0+e35f79d` から始まる版を確認した。
+- タグ実行で Windows、macOS、Ubuntu の各 x64・Arm64 で Tool と単体版の結果が一致した。公開後の起動確認は Windows x64 で行った。`dnx` の初回例は2件合格。公開した両形式で合格と意図した不一致、Excel・HTML、Skill の導入と上書き拒否を確認した。Azure 実測は行っていない。
+- [比較演習](tutorial.md#不一致の件数が同じときに内訳を比べる)で「HTTPS の必須化」が新規、「Blob の匿名アクセス」が継続、追加確認 `TAG-001` が解消。継続合格5件、比較不能1件で終了 1。両形式の比較 HTML と JSON が一致し、JSON は専用スキーマに適合した。架空型では「容量」と未登録パスを確認した。
+
+1.4.0 の `skill install` は導入例の版番号を本文全体で置き換えるため、1.3 系での制約が 1.4.0 にも適用されるように読める。1.4.0 では比較 HTML に項目名を付けられる。[README](../README.md#ai-エージェントで使う) に補足し、[リポジトリの手順](../.agents/skills/use-infraspeckit/SKILL.md)では機能の対応範囲を「1.3 系」「1.4 系」で表記した。公開済みの配布物は変更していない。
+
 ## 1.4.0 リリース準備
 
 2026-12-23 · [準備と公開前検査 #142](https://github.com/yomacky95/infra-spec-kit/issues/142)

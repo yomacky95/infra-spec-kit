@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 1.4.0（未リリース）
+## 1.4.0
+
+2026-12-24 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.4.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.4.0)
 
 - [テスト結果の比較 HTML](docs/review.md#比較-html-に項目名を添える) に、設計書や単回の報告書と同じ日本語の設定項目名を表示できるようにした。`compare-results --report` に `--catalog` を追加すると、今回の設計に対応する名前と元のパスが並ぶ。複数の版がある場合は `--catalog-version` で選択する。
 - 表示名は比較できた通常の設定に限る。追加確認、比較不能、未登録の項目、保護対象には名前を補わない。機密指定した親の下は比較 HTML で親までを示す。定義の破損や競合、指定版の選択失敗では終了 2 となり、結果を作らない。
