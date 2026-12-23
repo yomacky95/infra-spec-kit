@@ -1,5 +1,13 @@
 # 変更履歴
 
+## 1.4.0（未リリース）
+
+- [テスト結果の比較 HTML](docs/review.md#比較-html-に項目名を添える) に、設計書や単回の報告書と同じ日本語の設定項目名を表示できるようにした。`compare-results --report` に `--catalog` を追加すると、今回の設計に対応する名前と元のパスが並ぶ。複数の版がある場合は `--catalog-version` で選択する。
+- 表示名は比較できた通常の設定に限る。追加確認、比較不能、未登録の項目、保護対象には名前を補わない。機密指定した親の下は比較 HTML で親までを示す。定義の破損や競合、指定版の選択失敗では終了 2 となり、結果を作らない。
+- **1.3.0 からの移行**　設計 YAML、カタログ、保存 JSON、Azure 対応表、テスト証跡は変換不要。カタログを省くと従来の表示になる。表示名を付けても再取得・再評価は行わず、テキスト、比較 JSON、判定と終了コードは変わらない。
+- `dnx` は `infraspeckit@1.4.0` を指定し、グローバルツールは `dotnet tool update --global infraspeckit --version 1.4.0` で更新する。単体版は ZIP の SHA-256 を照合後、新しいフォルダーに展開する。
+- .NET Tool は .NET 10 SDK を使用する。単体版の正式対応は Ubuntu 24.04（glibc 2.39）の x64・Arm64。Windows・macOS の x64・Arm64 は参考配布で、配布用のコード署名・公証は行っていない。
+
 ## 1.3.0
 
 2026-12-23 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.3.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.3.0)
