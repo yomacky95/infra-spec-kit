@@ -22,8 +22,8 @@ pwsh -File scripts/Test-Distribution.ps1 -Mode Tool
 
 | ファイル | 内容 |
 | --- | --- |
-| infraspeckit.1.2.0.nupkg | .NET Tool。CLI、依存 DLL、README、MIT ライセンス、第三者告知 |
-| `infraspeckit-1.2.0-<RID>.zip` | 自己完結型実行ファイル、README、本体と依存のライセンス・告知、同梱ランタイム固有のライセンス・告知 |
+| infraspeckit.1.3.0.nupkg | .NET Tool。CLI、依存 DLL、README、MIT ライセンス、第三者告知 |
+| `infraspeckit-1.3.0-<RID>.zip` | 自己完結型実行ファイル、README、本体と依存のライセンス・告知、同梱ランタイム固有のライセンス・告知 |
 | manifest.json | 版、Git コミット、SDK、RID ごとのランタイム版 |
 | SHA256SUMS | 上記各ファイルの SHA-256。配布元の真正性は別途確認する |
 
@@ -31,9 +31,9 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 ## 注文受付の帳票を試す
 
-1.2.0 の [同梱 README](../packaging/README.md#注文受付の設定に表示名を付ける) に、`init` からひな形の編集、表示名の確認、Excel と HTML の出力、テスト報告書での不一致の確認までの手順がある。0.2.0 は `catalog` とカタログ形式 1.1 に未対応。配布形式ごとに別の空の作業ディレクトリで試す。
+1.3.0 の [同梱 README](../packaging/README.md#注文受付の設定に表示名を付ける) に、`init` からひな形の編集、表示名の確認、Excel と HTML の出力、テスト報告書での不一致の確認、再テストでの解消の確認までの手順がある。0.2.0 は `catalog` とカタログ形式 1.1 に未対応。配布形式ごとに別の空の作業ディレクトリで試す。
 
-- .NET Tool は検証用の nupkg を置いた場所で `dnx infraspeckit@1.2.0 --source . --` に続けて各コマンドを実行する。
+- .NET Tool は検証用の nupkg を置いた場所で `dnx infraspeckit@1.3.0 --source . --` に続けて各コマンドを実行する。
 - 単体版は展開したディレクトリで `.\infraspeckit.exe` または `./infraspeckit` を使う。
 - 比較用の [Storage Account](../samples/storage.yaml) と [カタログ 1.0](../samples/catalogs/storage.catalog.yaml) は同じ作業ディレクトリにコピーする。すべてローカルで完結し、Azure には接続しない。
 
@@ -69,7 +69,7 @@ pwsh -File scripts/Test-Distribution.ps1 -Mode Native -Rid win-x64 -CompareTool
 
 各配布形式で `init` を実行し、生成した設計と保存 JSON だけで検証、HTML 出力、構成テストの合格を確認する。その他のオフライン構成テストでは、匿名の保存 JSON を使って合格、差異と除外、入力破損の3通りの終了コード・判定・理由を確認する。設計差分だけの出力と、テスト時の HTML 報告書とエビデンス JSON にも同じ配布検査を適用する。Azure 実測モードは、不正な対応ファイルを認証前に拒否することを配布版で検査する。Azure CLI は実測時に別途必要で、配布物に含めない。
 
-1.3.0 向けの検査では[前回と今回の証跡](review.md#前回と今回のテスト結果を比較する)を照合する。新規・継続・解消・比較不能が各1件、継続合格5件で終了 1 となり、HTML で追加確認を追えること、比較結果の JSON が各形式で一致することを確認する。
+1.3.0 からは[前回と今回の証跡](review.md#前回と今回のテスト結果を比較する)を照合する。新規・継続・解消・比較不能が各1件、継続合格5件で終了 1 となり、HTML で追加確認を追えること、比較結果の JSON が各形式で一致することを確認する。
 
 0.5.0 からは[複数対象のテスト報告書](review.md#設計項目名で確認する)をカタログの有無で2回生成し、どちらも終了 1 でエビデンスがバイト単位で一致することを検査する。表示名を付けた HTML では、設定の相違と追加確認の失敗、リソース全体の除外を追えることと、設計値や値の別名が含まれないことを確認する。
 
@@ -150,9 +150,9 @@ foreach ($form in 'tool','native') {
 
 ## 対応環境と制限
 
-[ADR 0006](adr/0006-cli-distribution.md) に従い、1.2.0 の単体版で正式対応するのは **Ubuntu 24.04（[glibc 2.39](https://documentation.ubuntu.com/release-notes/24.04/)）の x64 と Arm64** に限る。下表の照合実績は [1.2.0 のタグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/50799971708)（`6795ff3`）。Tool は全行で対象 CPU の .NET 10 SDK を使い、同じ候補の単体版と比較した。Linux の単体版だけは実行環境をコンテナーに分けた。
+[ADR 0006](adr/0006-cli-distribution.md) に従い、1.3.0 の単体版で正式対応するのは **Ubuntu 24.04（[glibc 2.39](https://documentation.ubuntu.com/release-notes/24.04/)）の x64 と Arm64** に限る。下表の照合実績は [1.3.0 のタグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/51301184474)（`7a2e240`）。Tool は全行で対象 CPU の .NET 10 SDK を使い、同じ候補の単体版と比較した。Linux の単体版だけは実行環境をコンテナーに分けた。
 
-| RID | OS・CPU と実行環境 | Tool と単体版 | .NET 未導入での実行 | 単体版の配布用署名・公証 | 1.2.0 単体版の対応範囲 |
+| RID | OS・CPU と実行環境 | Tool と単体版 | .NET 未導入での実行 | 単体版の配布用署名・公証 | 1.3.0 単体版の対応範囲 |
 | --- | --- | --- | --- | --- | --- |
 | linux-x64 | Ubuntu 24.04 x64 コンテナー | 一致 | 確認 | 署名なし | 正式対応 |
 | linux-arm64 | Ubuntu 24.04 Arm64 コンテナー | 一致 | 確認 | 署名なし | 正式対応 |

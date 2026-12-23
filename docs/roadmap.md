@@ -1,16 +1,16 @@
 # ロードマップ
 
-[1.2.0](../CHANGELOG.md#120) は 2026-12-21 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
+[1.3.0](../CHANGELOG.md#130) は 2026-12-23 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
 
 ## 1.1.0 以降の計画
 
-**設計を変えた後も、チームが既に付けた項目名と検証ルールを使い続けられるようにする。** [実装の棚卸し](development-status.md#2026-12-21--100-の実装棚卸し)を基に、[計画 #104](https://github.com/yomacky95/infra-spec-kit/issues/104) で次の順序を提案した。1.2.0 まで公開を完了した。以降の版番号と公開日は未定。
+**設計を変えた後も、チームが既に付けた項目名と検証ルールを使い続けられるようにする。** [実装の棚卸し](development-status.md#2026-12-21--100-の実装棚卸し)を基に、[計画 #104](https://github.com/yomacky95/infra-spec-kit/issues/104) で次の順序を提案した。1.3.0 まで公開を完了した。以降の版番号と公開日は未定。
 
 | 優先順 | 利用者ができるようになること | 根拠と着手の判断 |
 | --- | --- | --- |
 | [1.1.0](https://github.com/yomacky95/infra-spec-kit/milestone/15) | 設計変更後に、表示カタログのどこを追加・修正すればよいか分かる | 公開済み。[編集前後を確認する演習](tutorial.md#発展編-既存のカタログを手直しする)と[公開物の検証](https://github.com/yomacky95/infra-spec-kit/issues/116) |
 | [1.2.0](https://github.com/yomacky95/infra-spec-kit/milestone/16) | Excel の設定表を途中のページから読んでも対象を特定できる | 公開済み。[印刷手順](tutorial.md#2-設計レビュー用の資料を作る)と[公開物の検証](https://github.com/yomacky95/infra-spec-kit/issues/124) |
-| [1.3.0](https://github.com/yomacky95/infra-spec-kit/milestone/17) | 前回から新たに失敗した検査と、解消・継続した検査を見分けられる | 開発版。[不一致が2件のままでも内訳が変わる例](review.md#前回と今回のテスト結果を比較する)で確認できる。公開日未定 |
+| [1.3.0](https://github.com/yomacky95/infra-spec-kit/milestone/17) | 前回から新たに失敗した検査と、解消・継続した検査を見分けられる | 公開済み。[不一致の内訳を比べる演習](tutorial.md#不一致の件数が同じときに内訳を比べる)と[公開物の検証](https://github.com/yomacky95/infra-spec-kit/issues/134) |
 
 ### 1.1.0 の実績
 
@@ -37,7 +37,7 @@
 - [#127 CLI](https://github.com/yomacky95/infra-spec-kit/issues/127) — `compare-results` で変化と比較不能の理由をテキスト・JSON・HTML で読む。
 - [#128 配布検証](https://github.com/yomacky95/infra-spec-kit/issues/128) — 架空型と Storage を検証し、Tool と単体版で同じ演習結果が得られることを確かめる。
 
-### 1.2.0 以降の判断基準
+### 1.3.0 以降の判断基準
 
 - **実行結果の比較** — `test --baseline` の比較元は旧設計。過去の実行結果を扱う場合は、対象の入れ替えや配列の並べ替え、除外・取得失敗・記録なしを「解消」と数えないことを先に検証する。対応を確定できないものは区別し、実測値や秘密の保存を前提にしない。
 - **対象拡大** — [汎用エンジンの方針](adr/0004-resource-agnostic-engine.md)を維持し、新しい型は原則 YAML で扱う。Azure 全型の定義を本体で保守しない。子リソースや他クラウドの実測は、具体的な利用例、読み取り範囲、認証と模擬試験を整理してから判断する。Web UI と MCP は時期未定。クラウドへの書き込みと秘密の取得は対象外とする。

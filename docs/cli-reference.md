@@ -198,7 +198,7 @@ infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bind
 
 ## テスト実行結果の比較
 
-`compare-results`（1.3.0 向け開発版）は前回と今回の `test --evidence` と当時の設計をローカルで照合する。[演習と判定規則](review.md#前回と今回のテスト結果を比較する)を参照。設計が異なる場合は前回を `--previous-design`、今回を `--design` に指定する。
+`compare-results`（1.3.0 以降）は前回と今回の `test --evidence` と当時の設計をローカルで照合する。[演習と判定規則](review.md#前回と今回のテスト結果を比較する)を参照。設計が異なる場合は前回を `--previous-design`、今回を `--design` に指定する。
 
 既定のテキストは集計と継続合格以外の明細を表示する。`--format json` は[比較結果のスキーマ](../schemas/result-comparison.schema.json)に従い、全件を論理 ID・パス・追加確認 ID の序数順に出力する。`--report` は新規のローカル HTML に全件を保存する。両方を併用できる。
 

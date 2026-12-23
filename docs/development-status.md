@@ -1,5 +1,15 @@
 # 開発状況
 
+## 2026-12-23 — 1.3.0 の公開と実行結果比較の検証
+
+[#134](https://github.com/yomacky95/infra-spec-kit/issues/134) で [タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/51301184474) の公開物を確認した。対象は [7a2e240](https://github.com/yomacky95/infra-spec-kit/commit/7a2e2406cf81f9474b26bbb7c5ac7e1c867f6dff)。タグ実行では Windows、Ubuntu、macOS の各 x64・Arm64 で Tool と単体版の検査に成功した。
+
+- [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.3.0) の所有者とリポジトリ署名を確認した。署名を除く全59ファイルが検査済みのパッケージと一致した。
+- [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.3.0) から添付9件を取得し、公開ダイジェスト、タグ実行の成果物 `17648872129`、SHA256SUMS 全8件、マニフェストとリリースノートを照合した。ソース ZIP のサンプル26件もタグと一致した。
+- Windows x64 の隔離環境で `dnx` から2件合格を確認した。グローバルツールと単体版で初回の合格、意図した不一致、Excel と HTML の出力、Skill の導入と上書き拒否を確認した。[比較演習](tutorial.md#不一致の件数が同じときに内訳を比べる)は新規・継続・解消・比較不能が各1件、継続合格5件で終了 1。両形式の JSON は一致し、スキーマに適合した。
+
+公開後の起動確認は Windows x64 で行い、Azure 実測は行っていない。公開した 1.3.0 に同梱した Skill には今回追加した比較の案内は含まれない。[リポジトリの Skill](../.agents/skills/use-infraspeckit/SKILL.md) と[比較手順](review.md#前回と今回のテスト結果を比較する)を参照する。
+
 ## 2026-12-22 — 1.3.0 の公開準備
 
 [#131](https://github.com/yomacky95/infra-spec-kit/issues/131) で本体と[同梱 README](../packaging/README.md) を 1.3.0 にそろえ、[変更履歴](../CHANGELOG.md) に実行結果の比較、YamlDotNet の更新、移行手順を記載した。同梱例では前回の不一致1件が解消し、もう1件は継続合格になることを確認できる。

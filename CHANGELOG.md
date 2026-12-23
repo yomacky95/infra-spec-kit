@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 1.3.0（未リリース）
+## 1.3.0
+
+2026-12-23 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.3.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.3.0)
 
 - [`compare-results`](docs/review.md#前回と今回のテスト結果を比較する) を追加した。前回と今回の `test --evidence` を指定すると、新たな不一致・継続中の不一致・解消・継続合格・比較不能をテキスト、JSON、HTML で確認できる。
 - 今回の設計を `--design` に指定する。前回の設計が異なる場合は `--previous-design` に当時の YAML を指定する。Azure 実測の証跡では当時の対応表を `--before-bindings` と `--after-bindings` に渡す。比較はオフラインで行う。対象の変更、配列の要素、除外、取得失敗、片方だけの記録は解消に含めない。
