@@ -1,5 +1,37 @@
 # 開発状況
 
+## 1.3.0 公開後の実装棚卸し
+
+2026-12-23 · [計画 #136](https://github.com/yomacky95/infra-spec-kit/issues/136) · [1.4.0 以降のロードマップ](roadmap.md#140-以降の計画)
+
+基準は [1.3.0 のタグ](https://github.com/yomacky95/infra-spec-kit/tree/v1.3.0) と [公開後の main](https://github.com/yomacky95/infra-spec-kit/commit/79c77494700fc6f4f9e58eded0051d53d9fd2aa2)。[差分](https://github.com/yomacky95/infra-spec-kit/compare/v1.3.0...79c77494700fc6f4f9e58eded0051d53d9fd2aa2)は利用者向け Skill と文書の10ファイル。C#・スキーマ・依存定義に変更はない。Skill は CLI に埋め込むため、公開版の `skill install` で得られる説明には、公開後に追記した比較手順が含まれない。
+
+### 実装済みの範囲と境界
+
+| 作業 | 実装と検証の根拠 | 現在の境界 |
+| --- | --- | --- |
+| 設計を記述・検証する | [仕様検証](../src/InfraSpecKit.Core/SpecificationValidator.cs)と[管理対象のテスト](../tests/InfraSpecKit.Tests/ManagementTargetTests.cs)。設計 1.0 の単一対象と 1.1 の複数対象を扱う | 未登録の型も基本検証できる。API 制約・表示・組織ルールは別の定義。任意の型を記述できても、任意のクラウドに接続できるわけではない |
+| カタログを保守する | [編集計画と不足集計](../src/InfraSpecKit.Core/CatalogCoverage.cs)と[テスト](../tests/InfraSpecKit.Tests/CatalogEditPlanTests.cs)。`scaffold` でひな形を作り、`plan` で追加・修正・要確認を識別する | 編集種別はテキストのみ。`coverage` の JSON は不足パスを返す。表示名を付けても API の登録範囲は増えない |
+| 設計とテスト仕様を読む | [Excel の設定表](../src/InfraSpecKit.Excel/ParameterSheet.cs)と[HTML](../src/InfraSpecKit.Cli/Html/HtmlRenderer.cs)。同じ種別の複数リソースを別の印刷範囲に分け、設計書とテスト仕様書を生成する | [印刷実績](workflow-acceptance.md#120-向けの印刷確認)は特定環境での確認。仕様書の生成では判定を実行しない |
+| テストを準備・実行する | [事前検査](adr/0019-preflight.md)、[保存 JSON](../src/InfraSpecKit.Core/SnapshotBindings.cs)、[ARM GET](../src/InfraSpecKit.Cli/Azure/ArmTest.cs)。保存 JSON と実測は[共通の照合処理](../src/InfraSpecKit.Core/ResourceComparison.cs)を使う | `preflight` は値を照合しない。実測は明示した Azure の対象と API 版に限定し、[模擬応答](../tests/InfraSpecKit.Tests/ArmTestTests.cs)で検査する |
+| 設計変更と判定を追う | [設計差分](../src/InfraSpecKit.Core/DesignComparison.cs)、[単回の報告書](../src/InfraSpecKit.Cli/Html/ReviewRenderer.cs)、[実行結果の比較](../src/InfraSpecKit.Core/ResultComparison.cs)を分離。`test --baseline` は旧設計、`compare-results` は2回の証跡を読む | [比較テスト](../tests/InfraSpecKit.Tests/ResultComparisonTests.cs)では対象変更・配列・取得失敗などを解消扱いしない。証跡だけで当時の設計や実行順は証明できない |
+| CLI を配布・更新する | [タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/51301184474)で Tool と単体版を6環境で比較。[公開前検査](https://github.com/yomacky95/infra-spec-kit/issues/131)で旧6版と各137件、1.2.0 とも別途照合した | 単体版の正式対応は Ubuntu 24.04 x64・Arm64。従来の137件には 1.3.0 の比較操作を含まない。次版では新たに 1.3.0 を基準とした比較が必要 |
+
+管理対象は [設計 1.1](adr/0008-management-targets.md) で Azure と試験用の `example` を扱う。既存プロバイダー内の型追加は引き続き YAML を優先する。実測は [ARM GET の制約](adr/0011-arm-get.md) に従い、リソースグループ直下の対象を個別に指定する。子リソースの自動探索や他クラウドの実測には対応していない。
+
+### 公開版で再現した手作業
+
+Windows x64 の公開単体版 `1.3.0+7a2e240`（先頭部分）で、タグの匿名サンプルだけを使った。変更した入力と出力はローカルの一時領域に置き、認証・クラウド接続は行っていない。
+
+| 入力 | 今回の `test --report` に `--catalog samples/catalogs` を指定 | 同じ判定を含む `compare-results --report` |
+| --- | --- | --- |
+| [販売管理](../samples/targets.yaml)の [前回](../samples/offline/targets-drift.json) → [今回](../samples/offline/targets-next.json) | 「HTTPS の必須化」と元のパス | 新規の不一致は `/properties/supportsHttpsTrafficOnly`。日本語名は表示されない。新規・継続・解消・比較不能は各1件、継続合格は5件 |
+| [架空型](../samples/widgets.yaml)の[保存 JSON](../samples/offline/widgets.json) → コピーで `capacity` だけを 0 から 10 に変更 | 「容量」と元のパス。`featureEnabled` は表示名なし | 新規の不一致は `/properties/capacity`。日本語名は表示されない。新規1件、継続合格1件 |
+
+両例とも、今回の `test` が保存した証跡は表示指定の有無でバイト単位で一致した。比較 JSON は[スキーマ](../schemas/result-comparison.schema.json)に適合し、終了 1。1.3.0 の[比較コマンド](../src/InfraSpecKit.Cli/CompareResultsCommand.cs)には `--catalog` がなく、指定すると終了 2 で HTML は作られない。[単回の表示名解決](../src/InfraSpecKit.Core/ReviewPlan.cs)を活用し、[比較 HTML](../src/InfraSpecKit.Cli/Html/ResultComparisonRenderer.cs)で設計書を引き直す手間を減らせる。
+
+別途、[変更後の架空型](../samples/widgets-retry.yaml)で `catalog plan` を実行した。編集前は `featureEnabled` と `retryCount` の ADD 2件で終了 1、[編集後](../samples/reviewed-catalogs/widgets.catalog.yaml)は0件で終了 0。`coverage --format json` は不足2件のパスを返すが、`plan --format json` は未対応で終了 2。編集指示を機械処理する候補の根拠とした。
+
 ## 2026-12-23 — 1.3.0 の公開と実行結果比較の検証
 
 [#134](https://github.com/yomacky95/infra-spec-kit/issues/134) で [タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/51301184474) の公開物を確認した。対象は [7a2e240](https://github.com/yomacky95/infra-spec-kit/commit/7a2e2406cf81f9474b26bbb7c5ac7e1c867f6dff)。タグ実行では Windows、Ubuntu、macOS の各 x64・Arm64 で Tool と単体版の検査に成功した。
