@@ -15,7 +15,7 @@ infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
 infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--baseline <before.yaml>] [--report <file.html> [--catalog <path> [--catalog-version <version>]]] [--evidence <file.json>]
 infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]
-infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--previous-design <file.yaml>] [--before-bindings <file.json> --after-bindings <file.json>] [--format text|json] [--report <file.html>]
+infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--previous-design <file.yaml>] [--before-bindings <file.json> --after-bindings <file.json>] [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]]
 ```
 
 診断の既定はテキスト。`validate --format json` と `render --json` は標準出力に[診断スキーマ](../schemas/diagnostics.schema.json)に従う JSON 文書を1個だけ書く。成功例は `{"valid":true,"diagnostics":[]}`。引数エラーは標準エラーに出し、検証結果を生成しない。ヘルプとバージョンは通常のテキスト出力。
@@ -199,6 +199,11 @@ infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bind
 ## テスト実行結果の比較
 
 `compare-results`（1.3.0 以降）は前回と今回の `test --evidence` と当時の設計をローカルで照合する。[演習と判定規則](review.md#前回と今回のテスト結果を比較する)を参照。設計が異なる場合は前回を `--previous-design`、今回を `--design` に指定する。
+
+**1.4.0 向け開発版**では [比較 HTML に項目名を添える](review.md#比較-html-に項目名を添える)ことができる。公開版 1.3.0 では次の2オプションを省略する。
+
+- `--catalog` は `--report` と併用し、ローカルの YAML かディレクトリを指定する。今回の設計と一致した通常の設定に日本語名を添える。未登録の設定、追加確認、比較不能、保護対象には名前を補わない。
+- `--catalog-version` は `--catalog` が必要。カタログが壊れている、版を一意に選べない、指定版がない場合は終了 2。診断だけを出し、既存ファイルを保持する。有効な指定で変わるのは比較 HTML のみ。
 
 既定のテキストは集計と継続合格以外の明細を表示する。`--format json` は[比較結果のスキーマ](../schemas/result-comparison.schema.json)に従い、全件を論理 ID・パス・追加確認 ID の序数順に出力する。`--report` は新規のローカル HTML に全件を保存する。両方を併用できる。
 

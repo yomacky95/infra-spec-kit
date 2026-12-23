@@ -22,6 +22,27 @@ infraspeckit compare-results reports/before.json reports/after.json --design sam
 | 継続合格 | 5 | PASS → PASS | リージョンや監査ログの設定など |
 | 比較不能 | 1 | SKIP → SKIP | `network-monitor` は両方で除外 |
 
+### 比較 HTML に項目名を添える
+
+**1.4.0 向け開発版の演習**。公開版 1.3.0 の証跡をそのまま使える。開発版のリポジトリ直下で、上の `reports/before.json` と `reports/after.json` を用意する。.NET 10 SDK と PowerShell を使い、新しいファイル名で出力する。
+
+```powershell
+dotnet run --project src/InfraSpecKit.Cli -- compare-results reports/before.json reports/after.json --design samples/targets.yaml --report reports/labeled.html --catalog samples/catalogs/storage.catalog.yaml --catalog-version 2026.12
+```
+
+「新たな不一致」に **HTTPS の必須化**、「継続中の不一致」に **Blob の匿名アクセス** と元のパスが並ぶ。「解消」の `TAG-001` は追加確認 ID のまま。継続合格5件・比較不能1件を含めて上表と同じ集計で、終了 1。名前は今回の設計を基準にしているので、前回の名称を知りたい場合は当時のカタログを参照する。
+
+次は[架空型の保存データ](../samples/offline/widgets.json)をコピーし、容量だけを 0 から 10 に変える。次の3コマンドの終了コードは順に 0、1、1。
+
+```powershell
+(Get-Content samples/offline/widgets.json -Raw).Replace('"capacity": 0', '"capacity": 10') | Set-Content reports/widgets-next.json -Encoding utf8 -NoClobber
+dotnet run --project src/InfraSpecKit.Cli -- test samples/widgets.yaml --snapshot samples/offline/widgets.json --evidence reports/widget-a.json
+dotnet run --project src/InfraSpecKit.Cli -- test samples/widgets.yaml --snapshot reports/widgets-next.json --evidence reports/widget-b.json
+dotnet run --project src/InfraSpecKit.Cli -- compare-results reports/widget-a.json reports/widget-b.json --design samples/widgets.yaml --report reports/widgets.html --catalog samples/catalogs/widgets.catalog.yaml
+```
+
+「新たな不一致」の **容量** と `/properties/capacity` が同じ行にある。継続合格の `/properties/featureEnabled` は表示名が未登録のためパスで確認する。別の出力先で `--catalog` を省くと両方パスだけになる。元の指定に `--catalog-version absent` を加えると終了 2 で報告書は作られない。
+
 ### 入力の選び方
 
 - 比較する順に `test --evidence` のファイルを2件指定する。`test --format json` 単体や `diff --evidence` は入力に使えない。既存の 1.2.0 のテスト証跡も使える。

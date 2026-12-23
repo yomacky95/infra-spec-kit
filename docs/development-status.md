@@ -1,5 +1,14 @@
 # 開発状況
 
+## 1.4.0 向けの比較レポート
+
+2026-12-23 · [表示規則 #137](https://github.com/yomacky95/infra-spec-kit/issues/137) · [CLI と HTML #138](https://github.com/yomacky95/infra-spec-kit/issues/138) · [配布検証と演習 #139](https://github.com/yomacky95/infra-spec-kit/issues/139)
+
+- [比較レポート](review.md#比較-html-に項目名を添える)は、任意のカタログから今回の設定項目名を取得する。[表示と判定の境界](adr/0020-result-comparison.md#今回の設計に基づく項目名)に従い、比較不能と追加確認には名前を付けない。パッケージの版、依存関係、証跡・比較 JSON の形式は維持した。
+- Windows x64、.NET SDK 10.0.401 で開発版 `3f70384` を検証。Release ビルド、全544件、書式、47件の依存台帳の照合に合格。Tool と6種の単体版を生成して配布物を検査し、Windows x64 単体版と一時導入した Tool で[配布検査](distribution.md#検査モード)に合格した。
+- 公開版 1.3.0（`7a2e240`）の Tool と単体版で前後の証跡を作成。Storage と widgets の各組で、新旧両形式のテキスト、[比較 JSON](../schemas/result-comparison.schema.json)、終了 1、カタログなし HTML の SHA-256 が一致した。開発版で項目名を加えても判定と証跡は変わらず、両形式の HTML も一致。Storage では新規・継続・解消が各1件、継続合格5件、比較不能1件。widgets では「容量」が新規、未登録の `featureEnabled` が継続合格。
+- 旧版との実物比較は Windows x64 の匿名サンプルに限定。通常の CI は公開版を取得せず、Windows・macOS・Ubuntu の x64 と Arm64 で同一候補の両形式を検査する。Azure 実測、ブラウザーごとの目視確認、タグ作成と公開は含まない。
+
 ## 1.3.0 公開後の実装棚卸し
 
 2026-12-23 · [計画 #136](https://github.com/yomacky95/infra-spec-kit/issues/136) · [1.4.0 以降のロードマップ](roadmap.md#140-以降の計画)
