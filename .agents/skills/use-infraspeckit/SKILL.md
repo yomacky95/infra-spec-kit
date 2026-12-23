@@ -16,9 +16,9 @@ description: 日本語の要件からインフラのパラシ（パラメータ�
 
 ## 実行環境
 
-信頼できる既存の .NET Tool または単体版を `infraspeckit --version` で確認する。単体版はその実行ファイルを使う。以下は公開版 1.3.0 の例。別の版は `--help` で機能を確認する。
+信頼できる既存の .NET Tool または単体版を `infraspeckit --version` で確認する。単体版はその実行ファイルを使う。以下は公開版 1.4.0 の例。別の版は `--help` で機能を確認する。
 
-外部取得が許可され、.NET 10 SDK がある場合は [NuGet.org の infraspeckit 1.3.0](https://www.nuget.org/packages/infraspeckit/1.3.0)（所有者 `yomacky95`）を確認して、先頭の `infraspeckit` を `dnx infraspeckit@1.3.0 --source https://api.nuget.org/v3/index.json --` に置き換えられる。未導入を理由に同名ツールを無断取得したりグローバル設定を変更したりしない。CLI のソースを検証するときだけリポジトリのルートで `dotnet build` 後に `dotnet run --project src/InfraSpecKit.Cli --no-build --` を使う。
+外部取得が許可され、.NET 10 SDK がある場合は [NuGet.org の infraspeckit 1.4.0](https://www.nuget.org/packages/infraspeckit/1.4.0)（所有者 `yomacky95`）を確認して、先頭の `infraspeckit` を `dnx infraspeckit@1.4.0 --source https://api.nuget.org/v3/index.json --` に置き換えられる。未導入を理由に同名ツールを無断取得したりグローバル設定を変更したりしない。CLI のソースを検証するときだけリポジトリのルートで `dotnet build` 後に `dotnet run --project src/InfraSpecKit.Cli --no-build --` を使う。
 
 ## 設計を作る・検証する
 
@@ -66,7 +66,7 @@ infraspeckit diff before.yaml design.yaml --report reports/changes.html
 
 ## 前回と今回のテスト結果を比較する
 
-1.3.0 以降で「前回から直った項目を知りたい」などの依頼には、2回分の `test --evidence` と実行時の設計を使う。前後の順序を確認し、`test --format json` 単体や設計差分の証跡は使わない。
+1.3 系以降で「前回から直った項目を知りたい」などの依頼には、2回分の `test --evidence` と実行時の設計を使う。前後の順序を確認し、`test --format json` 単体や設計差分の証跡は使わない。
 
 ```sh
 infraspeckit compare-results before.json after.json --design design.yaml --format json --report reports/comparison.html
@@ -74,7 +74,7 @@ infraspeckit compare-results before.json after.json --design design.yaml --forma
 
 設計が違う場合は `--previous-design before.yaml` を追加する。Azure 実測同士なら当時の `--before-bindings` と `--after-bindings` の対応表をローカルで使う。比較のために再取得や Azure 接続を行わない。
 
-設計書と同じ項目名で読みたい場合は `infraspeckit compare-results --help` で `--catalog` の有無を確認する。公開版 1.3.0 ではパスを使う。対応版では `--report` と一緒に `--catalog catalogs` を指定し、複数版があれば `--catalog-version` で今回の版を選ぶ。名前は今回の設計に対応する比較可能な設定だけに付く。追加確認・比較不能・未登録の行は ID やパスで追い、名前から判定や値を推測しない。定義や版のエラーは利用者に伝え、指定を外して再試行しない。
+設計書と同じ項目名で読みたい場合は `infraspeckit compare-results --help` で `--catalog` の有無を確認する。1.3 系ではパスを使う。1.4 系以降では `--report` と一緒に `--catalog catalogs` を指定し、複数版があれば `--catalog-version` で今回の版を選ぶ。名前は今回の設計に対応する比較可能な設定だけに付く。1.3 系の証跡をそのまま使える。判定の集計には比較 JSON を使い、設定項目名を照合キーにしない。追加確認・比較不能・未登録の行は ID やパスで追い、名前から判定や値を推測しない。定義や版のエラーは利用者に伝え、指定を外して再試行しない。
 
 新規・継続の不一致、解消、継続合格、比較不能を分けて伝える。対象変更・除外・記録なしを解消に含めない。終了 0 は継続合格または解消のみ、1 は不一致または比較不能あり。2 は結果に ERROR が含まれる場合と、結果が出ない入力・実行エラーを区別する。
 

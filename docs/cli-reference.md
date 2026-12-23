@@ -200,7 +200,7 @@ infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bind
 
 `compare-results`（1.3.0 以降）は前回と今回の `test --evidence` と当時の設計をローカルで照合する。[演習と判定規則](review.md#前回と今回のテスト結果を比較する)を参照。設計が異なる場合は前回を `--previous-design`、今回を `--design` に指定する。
 
-**1.4.0 向け開発版**では [比較 HTML に項目名を添える](review.md#比較-html-に項目名を添える)ことができる。公開版 1.3.0 では次の2オプションを省略する。
+1.4.0 以降では [比較 HTML に項目名を添える](review.md#比較-html-に項目名を添える)ことができる。1.3.0 では次の2オプションを省略する。
 
 - `--catalog` は `--report` と併用し、ローカルの YAML かディレクトリを指定する。今回の設計と一致した通常の設定に日本語名を添える。未登録の設定、追加確認、比較不能、保護対象には名前を補わない。
 - `--catalog-version` は `--catalog` が必要。カタログが壊れている、版を一意に選べない、指定版がない場合は終了 2。診断だけを出し、既存ファイルを保持する。有効な指定で変わるのは比較 HTML のみ。
