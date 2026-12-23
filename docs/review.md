@@ -32,10 +32,10 @@ dotnet run --project src/InfraSpecKit.Cli -- compare-results reports/before.json
 
 「新たな不一致」に **HTTPS の必須化**、「継続中の不一致」に **Blob の匿名アクセス** と元のパスが並ぶ。「解消」の `TAG-001` は追加確認 ID のまま。継続合格5件・比較不能1件を含めて上表と同じ集計で、終了 1。名前は今回の設計を基準にしているので、前回の名称を知りたい場合は当時のカタログを参照する。
 
-次は[架空型の保存データ](../samples/offline/widgets.json)をコピーし、容量だけを 0 から 10 に変える。次の3コマンドの終了コードは順に 0、1、1。
+次は[架空型の保存データ](../samples/offline/widgets.json)をコピーし、容量だけを 0 から 10 に変える。コピー後に実行する3つの CLI コマンドの終了コードは順に 0、1、1。
 
 ```powershell
-(Get-Content samples/offline/widgets.json -Raw).Replace('"capacity": 0', '"capacity": 10') | Set-Content reports/widgets-next.json -Encoding utf8 -NoClobber
+(Get-Content samples/offline/widgets.json -Raw).Replace('"capacity": 0', '"capacity": 10') | Out-File reports/widgets-next.json -Encoding utf8 -NoClobber
 dotnet run --project src/InfraSpecKit.Cli -- test samples/widgets.yaml --snapshot samples/offline/widgets.json --evidence reports/widget-a.json
 dotnet run --project src/InfraSpecKit.Cli -- test samples/widgets.yaml --snapshot reports/widgets-next.json --evidence reports/widget-b.json
 dotnet run --project src/InfraSpecKit.Cli -- compare-results reports/widget-a.json reports/widget-b.json --design samples/widgets.yaml --report reports/widgets.html --catalog samples/catalogs/widgets.catalog.yaml
