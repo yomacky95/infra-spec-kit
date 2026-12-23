@@ -258,7 +258,7 @@ function Test-ComparisonLabels([string]$Name, [string]$Program, [string[]]$Prefi
         $section = $page.SelectSingleNode("//section[@id='$($pair[0])']").InnerText
         if (!$section.Contains($pair[1]) -or !$section.Contains($pair[2])) { throw "$Name failed $($pair[0])." }
     }
-    if ($page.InnerText -cmatch 'Standard_ZRS|許可しない|stsampleapp001') { throw "$Name exposed Storage values." }
+    if ($page.DocumentElement.InnerText -cmatch 'Standard_ZRS|許可しない|stsampleapp001') { throw "$Name exposed Storage values." }
 
     $copy = (Get-Content widgets.json -Raw).Replace('"capacity": 0', '"capacity": 10')
     $copy | Set-Content "$Name-next-widget.json" -Encoding utf8NoBOM
