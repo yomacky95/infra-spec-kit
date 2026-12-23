@@ -126,7 +126,7 @@ public static class Program
         });
         diff.SetAction(parse => Diff(parse.GetValue(before)!, parse.GetValue(after)!, parse.GetValue(report),
             parse.GetValue(evidence), output, error));
-        var compare = CompareResultsCommand.Create(before, after, format, report, output, error);
+        var compare = CompareResultsCommand.Create(before, after, format, report, catalog, version, output, error);
         var root = new RootCommand("InfraSpecKit") { init, skill, catalogs, validate, preflight, render, test, diff, compare };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
@@ -142,7 +142,7 @@ public static class Program
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
             error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]] [--evidence <file.json>] [--baseline <before.yaml>]");
             error.WriteLine("       infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]");
-            error.WriteLine("       infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--previous-design <file.yaml>] [--before-bindings <file.json> --after-bindings <file.json>] [--format text|json] [--report <file.html>]");
+            error.WriteLine("       infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--previous-design <file.yaml>] [--before-bindings <file.json> --after-bindings <file.json>] [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]]");
             return 2;
         }
         return parsed.Invoke(new InvocationConfiguration { Output = output, Error = error });
@@ -178,18 +178,6 @@ public static class Program
             error.WriteLine("Cannot read the local UTF-8 design or write catalogs. Use a new or empty local directory.");
             return 2;
         }
-    }
-
-    private static List<CatalogSource> ReadCatalogs(string path, out string reading)
-    {
-        var sources = new List<CatalogSource>();
-        reading = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
-        foreach (var input in DefinitionFiles(path))
-        {
-            reading = Path.GetFileName(input);
-            sources.Add(new(reading, ReadUtf8(input)));
-        }
-        return sources;
     }
 
     private static CatalogEditPlan ReadCatalogPlan(string path, string catalog, string? version)

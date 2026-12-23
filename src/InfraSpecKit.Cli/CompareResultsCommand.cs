@@ -10,18 +10,21 @@ namespace InfraSpecKit.Cli;
 internal static class CompareResultsCommand
 {
     internal static Command Create(Argument<string> before, Argument<string> after, Option<string> format,
-        Option<string> report, TextWriter output, TextWriter error)
+        Option<string> report, Option<string> catalog, Option<string> version, TextWriter output, TextWriter error)
     {
         var design = new Option<string>("--design") { Required = true, Description = "Design used for both tests or the latest test." };
         var previous = new Option<string>("--previous-design") { Description = "Design used for the first test if different." };
         var left = new Option<string>("--before-bindings") { Description = "First local Azure mapping. No authentication or HTTP." };
         var right = new Option<string>("--after-bindings") { Description = "Second local Azure mapping. Use with --before-bindings." };
-        var command = new Command("compare-results", "Compare two saved test --evidence files offline, in chronological order.")
-            { before, after, design, previous, left, right, format, report };
+        var command = new Command("compare-results", "Compare two saved test --evidence files offline, in chronological order. " +
+            "--catalog adds current design labels to --report only. --catalog-version requires --catalog.")
+            { before, after, design, previous, left, right, format, report, catalog, version };
         command.Validators.Add(parse =>
         {
             if ((parse.GetValue(left) is null) != (parse.GetValue(right) is null))
                 parse.AddError("Provide both mappings or neither.");
+            if (parse.GetValue(catalog) is not null && parse.GetValue(report) is null)
+                parse.AddError("--catalog requires --report.");
         });
         command.SetAction(parse =>
         {
@@ -47,9 +50,13 @@ internal static class CompareResultsCommand
                 var comparison = ResultComparison.Compare(a, b, same);
                 if (parse.GetValue(report) is { } destination)
                 {
+                    message = "Check the local catalog and the requested catalog version.";
+                    var labels = parse.GetValue(catalog) is { } file
+                        ? ComparisonLabels.Prepare(yaml, ReadCatalogs(file, out _), parse.GetValue(version))
+                        : null;
                     message = "Cannot create report. Specify a new local .html file.";
                     CheckDestination(destination, ".html");
-                    Save(destination, stream => ResultComparisonRenderer.Write(comparison, stream));
+                    Save(destination, stream => ResultComparisonRenderer.Write(comparison, stream, labels));
                 }
                 message = "Cannot write comparison.";
                 if (parse.GetValue(format) == "json")

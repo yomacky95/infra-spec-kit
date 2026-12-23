@@ -213,6 +213,7 @@ function Test-OfflineDemo([string]$Name, [string]$Program, [string[]]$Prefix, [s
         throw "$Name failed the comparison summary or HTML."
     }
     $comparison | Set-Content -LiteralPath "$Name-comparison.json" -Encoding utf8NoBOM
+    Test-ComparisonLabels $Name $Program $Prefix
     $null = & $Program @Prefix diff change-history.yaml targets.yaml --evidence "$Name-diff.json"
     if ($LASTEXITCODE -ne 0) { throw "$Name failed design comparison." }
     & "$PSScriptRoot/Test-DesignDiffDistribution.ps1" -Diff "$Name-diff.json" -Review "$Name-evidence.json"
@@ -239,6 +240,56 @@ function Test-OfflineDemo([string]$Name, [string]$Program, [string[]]$Prefix, [s
         throw "$Name HTML documents mismatch."
     }
     Write-Host "$Name passed JSON, exit codes 0/1/2, offline comparison, XLSX and HTML checks."
+}
+
+function Test-ComparisonLabels([string]$Name, [string]$Program, [string[]]$Prefix) {
+    $schema = "$root/schemas/result-comparison.schema.json"
+    $storage = @('compare-results', "$Name-evidence.json", "$Name-next.json", '--design', 'targets.yaml', '--format', 'json')
+    $labeled = & $Program @Prefix @storage --report "$Name-storage.html" --catalog storage.catalog.yaml --catalog-version 2026.12
+    if ($LASTEXITCODE -ne 1 -or $labeled -cne (Get-Content "$Name-comparison.json" -Raw).TrimEnd() -or
+        !(Test-Json -Json $labeled -SchemaFile $schema)) { throw "$Name changed the Storage comparison." }
+    $page = [xml](Get-Content "$Name-storage.html" -Raw)
+    foreach ($pair in @(
+        @('newFailure', 'HTTPS の必須化', '/properties/supportsHttpsTrafficOnly'),
+        @('continuingFailure', 'Blob の匿名アクセス', '/properties/allowBlobPublicAccess'),
+        @('resolved', 'TAG-001', '$.tags.Owner'),
+        @('incomparable', 'network-monitor', 'エラーまたは除外')
+    )) {
+        $section = $page.SelectSingleNode("//section[@id='$($pair[0])']").InnerText
+        if (!$section.Contains($pair[1]) -or !$section.Contains($pair[2])) { throw "$Name failed $($pair[0])." }
+    }
+    if ($page.InnerText -cmatch 'Standard_ZRS|許可しない|stsampleapp001') { throw "$Name exposed Storage values." }
+
+    $copy = (Get-Content widgets.json -Raw).Replace('"capacity": 0', '"capacity": 10')
+    $copy | Set-Content "$Name-next-widget.json" -Encoding utf8NoBOM
+    $null = & $Program @Prefix test widgets.yaml --snapshot widgets.json --evidence "$Name-widget-a.json"
+    if ($LASTEXITCODE) { throw "$Name failed the first widget test." }
+    $null = & $Program @Prefix test widgets.yaml --snapshot "$Name-next-widget.json" --evidence "$Name-widget-b.json"
+    if ($LASTEXITCODE -ne 1) { throw "$Name failed the second widget test." }
+    $widget = @('compare-results', "$Name-widget-a.json", "$Name-widget-b.json", '--design', 'widgets.yaml', '--format', 'json')
+    $plain = & $Program @Prefix @widget
+    if ($LASTEXITCODE -ne 1 -or !(Test-Json -Json $plain -SchemaFile $schema)) { throw "$Name failed widget comparison." }
+    $plain | Set-Content "$Name-widget-comparison.json" -Encoding utf8NoBOM
+    $labeled = & $Program @Prefix @widget --report "$Name-widget.html" --catalog widgets.catalog.yaml
+    if ($LASTEXITCODE -ne 1 -or $plain -cne $labeled) { throw "$Name changed the widget comparison." }
+    $page = [xml](Get-Content "$Name-widget.html" -Raw)
+    $failed = $page.SelectSingleNode("//section[@id='newFailure']").InnerText
+    $passed = $page.SelectSingleNode("//section[@id='unchangedPass']").InnerText
+    if (!$failed.Contains('容量') -or !$failed.Contains('/properties/capacity') -or
+        !$passed.Contains('/properties/featureEnabled') -or $passed.Contains('容量')) { throw "$Name failed partial labels." }
+
+    (Get-Content widgets.catalog.yaml -Raw).Replace('required: true', 'sensitive: true') |
+        Set-Content "$Name-sensitive.yaml" -Encoding utf8NoBOM
+    $sensitive = & $Program @Prefix @widget --report "$Name-sensitive.html" --catalog "$Name-sensitive.yaml"
+    if ($LASTEXITCODE -ne 1 -or $plain -cne $sensitive -or (Get-Content "$Name-sensitive.html" -Raw).Contains('容量')) {
+        throw "$Name failed sensitive labels."
+    }
+    $invalid = & $Program @Prefix @widget --report "$Name-invalid.html" --catalog widgets.catalog.yaml `
+        --catalog-version probeAbsent 2> "$Name-invalid.stderr"
+    if ($LASTEXITCODE -ne 2 -or $invalid -or (Test-Path "$Name-invalid.html") -or
+        !(Get-Item "$Name-invalid.stderr").Length -or (Get-Content "$Name-invalid.stderr" -Raw).Contains('probeAbsent')) {
+        throw "$Name failed catalog version handling."
+    }
 }
 
 function Test-ParameterPages([string]$Name, [string]$Program, [string[]]$Prefix) {
@@ -316,12 +367,12 @@ function Test-InstalledTool {
 }
 
 function Assert-SameResults([string]$Name) {
-    foreach ($file in 'results.txt','evidence.json','comparison.json','diff.json','routes.json','routes-diff.json') {
+    foreach ($file in 'results.txt','evidence.json','comparison.json','widget-comparison.json','diff.json','routes.json','routes-diff.json') {
         if ((Get-FileHash -LiteralPath "$Name-$file").Hash -ne (Get-FileHash -LiteralPath "global-$file").Hash) {
             throw "$Name and installed Tool disagree on $file."
         }
     }
-    Write-Host "$Name matched the installed Tool on six offline results, exits and review evidence."
+    Write-Host "$Name matched the installed Tool on offline results, exits and review evidence."
 }
 
 $work = [IO.Directory]::CreateTempSubdirectory('infraspeckit-').FullName
@@ -338,7 +389,7 @@ try {
         $old[$key] = [Environment]::GetEnvironmentVariable($key)
         [Environment]::SetEnvironmentVariable($key, $settings[$key])
     }
-    foreach ($file in 'widgets.yaml','invalid.yaml','change-history.yaml','catalogs/storage.catalog.yaml',
+    foreach ($file in 'widgets.yaml','invalid.yaml','change-history.yaml','catalogs/storage.catalog.yaml','catalogs/widgets.catalog.yaml',
         'keyed-arrays.yaml','keyed-arrays-before.yaml','offline/keyed-arrays.json','offline/widgets.json',
         'storage.yaml','targets.yaml','offline/storage.json','offline/storage.bindings.json','offline/targets-drift.json','offline/targets-next.json') {
         Copy-Item -LiteralPath "$root/samples/$file" -Destination $work

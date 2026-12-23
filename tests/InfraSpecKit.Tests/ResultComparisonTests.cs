@@ -7,7 +7,7 @@ using Xunit;
 
 namespace InfraSpecKit.Tests;
 
-public sealed class ResultComparisonTests : IDisposable
+public sealed partial class ResultComparisonTests : IDisposable
 {
     private readonly string directory = Directory.CreateTempSubdirectory().FullName;
     public void Dispose() => Directory.Delete(directory, true);
@@ -78,6 +78,18 @@ public sealed class ResultComparisonTests : IDisposable
         Assert.Empty(report.Descendants("script"));
         Assert.Contains("新たな不一致", content);
         Assert.Contains("TAG-001", content);
+        Assert.DoesNotContain("HTTPS の必須化", content);
+        string[] labels = ["--catalog", Sample("catalogs"), "--catalog-version", "2026.12"];
+        Assert.Equal(json, Run(1, [.. args, "--format", "json", "--report", Local("labels.html"), .. labels]));
+        Assert.Equal(text, Run(1, [.. args, "--report", Local("text.html"), .. labels]));
+        var labeled = XDocument.Load(Local("labels.html"));
+        string Section(string kind) => labeled.Descendants("section").Single(s => (string?)s.Attribute("id") == kind).Value;
+        Assert.Contains("今回の設計", labeled.Root!.Value);
+        Assert.Contains("HTTPS の必須化", Section("newFailure"));
+        Assert.Contains("/properties/supportsHttpsTrafficOnly", Section("newFailure"));
+        Assert.Contains("Blob の匿名アクセス", Section("continuingFailure"));
+        Assert.Contains("TAG-001", Section("resolved"));
+        Assert.Contains("network-monitor", Section("incomparable"));
         Assert.DoesNotContain("japaneast", content);
         Assert.Empty(Run(2, [.. args, "--report", html]));
         Assert.Equal(content, File.ReadAllText(html));
@@ -159,6 +171,10 @@ public sealed class ResultComparisonTests : IDisposable
         var result = Parse(Run(2, "compare-results", Local("a.json"), Local("b.json"),
             "--design", Local("design.yaml"), "--format", "json", "--report", report));
         Assert.Contains(result.Changes, c => c.After?.Status == CheckStatus.ERROR);
+        Assert.Equal(result.Changes.ToArray(), Parse(Run(2, "compare-results", Local("a.json"), Local("b.json"),
+            "--design", Local("design.yaml"), "--format", "json", "--report", Local("errors.html"),
+            "--catalog", Sample("catalogs"))).Changes.ToArray());
+        Assert.DoesNotContain("容量", File.ReadAllText(Local("errors.html")));
         var html = File.ReadAllText(report);
         Assert.Contains("&lt;script&gt;", html);
         Assert.Empty(XDocument.Parse(html).Descendants("script"));
@@ -235,8 +251,19 @@ public sealed class ResultComparisonTests : IDisposable
         var json = Run(0, [.. args, "--before-bindings", mapping, "--after-bindings", mapping]);
         Assert.Equal(8, Parse(json).Summary.UnchangedPasses);
         Assert.DoesNotContain("11111111", json);
+        string[] labeled = [.. args, "--catalog", Sample("catalogs")];
+        Assert.Equal(json, Run(0, [.. labeled, "--report", Local("same.html"), "--before-bindings", mapping, "--after-bindings", mapping]));
+        var verified = File.ReadAllText(Local("same.html"));
+        Assert.Contains("HTTPS の必須化", verified);
+        Assert.DoesNotContain("11111111", verified);
+        Assert.Equal(Run(1, args), Run(1, [.. labeled, "--report", Local("unknown.html")]));
+        Assert.DoesNotContain("HTTPS の必須化", File.ReadAllText(Local("unknown.html")));
         var other = Local("binding.json");
         File.WriteAllText(other, File.ReadAllText(mapping).Replace("1111", "2222"));
+        Run(1, [.. labeled, "--report", Local("changed.html"), "--before-bindings", mapping, "--after-bindings", other]);
+        var changed = File.ReadAllText(Local("changed.html"));
+        Assert.Contains("検査対象の変更", changed);
+        Assert.DoesNotContain("HTTPS の必須化", changed);
         Assert.Equal(8, Parse(Run(1, [.. args, "--before-bindings", mapping, "--after-bindings", other])).Summary.Incomparable);
         File.WriteAllText(other, "{}");
         Assert.Empty(Run(2, [.. args, "--before-bindings", mapping, "--after-bindings", other]));

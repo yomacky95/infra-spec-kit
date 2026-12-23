@@ -12,7 +12,7 @@ internal static class ResultComparisonRenderer
         ("incomparable", "比較不能"), ("resolved", "解消"), ("unchangedPass", "継続合格")
     ];
 
-    internal static void Write(ResultComparison result, Stream stream)
+    internal static void Write(ResultComparison result, Stream stream, ComparisonLabels? labels)
     {
         using var output = new StreamWriter(stream, new UTF8Encoding(false), leaveOpen: true) { NewLine = "\n" };
         var groups = result.Changes.ToLookup(c => c.Kind);
@@ -35,6 +35,8 @@ internal static class ResultComparisonRenderer
             <div>比較不能<b>{s.Incomparable}</b></div><div>解消<b>{s.Resolved}</b></div>
             </div><p class="notice">同じ検査で前回の FAIL が今回 PASS になった場合に解消と数えます。記録が片方だけの検査や未検証の対象は「比較不能」で確認してください。</p></section>
             """);
+        if (labels is not null)
+            output.WriteLine("<p>設定項目名は今回の設計に対応するカタログから表示しています。判定は前回と今回の記録に基づきます。</p>");
         foreach (var (kind, title) in Groups)
         {
             if (!groups.Contains(kind))
@@ -51,7 +53,10 @@ internal static class ResultComparisonRenderer
                 output.WriteLine($"<tr><td><strong>{H(c.ResourceId ?? "実行全体")}</strong>");
                 if (c.AssertionId is not null)
                     output.WriteLine($" 追加確認 {H(c.AssertionId)}");
-                output.WriteLine($"<code>{H(c.Path)}</code></td><td>{Show(c.Before)}</td><td>{Show(c.After)}</td>");
+                var (path, name) = labels?.Resolve(c) ?? (c.Path, null);
+                if (name is not null)
+                    output.WriteLine($"<br />{H(name)}");
+                output.WriteLine($"<code>{H(path)}</code></td><td>{Show(c.Before)}</td><td>{Show(c.After)}</td>");
                 if (c.Reason is not null)
                     output.WriteLine($"<td>{Reason(c.Reason)}</td>");
                 output.WriteLine("</tr>");

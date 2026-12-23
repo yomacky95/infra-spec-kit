@@ -21,6 +21,18 @@ internal static class LocalFiles
             throw new ArgumentException("Use a local path.");
     }
 
+    internal static List<CatalogSource> ReadCatalogs(string path, out string reading)
+    {
+        var sources = new List<CatalogSource>();
+        reading = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+        foreach (var input in DefinitionFiles(path))
+        {
+            reading = Path.GetFileName(input);
+            sources.Add(new(reading, ReadUtf8(input)));
+        }
+        return sources;
+    }
+
     internal static IEnumerable<string> DefinitionFiles(string path)
     {
         EnsureLocal(path);
