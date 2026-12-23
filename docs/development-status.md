@@ -1,5 +1,42 @@
 # 開発状況
 
+## 1.4.0 公開後の実装棚卸し
+
+2026-12-24 · [計画 #146](https://github.com/yomacky95/infra-spec-kit/issues/146) · [1.5.0 以降のロードマップ](roadmap.md#150-以降の計画)
+
+[公開タグ v1.4.0 と main の比較](https://github.com/yomacky95/infra-spec-kit/compare/v1.4.0...3df2a1564e7fd0a6a3d1d3b25ba1d42bac52f49b)は文書とエージェント向け手順の10ファイル。C#、スキーマ、依存関係は同じ。手順は [CLI に埋め込む](../src/InfraSpecKit.Cli/InfraSpecKit.Cli.csproj)ため、公開後に本文を訂正しても配布済みの内容は変わらない。
+
+| 作業 | 実装済みの範囲 | 制限と次の判断 |
+| --- | --- | --- |
+| 設計と検証 | [仕様検証](../src/InfraSpecKit.Core/SpecificationValidator.cs)は単一対象の 1.0 と[複数対象の 1.1](../tests/InfraSpecKit.Tests/ManagementTargetTests.cs) に対応。架空型でも基本検証ができる | API 制約・表示・組織ルールは別々に適用する。新しい型を記述できても実測先は増えない |
+| 表示カタログ | [ひな形生成](adr/0017-catalog-scaffold.md)、[不足集計と編集案](../src/InfraSpecKit.Core/CatalogCoverage.cs)がある。複数対象で同じパスに保護対象があれば要確認を優先する | [CLI](../src/InfraSpecKit.Cli/Program.cs) は編集種別をテキストだけに出す。下の実験を踏まえ、編集種別の JSON 出力を計画した |
+| 帳票 | [Excel](../src/InfraSpecKit.Excel/ParameterSheet.cs) は同種の複数リソースを印刷範囲で分け、[HTML](../src/InfraSpecKit.Cli/Html/HtmlRenderer.cs) は設計書とテスト仕様書を生成する | 仕様書の生成だけではテストは実行されない。[印刷確認](workflow-acceptance.md#120-向けの印刷確認)は特定環境に限る |
+| 入力と実測 | [事前検査](adr/0019-preflight.md)の後、保存 JSON と [ARM GET](../src/InfraSpecKit.Cli/Azure/ArmTest.cs) は[共通処理](../src/InfraSpecKit.Core/ResourceComparison.cs)で期待値と照合する | 事前検査では値を判定しない。実測は明示した Azure の対象と API 版に限る |
+| レビュー | [設計差分](../src/InfraSpecKit.Core/DesignComparison.cs)、単回報告、[2回の結果の比較](../src/InfraSpecKit.Core/ResultComparison.cs)を分離。1.4.0 では比較 HTML に[今回の設定項目名](../tests/InfraSpecKit.Tests/ResultComparisonLabelTests.cs)を併記できる | 名前は判定に使わない。[配列や曖昧な対応](adr/0020-result-comparison.md)は比較不能のまま。CI での読み分けを次の演習候補とする |
+| 配布と導入 | [公開時の検証](#140-の公開と比較レポートの検証)で Tool と単体版を6環境で照合。3種類のエージェント用に展開できる | 単体版の[正式対応](distribution.md#対応環境と制限)は Ubuntu 24.04 x64・Arm64。展開時に機能の対応履歴まで書き換わる |
+
+### 導入例と対応履歴の版番号
+
+Windows x64 で公開版の Tool と単体版（ともに `1.4.0+e35f79d`）を使用した。空の作業先で `skill install --agent codex --output demo` を実行し、`claude` と `copilot` も確認した。計6通りで、導入例の `dnx infraspeckit@1.4.0` は正しい一方、[タグ時点の本文](https://github.com/yomacky95/infra-spec-kit/blob/v1.4.0/.agents/skills/use-infraspeckit/SKILL.md)の「公開版 1.3.0 ではパスを使う」が「公開版 1.4.0 ではパスを使う」に変わり、比較機能の初出も 1.4.0 と表示された。実際には 1.3.0 から比較でき、1.4.0 から項目名を付けられる。
+
+[展開処理](../src/InfraSpecKit.Cli/SkillInstaller.cs)は最初の dnx 例で見つけた版番号を本文全体で置換している。[導入テスト](../tests/InfraSpecKit.Tests/SkillInstallTests.cs)は dnx の版を確認するが、同じ数字を含む説明の保持を検査していない。[配布検査](../scripts/Test-SkillDistribution.ps1)も導入先、同梱例、上書き拒否を検査するだけではこの誤記を検出できない。[#147](https://github.com/yomacky95/infra-spec-kit/issues/147) で異なる版を使う回帰テストを追加する計画。
+
+### 同じ不足パスでも必要な作業は変わる
+
+同じ2形式で [widgets-retry.yaml](../samples/widgets-retry.yaml) と [カタログ](../samples/catalogs/widgets.catalog.yaml)のコピーを使った。設計の `expected.properties` に `comment` を追加し、カタログの `display` に `featureEnabled` の英語名だけを加えた。保護の再現にはテスト用の架空文字列 `token=hidden-value` を使った。
+
+| 条件 | comment | featureEnabled | retryCount |
+| --- | --- | --- | --- |
+| comment が保護対象、英語名あり | REVIEW | UPDATE | ADD |
+| 英語名の定義だけを取り除く | REVIEW | ADD | ADD |
+| 最初の条件から comment の値だけを通常の文字列に変更 | ADD | UPDATE | ADD |
+
+3条件で `catalog plan` は上表の違いを示し、`catalog coverage --format json` は同一の出力だった。いずれも4パス中3件不足、終了 1。公開版で `catalog plan --format json` を指定すると引数エラーで終了 2。[Storage](../samples/storage.yaml) と [編集後の widgets](../samples/reviewed-catalogs/widgets.catalog.yaml) は元の設計でそれぞれ7件・3件が充足し、両コマンドで終了 0。
+
+[現行の CLI テスト](../tests/InfraSpecKit.Tests/CatalogPlanTests.cs)は `--format json` の拒否を検査している。#148 ではこの条件を専用スキーマの検査に置き換え、`--strict`、`--output`、`--azure` の拒否は維持する。現時点の main で Release ビルド（警告・エラーなし）、全544件のテスト、書式検査に合格した。
+
+[編集種別の JSON 化 #148](https://github.com/yomacky95/infra-spec-kit/issues/148) と[配布検証 #149](https://github.com/yomacky95/infra-spec-kit/issues/149) は未実装。今回の再現は公開済みの Windows x64 用配布物と匿名サンプルに限り、クラウドへの接続や他 OS での再実行は行っていない。
+
 ## 1.4.0 の公開と比較レポートの検証
 
 2026-12-24（日本時間） · [公開後の確認 #144](https://github.com/yomacky95/infra-spec-kit/issues/144) · [タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/51345687641) · [e35f79d](https://github.com/yomacky95/infra-spec-kit/commit/e35f79d002253c2065118d3cfc8c26bf7bd799ae)
