@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InfraSpecKit catalog edit plan 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "groups", "errorCodes"],
+  "properties": {
+    "status": { "enum": ["complete", "incomplete", "error"] },
+    "groups": { "type": "array", "items": { "$ref": "#/$defs/group" } },
+    "errorCodes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^(ISK[0-9]{3}|protectedIdentifier)$" }
+    }
+  },
+  "if": { "properties": { "status": { "const": "error" } } },
+  "then": {
+    "properties": { "groups": { "maxItems": 0 }, "errorCodes": { "minItems": 1 } }
+  },
+  "else": {
+    "properties": { "groups": { "minItems": 1 }, "errorCodes": { "maxItems": 0 } },
+    "if": { "properties": { "status": { "const": "complete" } } },
+    "then": { "properties": { "groups": { "items": { "$ref": "#/$defs/ready" } } } },
+    "else": { "properties": { "groups": { "contains": { "not": { "$ref": "#/$defs/ready" } } } } }
+  },
+  "$defs": {
+    "ready": {
+      "properties": { "status": { "const": "matched" }, "edits": { "maxItems": 0 } }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "resourceType", "apiVersion", "status", "catalogVersion", "edits"],
+      "properties": {
+        "provider": { "type": "string", "minLength": 1 },
+        "resourceType": { "type": "string", "minLength": 1 },
+        "apiVersion": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["matched", "notFound", "apiVersionMismatch"] },
+        "catalogVersion": { "type": ["string", "null"], "minLength": 1 },
+        "edits": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "kind"],
+            "properties": {
+              "path": { "type": "string", "pattern": "^/(?:[^~]|~[01])*$" },
+              "kind": { "enum": ["add", "update", "review"] }
+            }
+          }
+        }
+      },
+      "if": { "properties": { "status": { "const": "matched" } } },
+      "then": { "properties": { "catalogVersion": { "type": "string" } } },
+      "else": { "properties": { "catalogVersion": { "type": "null" }, "edits": { "maxItems": 0 } } }
+    }
+  }
+}

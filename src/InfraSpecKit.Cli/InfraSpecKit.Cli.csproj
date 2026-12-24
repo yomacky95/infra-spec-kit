@@ -35,6 +35,7 @@
     <EmbeddedResource Include="../../samples/catalogs/widgets.catalog.yaml" LogicalName="skill/references/samples/catalogs/widgets.catalog.yaml" />
     <EmbeddedResource Include="../../samples/reviewed-catalogs/widgets.catalog.yaml" LogicalName="skill/references/samples/reviewed-catalogs/widgets.catalog.yaml" />
     <EmbeddedResource Include="../../schemas/specification.schema.json" LogicalName="skill/references/schemas/specification.schema.json" />
+    <EmbeddedResource Include="../../schemas/catalog-plan.schema.json" LogicalName="skill/references/schemas/catalog-plan.schema.json" />
     <ProjectReference Include="../InfraSpecKit.Core/InfraSpecKit.Core.csproj" />
     <ProjectReference Include="../InfraSpecKit.Excel/InfraSpecKit.Excel.csproj" />
   </ItemGroup>

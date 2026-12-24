@@ -1,10 +1,13 @@
+using System.Text.Json;
 using InfraSpecKit.Cli;
+using Json.Schema;
 using Xunit;
 
 namespace InfraSpecKit.Tests;
 
 public sealed class CatalogPlanTests : IDisposable
 {
+    private static readonly JsonSchema Contract = TestSchemas.Load("catalog-plan");
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
     public void Dispose() => directory.Delete(true);
 
@@ -17,7 +20,9 @@ public sealed class CatalogPlanTests : IDisposable
         return path;
     }
 
-    private static string Run(int exit, params string[] args)
+    private static string Run(int exit, params string[] args) => Invoke(exit, exit == 2, args);
+
+    private static string Invoke(int exit, bool diagnostic, string[] args)
     {
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -26,9 +31,21 @@ public sealed class CatalogPlanTests : IDisposable
         Assert.Equal(exit, code);
         Assert.DoesNotContain("hidden-", output.ToString());
         Assert.DoesNotContain("hidden-", error.ToString());
-        Assert.Empty((exit == 2 ? output : error).ToString());
-        return (exit == 2 ? error : output).ToString().ReplaceLineEndings("\n").TrimEnd();
+        Assert.Empty((diagnostic ? output : error).ToString());
+        return (diagnostic ? error : output).ToString().ReplaceLineEndings("\n").TrimEnd();
     }
+
+    private static JsonElement Plan(int exit, string design, string catalog, params string[] options)
+    {
+        string json = Invoke(exit, false, [design, "--catalog", catalog, "--format", "json", .. options]);
+        var result = JsonSerializer.Deserialize<JsonElement>(json);
+        Assert.True(Contract.Evaluate(result).IsValid, json);
+        Assert.Equal(exit switch { 0 => "complete", 1 => "incomplete", _ => "error" }, result.GetProperty("status").GetString());
+        return result;
+    }
+
+    private static string[] Actions(JsonElement group) => group.GetProperty("edits").EnumerateArray()
+        .Select(e => $"{e.GetProperty("kind")} {e.GetProperty("path")}").ToArray();
 
     [Fact]
     public void ListsOnlyMissingEntriesAndLeavesInputsUntouched()
@@ -38,6 +55,9 @@ public sealed class CatalogPlanTests : IDisposable
         string design = Input("hidden-design.yaml", yaml);
         string source = File.ReadAllText(Sample("catalogs/widgets.catalog.yaml"));
         string catalog = Input("hidden-catalog.yaml", source);
+        var group = Plan(1, design, catalog).GetProperty("groups")[0];
+        Assert.Equal(["add /properties/featureEnabled", "add /properties/retryCount"], Actions(group));
+        Assert.Equal(Run(1, design, "--catalog", catalog), Run(1, design, "--catalog", catalog, "--format", "text"));
         Assert.Equal("""
             azure | Example.Provider/widgets | API 2099-01-01 | catalog 2026.12
               ADD     /properties/featureEnabled
@@ -79,6 +99,11 @@ public sealed class CatalogPlanTests : IDisposable
               UPDATE  /properties/publicAccess
             """.ReplaceLineEndings("\n"), Run(1, design, "--catalog", labels, "--catalog-version", "2026.12"));
         Assert.Contains("ISK305", Run(2, design, "--catalog", labels, "--catalog-version", "hidden-absent"));
+        var group = Plan(1, design, labels, "--catalog-version", "2026.12").GetProperty("groups")[0];
+        Assert.Equal("2026.12", group.GetProperty("catalogVersion").GetString());
+        Assert.Equal(["update /properties/capacity", "review /properties/credentials", "review /properties/extra",
+            "review /properties/internal", "update /properties/publicAccess"], Actions(group));
+        Assert.Equal("ISK305", Plan(2, design, labels, "--catalog-version", "hidden-absent").GetProperty("errorCodes")[0].GetString());
     }
 
     [Fact]
@@ -99,6 +124,14 @@ public sealed class CatalogPlanTests : IDisposable
         string source = File.ReadAllText(Sample("catalogs/storage.catalog.yaml"))
             .Replace("2025-08-01", "2025-08-02");
         var catalog = Input("storage.yaml", source);
+        var groups = Plan(1, Sample("targets.yaml"), catalog).GetProperty("groups");
+        Assert.Equal("notFound", groups[0].GetProperty("status").GetString());
+        Assert.Equal("apiVersionMismatch", groups[1].GetProperty("status").GetString());
+        Assert.All(groups.EnumerateArray(), g =>
+        {
+            Assert.Equal(JsonValueKind.Null, g.GetProperty("catalogVersion").ValueKind);
+            Assert.Empty(Actions(g));
+        });
         string result = Run(1, Sample("targets.yaml"), "--catalog", catalog);
         Assert.Equal("""
             azure | Example.Provider/widgets | API 2099-01-01 | No matching catalog (type not registered)
@@ -146,16 +179,78 @@ public sealed class CatalogPlanTests : IDisposable
         Assert.Contains("protectedIdentifier", Run(2, design, "--catalog", catalog));
         Assert.Contains("ISK001", Run(2, design, "--catalog", "https://hidden-host/catalog.yaml"));
         Assert.Contains("ISK001", Run(2, Sample("hidden-absent.yaml"), "--catalog", catalog));
-        Assert.Contains("ISK101", Run(2, Sample("targets.yaml"), "--catalog", Input("hidden-bad.yaml", "hidden-key: [")));
+        var broken = Input("hidden-bad.yaml", "hidden-key: [");
+        Assert.Contains("ISK101", Run(2, Sample("targets.yaml"), "--catalog", broken));
+        Assert.Equal("ISK101", Plan(2, Sample("targets.yaml"), broken).GetProperty("errorCodes")[0].GetString());
+        Assert.Equal("protectedIdentifier", Plan(2, design, catalog).GetProperty("errorCodes")[0].GetString());
+        Assert.Equal("ISK001", Plan(2, Sample("hidden-absent.yaml"), catalog).GetProperty("errorCodes")[0].GetString());
+    }
+
+    [Theory]
+    [InlineData("storage.yaml", "catalogs")]
+    [InlineData("widgets-retry.yaml", "reviewed-catalogs")]
+    public void CompleteJsonDoesNotSuggestEdits(string file, string catalog)
+    {
+        var group = Plan(0, Sample(file), Sample(catalog)).GetProperty("groups")[0];
+        Assert.Equal("matched", group.GetProperty("status").GetString());
+        Assert.Empty(Actions(group));
     }
 
     [Fact]
-    public void RequiresLocalCatalogAndRejectsOutputAndMachineFormats()
+    public void TutorialKeepsTheSameGapUntilAReviewerSuppliesTheLabel()
+    {
+        string tutorial = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "tutorial.md")).ReplaceLineEndings("\n");
+        string[] blocks = tutorial.Split("## 開発版で編集案を読み分ける", 2)[1].Split("```yaml\n");
+        string entry = blocks[1].Split("\n```", 2)[0];
+        string policy = blocks[2].Split("\n```", 2)[0];
+        string original = File.ReadAllText(Sample("catalogs/widgets.catalog.yaml")).ReplaceLineEndings("\n").TrimEnd();
+        string draft = original.Replace("\npolicy:", $"\n{entry}\npolicy:");
+        string protectedDraft = draft + "\n" + policy;
+        string design = Sample("widgets.yaml");
+        foreach (var (yaml, kind) in new[] { (original, "add"), (draft, "update"), (protectedDraft, "review") })
+        {
+            var group = Plan(1, design, Input(kind + ".yaml", yaml)).GetProperty("groups")[0];
+            Assert.Equal([kind + " /properties/featureEnabled"], Actions(group));
+        }
+        var reviewed = protectedDraft.Replace("{en: Feature}", "{en: Feature, ja: 機能の有効化}");
+        Assert.Empty(Actions(Plan(0, design, Input("reviewed.yaml", reviewed)).GetProperty("groups")[0]));
+    }
+
+    [Fact]
+    public void AmbiguousCatalogHasNoPartialResults()
+    {
+        string source = File.ReadAllText(Sample("catalogs/widgets.catalog.yaml"));
+        Input("one.yaml", source);
+        Input("two.yaml", source.Replace("2026.12", "draft"));
+        var result = Plan(2, Sample("targets.yaml"), directory.FullName);
+        Assert.Empty(result.GetProperty("groups").EnumerateArray());
+        Assert.Equal("ISK306", result.GetProperty("errorCodes")[0].GetString());
+    }
+
+    [Fact]
+    public void ProtectedOccurrenceWinsAcrossTargetsRegardlessOfOrder()
+    {
+        string yaml = File.ReadAllText(Sample("targets.yaml")).ReplaceLineEndings("\n")
+            .Replace("location: japaneast\n      sku:", "location: 'token=hidden-value'\n      sku:");
+        string[] parts = yaml.Split("\n  - id: storage-");
+        string reversed = parts[0] + "\n  - id: storage-" + parts[2] + "\n  - id: storage-" + parts[1];
+        string catalog = Input("storage.yaml", File.ReadAllText(Sample("display-catalogs/storage.catalog.yaml"))
+            .Replace("ja: 配置リージョン", "en: hidden-label"));
+        var result = Plan(1, Input("first.yaml", yaml), catalog);
+        Assert.Equal(result.GetRawText(), Plan(1, Input("second.yaml", reversed), catalog).GetRawText());
+        var actions = Actions(result.GetProperty("groups")[1]);
+        Assert.Equal("review /location", Assert.Single(actions, action => action.EndsWith(" /location", StringComparison.Ordinal)));
+        Assert.DoesNotContain("stsample", result.GetRawText());
+    }
+
+    [Fact]
+    public void RequiresLocalCatalogAndRejectsOutputAndInvalidFormats()
     {
         Assert.Contains("--catalog", Run(0, "--help"));
         string design = Sample("starter.yaml");
         Assert.Contains("catalog plan", Run(2, design));
-        foreach (string[] flags in new string[][] { ["--format", "json"], ["--strict"], ["--output", "hidden-path"], ["--azure", "hidden-id"] })
+        Assert.Contains("Usage", Run(2, design, "--format", "json"));
+        foreach (string[] flags in new string[][] { ["--format", "yaml"], ["--strict"], ["--output", "hidden-path"], ["--azure", "hidden-id"] })
             Assert.Contains("Usage", Run(2, [design, "--catalog", Sample("display-catalogs"), .. flags]));
     }
 }

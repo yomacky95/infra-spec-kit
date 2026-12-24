@@ -9,7 +9,7 @@ infraspeckit init [--output <directory>]
 infraspeckit skill install [--agent codex|claude|copilot] [--output <project>]
 infraspeckit catalog scaffold <file> --output <directory>
 infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <version>] [--format text|json]
-infraspeckit catalog plan <file> --catalog <path> [--catalog-version <version>]
+infraspeckit catalog plan <file> --catalog <path> [--catalog-version <version>] [--format text|json]
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
 infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.json>] [--format text|json]
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
@@ -149,9 +149,32 @@ azure | Example.Provider/widgets | API 2099-01-01 | catalog 2026.12
 | `No matching catalog` | 型未登録（`type not registered`）または API 版違い（`API version mismatch`）。一致する定義を用意する。別の版には編集を提案しない |
 | `No edits needed.` | このグループに表示名の不足はない。API の登録範囲は別途 `validate --strict` で確認する |
 
-終了 0 は全グループで編集不要、終了 1 は1件以上の編集・確認が必要な場合で、どちらも標準エラーは空。終了 2 は標準出力が空で、標準エラーに入力エラーのコードまたは引数の使い方を表示する。例えば存在しないカタログ版を指定すると `ISK305` になり、他のグループの一覧も出力しない。
+終了 0 は全グループで編集不要、終了 1 は1件以上の編集・確認が必要な場合で、どちらも標準エラーは空。既定のテキストでは終了 2 のとき標準出力が空で、標準エラーに入力エラーのコードまたは引数の使い方を表示する。例えば存在しないカタログ版を指定すると `ISK305` になり、他のグループの一覧も出力しない。
 
-グループとパスの順序・保護範囲は [`catalog coverage`](#表示名の不足を確認する) と共通。設計値、実 ID、既存ラベルの内容は出力しない。型、版、マップのキーには秘密を書かない。`--output`、`--strict`、`--format` は受け付けない。CI で不足を機械的に判定する場合は従来の `catalog coverage --format json` を使う。
+グループとパスの順序・保護範囲は [`catalog coverage`](#表示名の不足を確認する) と共通。設計値、実 ID、既存ラベルの内容は出力しない。型、版、マップのキーには秘密を書かない。`--output`、`--strict` は受け付けない。
+
+### 編集案の JSON
+
+公開版 1.4.0 は `catalog plan` の `--format` に未対応。開発版では上の例に `--format json` を加えると、[専用スキーマ](../schemas/catalog-plan.schema.json)に従って標準出力に次の内容を返す。既定は `text`。不足パスだけが必要な場合は従来の `catalog coverage --format json` を使う。
+
+```json
+{
+  "status": "incomplete",
+  "groups": [{
+    "provider": "azure",
+    "resourceType": "Example.Provider/widgets",
+    "apiVersion": "2099-01-01",
+    "status": "matched",
+    "catalogVersion": "2026.12",
+    "edits": [{"path": "/properties/featureEnabled", "kind": "add"}]
+  }],
+  "errorCodes": []
+}
+```
+
+- 全体の `status` は `complete`（終了 0）、`incomplete`（1）、`error`（2）。入力ファイルや版の選択に問題があるときは `groups` を空にし、`errorCodes` にコードだけを返す。引数誤りでは従来どおり標準エラーに使い方を出し、JSON は返さない。
+- グループの `status` が `matched` なら、`edits` をパス順に読み、`add` は追加、`update` は修正、`review` は人に確認する。複数対象の同一パスはまとめて要確認を優先する。
+- `notFound`（型未登録）と `apiVersionMismatch`（API 版違い）では `catalogVersion` は null、`edits` は空。グループの状態を確認してから[編集を進める](tutorial.md#開発版で編集案を読み分ける)。
 
 ## 構成テストの事前検査
 

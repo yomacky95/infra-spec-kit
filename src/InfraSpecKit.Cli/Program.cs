@@ -62,7 +62,7 @@ public static class Program
         var coverage = new Command("coverage", "List report paths missing a Japanese display name. Requires --catalog.")
             { file, catalog, version, format };
         var plan = new Command("plan", "List display entries to add, update or review without writing files. Requires --catalog.")
-            { file, catalog, version };
+            { file, catalog, version, format };
         foreach (var command in new[] { coverage, plan })
         {
             command.Validators.Add(result =>
@@ -75,7 +75,7 @@ public static class Program
         CatalogEditPlan ReadPlan(ParseResult parse) =>
             ReadCatalogPlan(parse.GetValue(file)!, parse.GetValue(catalog)!, parse.GetValue(version));
         coverage.SetAction(parse => Coverage(ReadPlan(parse).ToCoverage(), parse.GetValue(format)!, output));
-        plan.SetAction(parse => WriteCatalogPlan(ReadPlan(parse), output, error));
+        plan.SetAction(parse => WriteCatalogPlan(ReadPlan(parse), parse.GetValue(format)!, output, error));
         var strict = new Option<bool>("--strict")
         {
             Description = "Reject unregistered paths, unknown types and API version mismatches. Requires --catalog."
@@ -136,7 +136,7 @@ public static class Program
             error.WriteLine("       infraspeckit skill install [--agent codex|claude|copilot] [--output <project>]");
             error.WriteLine("       infraspeckit catalog scaffold <file> --output <directory>");
             error.WriteLine("       infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <version>] [--format text|json]");
-            error.WriteLine("       infraspeckit catalog plan <file> --catalog <path> [--catalog-version <version>]");
+            error.WriteLine("       infraspeckit catalog plan <file> --catalog <path> [--catalog-version <version>] [--format text|json]");
             error.WriteLine("       infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
             error.WriteLine("       infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.json>] [--format text|json]");
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
@@ -196,8 +196,34 @@ public static class Program
         }
     }
 
-    private static int WriteCatalogPlan(CatalogEditPlan plan, TextWriter output, TextWriter error)
+    private static int WriteCatalogPlan(CatalogEditPlan plan, string format, TextWriter output, TextWriter error)
     {
+        if (format == "json")
+        {
+            // Keep this projection independent of the coverage contract and internal enum values.
+            var groups = plan.Groups.Select(group => new
+            {
+                group.Coverage.Provider,
+                group.Coverage.ResourceType,
+                group.Coverage.ApiVersion,
+                group.Coverage.Status,
+                group.Coverage.CatalogVersion,
+                Edits = group.Edits.Select(edit => new
+                {
+                    edit.Path,
+                    Kind = edit.Kind switch
+                    {
+                        DisplayEditKind.Add => "add",
+                        DisplayEditKind.Update => "update",
+                        DisplayEditKind.Review => "review",
+                        _ => throw new InvalidOperationException()
+                    }
+                })
+            });
+            output.WriteLine(JsonSerializer.Serialize(new { plan.Status, groups, plan.ErrorCodes }, JsonSerializerOptions.Web));
+            return plan.Status switch { "complete" => 0, "incomplete" => 1, _ => 2 };
+        }
+
         if (plan.Status == "error")
         {
             error.WriteLine($"Cannot plan display edits ({string.Join(", ", plan.ErrorCodes)}). Check inputs with validate.");

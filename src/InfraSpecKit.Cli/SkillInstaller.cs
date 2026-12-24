@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace InfraSpecKit.Cli;
 
@@ -89,6 +90,26 @@ internal static class SkillInstaller
         }
     }
 
+    internal static string UpdateInstallExample(string text, string version)
+    {
+        // Scope the four version fields to the installation section, never to release history.
+        var heading = Regex.Match(text, @"(?m)^## 実行環境\r?$");
+        if (!heading.Success)
+            return text;
+
+        int start = heading.Index + heading.Length;
+        int end = text.IndexOf("\n## ", start, StringComparison.Ordinal);
+        if (end < 0)
+            end = text.Length;
+        const string number = @"[0-9]+\.[0-9]+\.[0-9]+";
+        const string package = @"https://www\.nuget\.org/packages/infraspeckit/";
+        string section = Regex.Replace(text[start..end], @"(?<=以下は公開版 )" + number + @"(?= の例。)", version);
+        section = Regex.Replace(section, @"\[NuGet\.org の infraspeckit " + number + @"\]\(" + package + number + @"\)",
+            $"[NuGet.org の infraspeckit {version}](https://www.nuget.org/packages/infraspeckit/{version})");
+        section = Regex.Replace(section, @"(?<=dnx infraspeckit@)" + number + @"(?= --source )", version);
+        return text[..start] + section + text[end..];
+    }
+
     private static void Extract(string directory, bool codex)
     {
         var assembly = typeof(SkillInstaller).Assembly;
@@ -109,9 +130,7 @@ internal static class SkillInstaller
                 using var reader = new StreamReader(resource);
                 string text = reader.ReadToEnd().Replace("](../../../", "](references/", StringComparison.Ordinal);
                 // The repository keeps the previous public example until both downloads are verified.
-                var example = System.Text.RegularExpressions.Regex.Match(text, @"(?<=dnx infraspeckit@)\d+\.\d+\.\d+");
-                if (example.Success)
-                    text = text.Replace(example.Value, assembly.GetName().Version!.ToString(3), StringComparison.Ordinal);
+                text = UpdateInstallExample(text, assembly.GetName().Version!.ToString(3));
                 target.Write(Encoding.UTF8.GetBytes(text));
             }
             else

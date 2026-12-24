@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)][string]$Name,
     [Parameter(Mandatory)][string]$Program,
     [Parameter(Mandatory)][string]$Demo,
-    [string[]]$Prefix = @()
+    [string[]]$Prefix = @(),
+    [string]$ExpectedVersion
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -16,6 +17,16 @@ foreach ($agent in 'codex','claude','copilot') {
         !(Test-Path -LiteralPath "$skill/references/azure.md" -PathType Leaf) -or
         (Test-Path -LiteralPath "$skill/agents/openai.yaml") -ne ($agent -eq 'codex')) {
         throw "$Name failed skill installation for $agent."
+    }
+    # Historical releases checked by Compare-Distribution have their own instructions.
+    if ($ExpectedVersion) {
+        $body = Get-Content -LiteralPath "$skill/SKILL.md" -Raw
+        foreach ($fragment in "以下は公開版 $ExpectedVersion の例。",
+            "[NuGet.org の infraspeckit $ExpectedVersion](https://www.nuget.org/packages/infraspeckit/$ExpectedVersion)",
+            "dnx infraspeckit@$ExpectedVersion --source ", '1.3 系ではパスを使う。', '1.4 系以降では',
+            '1.4.0 では編集案の JSON 出力は使えない。', 'catalog plan design.yaml --catalog catalogs --format json') {
+            if (!$body.Contains($fragment)) { throw "$Name incorrect installed instructions for $agent." }
+        }
     }
     $samples = "$skill/references/samples"
     $null = & $Program @Prefix test "$samples/storage.yaml" --snapshot "$samples/offline/storage.json"
