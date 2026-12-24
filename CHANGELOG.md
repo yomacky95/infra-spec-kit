@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 1.6.0（未リリース）
+## 1.6.0
+
+2026-12-25 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.6.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.6.0)
 
 - [PR レビューの判断表と記入例](docs/review.md#pr-review)を追加した。設計差分、事前検査、テスト、前後の比較で終了コードが示す意味と、除外や取得エラーがあるときの確認先をまとめた。
 - [同じ前回から2通りを比べる演習](docs/tutorial.md#テストが合格に変わった理由を調べる)を追加した。今回のテストが合格でも、期待値だけを変えた検査は比較不能になる。設計が異なる場合は `--previous-design` に旧版、`--design` に新版を指定する。
