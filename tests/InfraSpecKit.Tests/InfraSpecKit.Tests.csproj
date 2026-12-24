@@ -15,6 +15,7 @@
     <None Include="../../schemas/evidence.schema.json" Link="evidence.schema.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/diagnostics.schema.json" Link="diagnostics.schema.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/catalog-coverage.schema.json" Link="catalog-coverage.schema.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../schemas/catalog-plan.schema.json" Link="catalog-plan.schema.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/preflight.schema.json" Link="preflight.schema.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
