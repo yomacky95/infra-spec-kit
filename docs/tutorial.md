@@ -218,6 +218,68 @@ infraspeckit render samples/change-history.yaml --catalog samples/catalogs --out
 
 差分8件のうち、`storage-logs` の `/sku` 削除は新版で検査対象から外れたことを示します。Excel の「変更履歴」は YAML の `changeHistory` に記入した経緯です。[設計差分と実測結果を同時に出力](review.md)することもできます。
 
+### テストが合格に変わった理由を調べる
+
+前回は容量の期待値が 0、保存データが 10 で不一致でした。今回のテストを合格にする二つの例を、同じ前回の証跡から比べます。A と B は独立した例です。**比較する順序は「前回 → A」と「前回 → B」** です。
+
+[1.5.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.5.0.zip) を展開し、`samples` がある場所で以下の PowerShell を実行します。新しい作業先に[設計](../samples/widgets.yaml)と[保存データ](../samples/offline/widgets.json)のコピーを作ります。既に `reports/pr-review` がある場合は別の作業先で始めてください。
+
+```powershell
+New-Item -ItemType Directory -Path reports/pr-review -ErrorAction Stop | Out-Null
+[System.IO.File]::Copy("$PWD/samples/widgets.yaml", "$PWD/reports/pr-review/original.yaml")
+[System.IO.File]::Copy("$PWD/samples/offline/widgets.json", "$PWD/reports/pr-review/fixed.json")
+(Get-Content samples/offline/widgets.json -Raw -Encoding utf8).Replace('"capacity": 0', '"capacity": 10') |
+    Out-File reports/pr-review/observed.json -Encoding utf8 -NoClobber
+(Get-Content samples/widgets.yaml -Raw -Encoding utf8).Replace('capacity: 0', 'capacity: 10') |
+    Out-File reports/pr-review/revised.yaml -Encoding utf8 -NoClobber
+Push-Location reports/pr-review
+```
+
+表のファイル名は移動先の `reports/pr-review` からの相対パスです。演習ではすべて `v1.5.0`（`64c8caa`）のサンプルを使い、上の置換だけを加えます。`infraspeckit --version` で実行版を記録します。実際のレビューでは各回のコミットと入力の出所も個別に残します。[記録項目と判断表](review.md#pr-review)を参照してください。
+
+| 実行順 | 設計 | 保存データの出所 | テスト証跡 |
+| --- | --- | --- | --- |
+| 前回 | `original.yaml` | 容量だけ 10 にした `observed.json` | `before.json` |
+| 今回 A | `original.yaml` | 元の保存データのコピー `fixed.json` | `fixed-test.json` |
+| 今回 B | 期待値だけ 10 にした `revised.yaml` | 前回と同じ `observed.json` | `revised-test.json` |
+
+次のコマンドは1行ずつ実行し、毎回直後に終了コード（PowerShell では `$LASTEXITCODE`）を確認します。想定外の結果が出たら、出力を使い回さずに原因を確認してください。
+
+**前回の不一致を記録する**
+
+```sh
+infraspeckit preflight original.yaml --snapshot observed.json --format json
+infraspeckit test original.yaml --snapshot observed.json --evidence before.json
+```
+
+事前検査は `ready`（終了 0）です。値を照合すると容量だけが `valueMismatch` で、合格1件・不一致1件（終了 1）になります。
+
+**A　設計を固定して保存データだけを変える**
+
+```sh
+infraspeckit diff original.yaml original.yaml --evidence fixed-diff.json
+infraspeckit preflight original.yaml --snapshot fixed.json --format json
+infraspeckit test original.yaml --snapshot fixed.json --evidence fixed-test.json
+infraspeckit compare-results before.json fixed-test.json --previous-design original.yaml --design original.yaml --format json
+```
+
+4回とも終了 0 です。`fixed-diff.json` の `design.changes` は空で、今回のテストは2件合格。比較は容量が `resolved`、もう1件が `unchangedPass` です。ここでの解消は同じ検査が FAIL から PASS に変わったことを示します。実環境を修正した証明にはなりません。
+
+**B　保存データを固定して期待値だけを変える**
+
+```sh
+infraspeckit diff original.yaml revised.yaml --evidence revised-diff.json
+infraspeckit preflight revised.yaml --snapshot observed.json --format json
+infraspeckit test revised.yaml --snapshot observed.json --evidence revised-test.json
+infraspeckit compare-results before.json revised-test.json --previous-design original.yaml --design revised.yaml --format json
+```
+
+終了コードは順に 0、0、0、1 です。`revised-diff.json` の `design.changes` に容量の変更が1件あります。今回も2件合格ですが、比較では容量が `incomparable`（理由 `definitionChanged`）、継続合格1件、解消0件です。設計者に期待値を変えた根拠を確認します。
+
+B で `--previous-design` を省くと、新設計が前回にも適用され、この例では誤って解消1件と読めます。証跡には元の期待値が含まれません。前回の設計が特定できない場合は比較を保留してください。実データの値を合わせるために設計や証跡を編集しないでください。
+
+演習が終わったら PowerShell で `Pop-Location` を実行し、元のフォルダーに戻ります。
+
 ## 6. 自分のリソースに応用する
 
 架空の [widgets.yaml](../samples/widgets.yaml) と [表示・制約の例](../samples/catalogs/widgets.catalog.yaml) を開いてください。カタログを使わずに基本検証と保存データの照合ができます。組織のルールを加える場合は次の例を試します。

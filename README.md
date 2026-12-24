@@ -65,6 +65,8 @@ dnx infraspeckit@1.5.0 -- render demo/design.yaml --output demo/design.xlsx
 
 不一致が2件のままでも、1件が解消し、別の1件が新たに失敗していることがあります。`compare-results` は、2回分の `test --evidence` と設計 YAML から、新規・継続・解消・継続合格・比較不能を区別します。1.4.0 以降では `--report` と一緒に `--catalog` を指定すると、比較 HTML にも今回の設計の項目名と元のパスが並びます。[チュートリアル](docs/tutorial.md#不一致の件数が同じときに内訳を比べる)で「HTTPS の必須化」が新しく失敗したことを確認できます。
 
+PR には[レビューの判断表と記入例](docs/review.md#pr-review)を使えます。期待値を変えただけでもテストが合格に変わることがあります。[同じ前回から2通りを比べる演習](docs/tutorial.md#テストが合格に変わった理由を調べる)で、設計変更と不一致の解消を区別できます。
+
 ### 配列の並べ替えを検査する
 
 API が配列を返す順番が変わる場合は、[照合するキー](docs/specification-format.md#配列のキー照合)を指定できます。[サンプル](samples/keyed-arrays.yaml)では配送先を名前で照合し、処理手順は順序も検査します。Excel・HTML の設計書とテスト仕様書で照合規則を確認できます。[保存 JSON での実行例](docs/offline-test.md#キー照合の判定)と[新旧設計の比較例](docs/review.md#配列の差分を確認する)を参照してください。
