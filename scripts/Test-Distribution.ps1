@@ -28,7 +28,7 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     $code = $LASTEXITCODE
     $again = (Get-FileHash -LiteralPath "$work/$demo/design.yaml","$work/$demo/snapshot.json").Hash
     if ($code -ne 2 -or $initial[0] -cne $again[0] -or $initial[1] -cne $again[1]) { throw "$Name failed init overwrite protection." }
-    & "$PSScriptRoot/Test-SkillDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix -Demo $demo
+    & "$PSScriptRoot/Test-SkillDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix -Demo $demo -ExpectedVersion $version
     & "$PSScriptRoot/Test-PreflightDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix
     Test-CatalogReports $Name $Program $Prefix $demo
     & "$PSScriptRoot/Test-CatalogEditDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix -Demo $demo
@@ -60,7 +60,34 @@ function Test-CatalogPlan([string]$Name, [string]$Program, [string[]]$Prefix, [s
         'Cannot plan display edits (ISK305). Check inputs with validate.') {
         throw "$Name failed catalog plan error handling."
     }
-    Write-Host "$Name passed catalog plan, exit codes 0/1/2 and non-disclosure checks."
+    $samples = "$demo/.agents/skills/use-infraspeckit/references/samples"
+    $schema = "$root/schemas/catalog-plan.schema.json"
+    $cases = @(
+        @{ Input = 'storage.yaml'; Catalog = 'storage.catalog.yaml'; Exit = 0; Edits = '' }
+        @{ Input = $design; Catalog = "$demo/protected"; Version = 'draft'; Exit = 1
+           Edits = 'update /properties/capacity,review /properties/credentials,update /properties/publicAccess,add /properties/retries' }
+        @{ Input = $design; Catalog = "$demo/protected"; Version = 'probeAbsent'; Exit = 2; Edits = '' }
+        @{ Input = "$samples/widgets-retry.yaml"; Catalog = "$samples/reviewed-catalogs/widgets.catalog.yaml"; Exit = 0; Edits = '' }
+    )
+    $results = foreach ($case in $cases) {
+        $options = @($case.Input, '--catalog', $case.Catalog, '--format', 'json')
+        if ($case.Version) { $options += '--catalog-version', $case.Version }
+        $json = & $Program @Prefix catalog plan @options 2> $stderr
+        if ($LASTEXITCODE -ne $case.Exit -or (Get-Item $stderr).Length -or $json -isnot [string] -or
+            $json -match 'probe|stsampleprod001|japaneast|Standard_ZRS|widget-one' -or
+            !(Test-Json -Json $json -SchemaFile $schema)) { throw "$Name invalid or unsafe plan JSON." }
+        $result = $json | ConvertFrom-Json
+        if ($case.Exit -eq 2) {
+            if (($result.errorCodes -join ',') -cne 'ISK305') { throw "$Name missing version error." }
+        } else {
+            $edits = $result.groups[0].edits | ForEach-Object { "$($_.kind) $($_.path)" }
+            if ($result.groups.Count -ne 1 -or $result.groups[0].status -cne 'matched' -or
+                ($edits -join ',') -cne $case.Edits) { throw "$Name unexpected catalog edits." }
+        }
+        $json
+    }
+    $results | Set-Content "$Name-plans.jsonl" -Encoding utf8NoBOM
+    Write-Host "$Name passed catalog plan text, JSON schema, exit codes 0/1/2 and non-disclosure checks."
 }
 
 function Test-CatalogReports([string]$Name, [string]$Program, [string[]]$Prefix, [string]$demo) {
@@ -367,7 +394,7 @@ function Test-InstalledTool {
 }
 
 function Assert-SameResults([string]$Name) {
-    foreach ($file in 'results.txt','evidence.json','comparison.json','widget-comparison.json','diff.json','routes.json','routes-diff.json') {
+    foreach ($file in 'results.txt','evidence.json','comparison.json','widget-comparison.json','diff.json','routes.json','routes-diff.json','plans.jsonl') {
         if ((Get-FileHash -LiteralPath "$Name-$file").Hash -ne (Get-FileHash -LiteralPath "global-$file").Hash) {
             throw "$Name and installed Tool disagree on $file."
         }
