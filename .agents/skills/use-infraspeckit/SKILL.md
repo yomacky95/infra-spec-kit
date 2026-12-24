@@ -78,6 +78,8 @@ infraspeckit compare-results before.json after.json --design design.yaml --forma
 
 新規・継続の不一致、解消、継続合格、比較不能を分けて伝える。対象変更・除外・記録なしを解消に含めない。終了 0 は継続合格または解消のみ、1 は不一致または比較不能あり。2 は結果に ERROR が含まれる場合と、結果が出ない入力・実行エラーを区別する。
 
+PR のレビューでは[判断表と記入例](https://github.com/yomacky95/infra-spec-kit/blob/main/docs/review.md#pr-review)を参照する。前回・今回の順序、各コミットと実行時の設計、入力の出所、ツール版、テスト証跡の対応を確認する。旧設計を省くと両方に新設計が使われる。対応が不明なら比較を保留し、実行担当者に確認する。新規0件でも前回の ERROR、今回の除外、比較不能の理由を確認する。共有するのは匿名化した件数、判断理由、確認事項と次の対応。実 ID・値・内部パス・対応表・生の証跡を公開ログやコメントに載せない。
+
 ## 表示名の編集とデモ
 
 - 既存の表示名の点検には `infraspeckit catalog coverage design.yaml --catalog catalogs --format json` を使う。不足は終了 1 で `groups` の `status` と `missingPaths` を確認。終了 2 は判定不能。表示名が揃っても API 制約の確認は別に行う。

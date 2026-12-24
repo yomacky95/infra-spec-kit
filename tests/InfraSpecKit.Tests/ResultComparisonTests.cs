@@ -181,6 +181,76 @@ public sealed partial class ResultComparisonTests : IDisposable
     }
 
     [Fact]
+    public void TutorialSeparatesCorrectingTheSnapshotFromChangingTheExpectation()
+    {
+        var tutorial = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "tutorial.md"));
+        // Check the documented commands, but execute only the fixed arguments below in a private directory.
+        string Step(int exit, params string[] args)
+        {
+            Assert.Contains("infraspeckit " + string.Join(' ', args), tutorial);
+            return Run(exit, args.Select(arg => Path.GetExtension(arg) is ".yaml" or ".json" ? Local(arg) : arg).ToArray());
+        }
+
+        var original = Read("widgets.yaml");
+        var snapshot = Read("offline/widgets.json");
+        File.WriteAllText(Local("original.yaml"), original);
+        File.WriteAllText(Local("revised.yaml"), original.Replace("capacity: 0", "capacity: 10"));
+        File.WriteAllText(Local("fixed.json"), snapshot);
+        File.WriteAllText(Local("observed.json"), snapshot.Replace("\"capacity\": 0", "\"capacity\": 10"));
+        Step(0, "preflight", "original.yaml", "--snapshot", "observed.json", "--format", "json");
+        Step(1, "test", "original.yaml", "--snapshot", "observed.json", "--evidence", "before.json");
+
+        foreach (var (name, design, input, exit) in new[] {
+            ("fixed", "original.yaml", "fixed.json", 0),
+            ("revised", "revised.yaml", "observed.json", 1)
+        })
+        {
+            string diff = $"{name}-diff.json";
+            string evidence = $"{name}-test.json";
+            Step(0, "diff", "original.yaml", design, "--evidence", diff);
+            var changes = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Local(diff)))
+                .GetProperty("design").GetProperty("changes");
+            Step(0, "preflight", design, "--snapshot", input, "--format", "json");
+            Step(0, "test", design, "--snapshot", input, "--evidence", evidence);
+            var result = Parse(Step(exit, "compare-results", "before.json", evidence,
+                "--previous-design", "original.yaml", "--design", design, "--format", "json"));
+            var capacity = Assert.Single(result.Changes, c => c.Path == "/properties/capacity");
+            if (name == "fixed")
+            {
+                Assert.Empty(changes.EnumerateArray());
+                Assert.Equal("resolved", capacity.Kind);
+                Assert.Equal(new ChangeSummary(0, 0, 1, 1, 0), result.Summary);
+            }
+            else
+            {
+                Assert.Equal(capacity.Path, Assert.Single(changes.EnumerateArray()).GetProperty("path").GetString());
+                Assert.Equal("definitionChanged", capacity.Reason);
+                Assert.Equal(new ChangeSummary(0, 0, 0, 1, 1), result.Summary);
+            }
+        }
+    }
+
+    [Fact]
+    public void PreviousErrorProducesAComparisonButDesignOnlyEvidenceDoesNot()
+    {
+        var design = Sample("widgets.yaml");
+        var previous = Local("previous.json");
+        var current = Local("current.json");
+        var diff = Local("diff.json");
+        File.WriteAllText(previous, Record(Read("widgets.yaml"), """{"resources":{}}"""));
+        File.WriteAllText(current, Record(Read("widgets.yaml"), Read("offline/widgets.json")));
+        Run(0, "diff", design, design, "--evidence", diff);
+
+        string Compare(string first) => Run(2, "compare-results", first, current, "--design", design, "--format", "json");
+        var comparison = Parse(Compare(previous));
+        Assert.Equal(new ChangeSummary(0, 0, 0, 0, 3), comparison.Summary);
+        var error = Assert.Single(comparison.Changes, c => c.Reason == "notEvaluated");
+        Assert.Equal(new RecordedOutcome(CheckStatus.ERROR, "missingResource"), error.Before);
+        Assert.Equal(2, comparison.Changes.Count(c => c.Reason == "noPreviousCheck"));
+        Assert.Empty(Compare(diff));
+    }
+
+    [Fact]
     public void PreviousDesignIsCheckedAndInputFilesRemainUnchanged()
     {
         var yaml = Read("widgets.yaml");
