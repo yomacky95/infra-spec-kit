@@ -18,6 +18,29 @@ public sealed class SkillInstallTests : IDisposable
         return (code, output.ToString(), error.ToString());
     }
 
+    [Fact]
+    public void OnlyTheInstallExampleTracksTheRunningVersion()
+    {
+        static string Example(string version) => $"""
+            ## 実行環境
+
+            以下は公開版 {version} の例。1.3.0 以降で比較できる。
+            [NuGet.org の infraspeckit {version}](https://www.nuget.org/packages/infraspeckit/{version})
+            dnx infraspeckit@{version} --source https://api.nuget.org/v3/index.json --
+            https://example.invalid/1.3.0 and 11.3.0 and 1.3.01
+
+            ## 比較
+
+            公開版 1.3.0 ではパスを使う。dnx infraspeckit@1.3.0 --help
+            """;
+        const string history = "dnx infraspeckit@1.2.0 --help\n";
+        Assert.Equal(Example("1.4.0"), SkillInstaller.UpdateInstallExample(Example("1.3.0"), "1.4.0"));
+        Assert.Equal(Example("1.3.0"), SkillInstaller.UpdateInstallExample(Example("1.3.0"), "1.3.0"));
+        Assert.Equal(history, SkillInstaller.UpdateInstallExample(history, "1.4.0"));
+        Assert.Equal(history + Example("1.4.0"),
+            SkillInstaller.UpdateInstallExample(history + Example("1.3.0"), "1.4.0"));
+    }
+
     [Theory]
     [InlineData("codex", ".agents", "$")]
     [InlineData("claude", ".claude", "/")]
@@ -32,7 +55,11 @@ public sealed class SkillInstallTests : IDisposable
         Assert.Equal(folder, Assert.Single(new DirectoryInfo(root).GetDirectories()).Name);
         string skill = Path.Combine(root, folder, "skills", "use-infraspeckit");
         string markdown = File.ReadAllText(Path.Combine(skill, "SKILL.md"));
-        Assert.Contains($"dnx infraspeckit@{typeof(Program).Assembly.GetName().Version!.ToString(3)} ", markdown);
+        string version = typeof(Program).Assembly.GetName().Version!.ToString(3);
+        Assert.Contains($"dnx infraspeckit@{version} ", markdown);
+        Assert.Contains($"以下は公開版 {version} の例。", markdown);
+        Assert.Contains("1.4.0 では編集案の JSON 出力は使えない。", markdown);
+        Assert.Contains($"[NuGet.org の infraspeckit {version}](https://www.nuget.org/packages/infraspeckit/{version})", markdown);
         Assert.StartsWith("---\nname: use-infraspeckit\n", markdown.ReplaceLineEndings("\n"));
         Assert.Equal(agent == "codex", File.Exists(Path.Combine(skill, "agents", "openai.yaml")));
         Assert.True(File.Exists(Path.Combine(skill, "references", "azure.md")));
