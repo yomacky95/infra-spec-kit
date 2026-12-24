@@ -155,7 +155,7 @@ azure | Example.Provider/widgets | API 2099-01-01 | catalog 2026.12
 
 ### 編集案の JSON
 
-公開版 1.4.0 は `catalog plan` の `--format` に未対応。開発版では上の例に `--format json` を加えると、[専用スキーマ](../schemas/catalog-plan.schema.json)に従って標準出力に次の内容を返す。既定は `text`。不足パスだけが必要な場合は従来の `catalog coverage --format json` を使う。
+1.4.0 は `catalog plan` の `--format` に未対応。1.5.0 以降では上の例に `--format json` を加えると、[専用スキーマ](../schemas/catalog-plan.schema.json)に従って標準出力に次の内容を返す。既定は `text`。不足パスだけが必要な場合は従来の `catalog coverage --format json` を使う。
 
 ```json
 {
@@ -174,7 +174,7 @@ azure | Example.Provider/widgets | API 2099-01-01 | catalog 2026.12
 
 - 全体の `status` は `complete`（終了 0）、`incomplete`（1）、`error`（2）。入力ファイルや版の選択に問題があるときは `groups` を空にし、`errorCodes` にコードだけを返す。引数誤りでは従来どおり標準エラーに使い方を出し、JSON は返さない。
 - グループの `status` が `matched` なら、`edits` をパス順に読み、`add` は追加、`update` は修正、`review` は人に確認する。複数対象の同一パスはまとめて要確認を優先する。
-- `notFound`（型未登録）と `apiVersionMismatch`（API 版違い）では `catalogVersion` は null、`edits` は空。グループの状態を確認してから[編集を進める](tutorial.md#開発版で編集案を読み分ける)。
+- `notFound`（型未登録）と `apiVersionMismatch`（API 版違い）では `catalogVersion` は null、`edits` は空。グループの状態を確認してから[編集を進める](tutorial.md#json-で編集案を読み分ける)。
 
 ## 構成テストの事前検査
 

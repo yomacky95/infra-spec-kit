@@ -1,12 +1,14 @@
 # ロードマップ
 
-[1.4.0](../CHANGELOG.md#140) は 2026-12-24 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
+[1.5.0](../CHANGELOG.md#150) は 2026-12-24 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
 
-## 1.5.0 以降の計画
+<a id="150-以降の計画"></a>
+
+## 1.5.0 の実績と今後の計画
 
 [計画 #146](https://github.com/yomacky95/infra-spec-kit/issues/146) · [1.4.0 公開後の棚卸し](development-status.md#140-公開後の実装棚卸し) · [1.5.0 の Milestone](https://github.com/yomacky95/infra-spec-kit/milestone/19)
 
-**1.5.0 向けに、エージェントに渡す手順の誤記を直し、表示カタログの点検で人の確認が必要な箇所を機械でも見分けられるようにした。** [開発版の検証結果](development-status.md#150-向けの導入手順とカタログ編集案)と[演習](tutorial.md#開発版で編集案を読み分ける)を参照。公開日は未定。
+**1.5.0 では、表示カタログの編集案を JSON で取得し、人の確認が必要な項目を区別できる。** エージェント向け手順の版番号の誤記も修正した。[公開版の検証結果](development-status.md#150-の公開と編集案の検証)と[演習](tutorial.md#json-で編集案を読み分ける)を参照。
 
 ### 1.5.0 の実装順と完了条件
 
@@ -26,7 +28,7 @@
 | --- | --- | --- |
 | 不足の有無とパスを知る | 公開済みの `catalog coverage --format json` | 充足していれば点検を終える |
 | 担当者が編集箇所を読む | 公開済みの `catalog plan` | 追加なら新規に記入し、修正なら既存の定義を見直す。要確認は個別に確認する |
-| CI や AI が編集種別で処理を分ける | 開発版の `catalog plan --format json` | 要確認を人に戻す。照合できない場合は型と版を確認する |
+| CI や AI が編集種別で処理を分ける | 公開済みの `catalog plan --format json` | 要確認を人に戻す。照合できない場合は型と版を確認する |
 
 既存の[編集判定](../src/InfraSpecKit.Core/CatalogCoverage.cs)を共用し、既定のテキストと [coverage JSON](../schemas/catalog-coverage.schema.json) を維持する。終了コードは完了 0、不足・未一致 1、エラー 2。設定値、リソース名、表示名、保護対象の子パスは出さない。表示名の推測や YAML の自動書き換えは行わず、手動で編集した後に再点検する。表示名を補っても [API 制約の検証範囲](adr/0018-catalog-coverage.md)は変わらない。
 

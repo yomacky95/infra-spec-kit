@@ -4,7 +4,7 @@
 
 1.3.0 以降の `compare-results` を使う。例えば、[前回の保存データ](../samples/offline/targets-drift.json)と[今回の保存データ](../samples/offline/targets-next.json)では、どちらも不一致が2件ある。どの設定に変化があったかを、保存した証跡から調べる。
 
-[CLI をインストール](../README.md#インストール)し、[1.4.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.4.0.zip) を展開して `samples` があるフォルダーで次のコマンドを順番に実行する。3回とも終了 1 が想定どおりの結果。出力先には未使用のファイル名を指定する。
+[CLI をインストール](../README.md#インストール)し、[1.5.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.5.0.zip) を展開して `samples` があるフォルダーで次のコマンドを順番に実行する。3回とも終了 1 が想定どおりの結果。出力先には未使用のファイル名を指定する。
 
 ```sh
 infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.json --evidence reports/before.json

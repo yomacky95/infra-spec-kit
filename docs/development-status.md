@@ -1,5 +1,15 @@
 # 開発状況
 
+## 1.5.0 の公開と編集案の検証
+
+2026-12-24（日本時間） · [公開後の確認 #154](https://github.com/yomacky95/infra-spec-kit/issues/154) · [タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/51582491325) · [64c8caa](https://github.com/yomacky95/infra-spec-kit/commit/64c8caa9485d5a7a82b0cf4d18be7f4861e6adcd)
+
+- [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.5.0) の添付9件を取得し、公開ダイジェスト、タグ実行の成果物 `17766778995`、SHA256SUMS 全8件、マニフェスト、リリースノートを照合した。ソース ZIP のサンプル26件、プロバイダー定義2件とスキーマ12件もタグと一致した。
+- [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.5.0) の所有者とリポジトリ署名を確認し、署名を除く全59ファイルがタグ実行のパッケージと一致した。公開ページ、取得先、通常導入の反映に時間差があった。反映後に分離した環境でグローバルインストールと `dnx` を試し、どちらも `1.5.0+64c8caa` から始まる版を確認した。
+- タグ実行で Windows、Ubuntu、macOS の各 x64・Arm64 で Tool と単体版の結果が一致した。macOS Arm64 は実行環境不足による開始前のキャンセル後に再試行した。公開後の動作検証は Windows x64、.NET SDK 10.0.401。Azure には接続していない。
+- 初回例は2件合格。公開した Tool と単体版で容量を変えると合格1件・不一致1件、終了 1。Excel と HTML の生成、3種類の導入先で版表記と上書き拒否を確認した。
+- [編集案の演習](tutorial.md#json-で編集案を読み分ける)で、架空型の同じパスが `add`、`update`、`review` の順に変わり、いずれも終了 1。機密指定を残して日本語名を追記すると `complete`、編集案0件、終了 0。4段階で両形式の JSON が一致し、専用スキーマに適合した。
+
 ## 1.5.0 リリース準備
 
 2026-12-24 · [準備と公開前検査 #152](https://github.com/yomacky95/infra-spec-kit/issues/152)
@@ -13,7 +23,7 @@
 2026-12-24 · [版番号の修正 #147](https://github.com/yomacky95/infra-spec-kit/issues/147) · [編集案の JSON #148](https://github.com/yomacky95/infra-spec-kit/issues/148) · [配布検証と演習 #149](https://github.com/yomacky95/infra-spec-kit/issues/149)
 
 - 旧処理で 1.3.0 の対応履歴が 1.4.0 に変わる失敗を再現した。導入例だけを更新するように修正し、元の版と実行版が異なる場合、同じ場合、導入例がない場合を確認した。
-- [編集案の JSON](cli-reference.md#編集案の-json) は既存の分類を使い、設定値や表示名を含めない。[演習](tutorial.md#開発版で編集案を読み分ける)では同じパスを追加・修正・要確認の順に確認し、機密指定を残したまま担当者が承認した表示名を補うと完了する。
+- [編集案の JSON](cli-reference.md#編集案の-json) は既存の分類を使い、設定値や表示名を含めない。[演習](tutorial.md#json-で編集案を読み分ける)では同じパスを追加・修正・要確認の順に確認し、機密指定を残したまま担当者が承認した表示名を補うと完了する。
 - Windows x64、.NET SDK 10.0.401。Release ビルドは警告・エラーなし、全550件のテスト、書式、依存台帳47件、リリース手順の検査に合格した。開発版 `f43cc25` から Tool と単体版6種を生成。Windows x64 単体版と一時導入した Tool で、3種類の導入先、上書き拒否、編集案4例の JSON 一致、終了 0・1・2 と保護対象の非表示を確認した。
 - 公開版 1.4.0 の Windows x64 単体版と開発ビルドで、Storage、架空型の編集前後、複数対象、存在しない版を比較。既定の plan テキストと coverage JSON の出力・終了コードが計10件で一致した。ローカル実行は Windows x64 の匿名サンプルだけで、Azure への接続はない。公開版、パッケージの版番号、依存関係は変更していない。
 

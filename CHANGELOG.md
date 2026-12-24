@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 1.5.0（未リリース）
+## 1.5.0
+
+2026-12-24 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.5.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.5.0)
 
 - [表示カタログの編集案](docs/cli-reference.md#編集案の-json)を `catalog plan --format json` で取得できるようにした。CI や AI エージェントは、追加（`add`）、修正（`update`）、人の確認が必要な項目（`review`）を区別できる。既存の YAML は変更しない。
 - 型未登録または API 版違いのグループには編集を提案しない。編集案が空でもグループの状態を確認する。全件充足は終了 0、不足や未一致は 1、入力エラーは 2。設定値・表示名・保護対象の子パスを編集案に含めない。

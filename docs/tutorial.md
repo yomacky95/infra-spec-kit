@@ -2,7 +2,7 @@
 
 注文受付の設計で合格と不一致を試し、設定項目に日本語の名前を付けて Excel と HTML を作ります。後半は販売管理システムの匿名サンプルを使って、不一致の調査と再テストを行います。Azure には接続しません。
 
-[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.4.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.4.0+e35f79d` で始まることを確認します。
+[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.5.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.5.0+64c8caa` で始まることを確認します。
 
 ## AI エージェントにパラシを依頼する場合
 
@@ -89,7 +89,7 @@ infraspeckit validate demo/design.yaml --catalog demo/orders.yaml --format json
 
 ## 準備
 
-[1.4.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.4.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
+[1.5.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.5.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 
@@ -242,7 +242,7 @@ infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arr
 
 ## 発展編 既存のカタログを手直しする
 
-1.4.0 の `catalog plan` で設計変更後の編集箇所を確認します。[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.4.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
+1.5.0 の `catalog plan` で設計変更後の編集箇所を確認します。[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.5.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
 
 ### 1. 変更した設計から不足を探す
 
@@ -300,13 +300,14 @@ Excel と HTML 設計書で「容量」「機能の有効化」「再試行回�
 
 実際の設計では [編集区分と終了コード](cli-reference.md#表示カタログの編集箇所を確認する) を確認してください。型や API 版が違う場合は別の版から表示名を流用せず、保護された項目には秘密を書かないでください。
 
-## 開発版で編集案を読み分ける
+<a id="開発版で編集案を読み分ける"></a>
 
-公開版 1.4.0 では上のテキストの演習を使ってください。ここからは .NET 10 SDK と開発版のソースを使い、リポジトリのルートで実行します。元のカタログは残し、作業用に未使用のフォルダーを選びます。
+## JSON で編集案を読み分ける
+
+1.5.0 から、同じ設定でもカタログの記載によって編集案がどう変わるかを JSON で確認できます。[1.5.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.5.0.zip) を展開し、`samples` があるフォルダーで実行します。作業用に空の `reports/plan` を用意してください。1.4.0 では上のテキストの演習を使います。
 
 ```sh
-dotnet build
-dotnet run --project src/InfraSpecKit.Cli --no-build -- catalog plan samples/widgets.yaml --catalog samples/catalogs/widgets.catalog.yaml --format json
+infraspeckit catalog plan samples/widgets.yaml --catalog samples/catalogs/widgets.catalog.yaml --format json
 ```
 
 最初は終了 1 で、[編集案](cli-reference.md#編集案の-json)の `/properties/featureEnabled` は `add` です。[元のカタログ](../samples/catalogs/widgets.catalog.yaml)を新しい `reports/plan/draft.yaml` にコピーし、`display` の末尾（`policy:` の直前）に次の2行を追加します。
@@ -317,8 +318,8 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- catalog plan samples/wid
 ```
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli --no-build -- catalog plan samples/widgets.yaml --catalog reports/plan/draft.yaml --format json
-dotnet run --project src/InfraSpecKit.Cli --no-build -- catalog coverage samples/widgets.yaml --catalog reports/plan/draft.yaml --format json
+infraspeckit catalog plan samples/widgets.yaml --catalog reports/plan/draft.yaml --format json
+infraspeckit catalog coverage samples/widgets.yaml --catalog reports/plan/draft.yaml --format json
 ```
 
 英語名だけがあるので今度は `update` です。次にこのコピーの既存の `policy` 一覧の末尾に次の1行を足し、同じ2コマンドを繰り返します。
@@ -332,7 +333,7 @@ dotnet run --project src/InfraSpecKit.Cli --no-build -- catalog coverage samples
 この架空の例では「機能の有効化」と表示できるとします。確認用に別名の `reports/plan/reviewed.yaml` へコピーし、英語名と機密指定を残して `name: {en: Feature, ja: 機能の有効化}` に変更します。
 
 ```sh
-dotnet run --project src/InfraSpecKit.Cli --no-build -- catalog plan samples/widgets.yaml --catalog reports/plan/reviewed.yaml --format json
+infraspeckit catalog plan samples/widgets.yaml --catalog reports/plan/reviewed.yaml --format json
 ```
 
 終了 0、`complete`、`edits` が空なら完了です。終了 2 なら入力と引数を確認し、編集を進めないでください。
