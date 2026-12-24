@@ -1,5 +1,14 @@
 # 変更履歴
 
+## 1.6.0（未リリース）
+
+- [PR レビューの判断表と記入例](docs/review.md#pr-review)を追加した。設計差分、事前検査、テスト、前後の比較で終了コードが示す意味と、除外や取得エラーがあるときの確認先をまとめた。
+- [同じ前回から2通りを比べる演習](docs/tutorial.md#テストが合格に変わった理由を調べる)を追加した。今回のテストが合格でも、期待値だけを変えた検査は比較不能になる。設計が異なる場合は `--previous-design` に旧版、`--design` に新版を指定する。
+- エージェント向けの同梱手順に、設計と証跡の対応確認、比較を保留する条件、PR で共有する情報の範囲を追加した。導入済みの手順を更新するには、空の作業先に展開して差分を取り込む。
+- **1.5.0 からの移行**　設計 YAML、カタログ、保存 JSON、Azure 対応表、テスト証跡は変換不要。CLI の引数、判定規則、終了コード、JSON スキーマは変わらない。
+- `dnx` は `infraspeckit@1.6.0` を指定し、グローバルツールは `dotnet tool update --global infraspeckit --version 1.6.0` で更新する。単体版は ZIP の SHA-256 を照合後、新しいフォルダーに展開する。
+- .NET Tool は .NET 10 SDK を使用する。単体版の正式対応は Ubuntu 24.04（glibc 2.39）の x64・Arm64。Windows・macOS の x64・Arm64 は参考配布で、配布用のコード署名・公証は行っていない。
+
 ## 1.5.0
 
 2026-12-24 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.5.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.5.0)
