@@ -2,7 +2,7 @@
 
 注文受付の設計で合格と不一致を試し、設定項目に日本語の名前を付けて Excel と HTML を作ります。後半は販売管理システムの匿名サンプルを使って、不一致の調査と再テストを行います。Azure には接続しません。
 
-[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.5.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.5.0+64c8caa` で始まることを確認します。
+[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.6.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.6.0+b16071f` で始まることを確認します。
 
 ## AI エージェントにパラシを依頼する場合
 
@@ -89,7 +89,7 @@ infraspeckit validate demo/design.yaml --catalog demo/orders.yaml --format json
 
 ## 準備
 
-[1.5.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.5.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
+[1.6.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.6.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 
@@ -222,7 +222,7 @@ infraspeckit render samples/change-history.yaml --catalog samples/catalogs --out
 
 前回は容量の期待値が 0、保存データが 10 で不一致でした。今回のテストを合格にする二つの例を、同じ前回の証跡から比べます。A と B は独立した例です。**比較する順序は「前回 → A」と「前回 → B」** です。
 
-[1.5.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.5.0.zip) を展開し、`samples` がある場所で以下の PowerShell を実行します。新しい作業先に[設計](../samples/widgets.yaml)と[保存データ](../samples/offline/widgets.json)のコピーを作ります。既に `reports/pr-review` がある場合は別の作業先で始めてください。
+[1.6.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.6.0.zip) を展開し、`samples` がある場所で以下の PowerShell を実行します。新しい作業先に[設計](../samples/widgets.yaml)と[保存データ](../samples/offline/widgets.json)のコピーを作ります。既に `reports/pr-review` がある場合は別の作業先で始めてください。
 
 ```powershell
 New-Item -ItemType Directory -Path reports/pr-review -ErrorAction Stop | Out-Null
@@ -235,7 +235,7 @@ New-Item -ItemType Directory -Path reports/pr-review -ErrorAction Stop | Out-Nul
 Push-Location reports/pr-review
 ```
 
-表のファイル名は移動先の `reports/pr-review` からの相対パスです。演習ではすべて `v1.5.0`（`64c8caa`）のサンプルを使い、上の置換だけを加えます。`infraspeckit --version` で実行版を記録します。実際のレビューでは各回のコミットと入力の出所も個別に残します。[記録項目と判断表](review.md#pr-review)を参照してください。
+表のファイル名は移動先の `reports/pr-review` からの相対パスです。演習ではすべて `v1.6.0`（`b16071f`）のサンプルを使い、上の置換だけを加えます。`infraspeckit --version` で実行版を記録します。実際のレビューでは各回のコミットと入力の出所も個別に残します。[記録項目と判断表](review.md#pr-review)を参照してください。
 
 | 実行順 | 設計 | 保存データの出所 | テスト証跡 |
 | --- | --- | --- | --- |
@@ -304,7 +304,7 @@ infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arr
 
 ## 発展編 既存のカタログを手直しする
 
-1.5.0 の `catalog plan` で設計変更後の編集箇所を確認します。[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.5.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
+1.6.0 の `catalog plan` で設計変更後の編集箇所を確認します。[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.6.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
 
 ### 1. 変更した設計から不足を探す
 
@@ -366,7 +366,7 @@ Excel と HTML 設計書で「容量」「機能の有効化」「再試行回�
 
 ## JSON で編集案を読み分ける
 
-1.5.0 から、同じ設定でもカタログの記載によって編集案がどう変わるかを JSON で確認できます。[1.5.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.5.0.zip) を展開し、`samples` があるフォルダーで実行します。作業用に空の `reports/plan` を用意してください。1.4.0 では上のテキストの演習を使います。
+1.5.0 から、同じ設定でもカタログの記載によって編集案がどう変わるかを JSON で確認できます。[1.6.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.6.0.zip) を展開し、`samples` があるフォルダーで実行します。作業用に空の `reports/plan` を用意してください。1.4.0 では上のテキストの演習を使います。
 
 ```sh
 infraspeckit catalog plan samples/widgets.yaml --catalog samples/catalogs/widgets.catalog.yaml --format json

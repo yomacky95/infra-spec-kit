@@ -16,9 +16,9 @@ description: 日本語の要件からインフラのパラシ（パラメータ�
 
 ## 実行環境
 
-信頼できる既存の .NET Tool または単体版を `infraspeckit --version` で確認する。単体版はその実行ファイルを使う。以下は公開版 1.5.0 の例。別の版は `--help` で機能を確認する。
+信頼できる既存の .NET Tool または単体版を `infraspeckit --version` で確認する。単体版はその実行ファイルを使う。以下は公開版 1.6.0 の例。別の版は `--help` で機能を確認する。
 
-外部取得が許可され、.NET 10 SDK がある場合は [NuGet.org の infraspeckit 1.5.0](https://www.nuget.org/packages/infraspeckit/1.5.0)（所有者 `yomacky95`）を確認して、先頭の `infraspeckit` を `dnx infraspeckit@1.5.0 --source https://api.nuget.org/v3/index.json --` に置き換えられる。未導入を理由に同名ツールを無断取得したりグローバル設定を変更したりしない。CLI のソースを検証するときだけリポジトリのルートで `dotnet build` 後に `dotnet run --project src/InfraSpecKit.Cli --no-build --` を使う。
+外部取得が許可され、.NET 10 SDK がある場合は [NuGet.org の infraspeckit 1.6.0](https://www.nuget.org/packages/infraspeckit/1.6.0)（所有者 `yomacky95`）を確認して、先頭の `infraspeckit` を `dnx infraspeckit@1.6.0 --source https://api.nuget.org/v3/index.json --` に置き換えられる。未導入を理由に同名ツールを無断取得したりグローバル設定を変更したりしない。CLI のソースを検証するときだけリポジトリのルートで `dotnet build` 後に `dotnet run --project src/InfraSpecKit.Cli --no-build --` を使う。
 
 ## 設計を作る・検証する
 
