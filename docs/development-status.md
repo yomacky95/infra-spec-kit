@@ -1,5 +1,42 @@
 # 開発状況
 
+## 1.5.0 公開後の実装棚卸し
+
+2026-12-24 · [計画 #156](https://github.com/yomacky95/infra-spec-kit/issues/156) · [1.6.0 のロードマップ](roadmap.md#160-の計画)
+
+[タグ v1.5.0 と main の比較](https://github.com/yomacky95/infra-spec-kit/compare/v1.5.0...a9387503d04767a57088f60d2a257e05fe924c2b)は、文書と同梱する手順10ファイル、チュートリアルを検査するテスト1ファイル。実行時の C#、依存関係、スキーマは同じ。導入手順はビルド時に埋め込むため、公開済みの配布物と main の本文は区別する。
+
+| 既存の実装 | PR で読み取れること | 判断の限界 |
+| --- | --- | --- |
+| [設計差分](../src/InfraSpecKit.Core/DesignComparison.cs) | 旧設計と新設計の差分。設計だけの証跡では `result` が null | 差分があっても生成成功は終了 0。実際のリソースの変更は示さない |
+| [事前検査](../src/InfraSpecKit.Core/PreflightResult.cs) | 保存 JSON との対応、意図した除外と入力不備 | `ready` でも値の検査は未実施 |
+| [単回のテスト](../schemas/test-result.schema.json) | 各回の PASS・FAIL・ERROR・SKIP と理由 | 不一致の合計が同じでも内訳は変わる |
+| [前後の比較](../src/InfraSpecKit.Core/ResultComparison.cs) | 比較できる判定の変化と比較不能の理由 | [終了コード](../src/InfraSpecKit.Cli/CompareResultsCommand.cs)だけでは新規の失敗を数えられない。比較不能の件数は行数 |
+| [既存のレビュー例](review.md)と[テスト](../tests/InfraSpecKit.Tests/ResultComparisonTests.cs) | 同数の不一致、期待値変更、除外や入力エラーの扱い。比較 HTML には項目名も付けられる | 各実行で使った設計を保管し、PR に何を記録するかを決める手順が個別の例に分かれている |
+
+### 公開版で確認した9通り
+
+Windows x64 で NuGet の Tool と GitHub Releases の単体版（ともに `1.5.0+64c8caa`）を実行した。各行で `diff`、今回の `preflight --snapshot`、前後の `test --evidence`、両設計を指定した `compare-results --format json` を実行。両形式で終了コードと比較 JSON が一致し、[専用スキーマ](../schemas/result-comparison.schema.json)に適合した。表の数字は終了コード。入力不備でもテストを実行したのは異常系の観察用で、実運用では先に入力を直す。
+
+| 条件 | 事前検査 | テスト 前→後 | 比較 | 比較の内訳 |
+| --- | ---: | --- | ---: | --- |
+| 両方合格 | 0 | 0→0 | 0 | 継続合格2 |
+| 保存データの容量を変更 | 0 | 0→1 | 1 | 新規1、継続合格1 |
+| 同じ不一致が続く | 0 | 1→1 | 1 | 継続不一致1、継続合格1 |
+| 保存データを戻す | 0 | 1→0 | 0 | 解消1、継続合格1 |
+| 期待値だけ変更 | 0 | 1→0 | 1 | 比較不能1、継続合格1 |
+| 今回は対象を除外 | 1 | 0→1 | 1 | 比較不能3。今回 SKIP が1件 |
+| 今回の応答が欠落 | 1 | 0→2 | 2 | 比較不能3。今回 ERROR が1件 |
+| 前回の応答が欠落 | 0 | 2→0 | 2 | 比較不能3。前回 ERROR が1件 |
+| [販売管理の2回分](review.md#前回と今回のテスト結果を比較する) | 1 | 1→1 | 1 | 新規1、継続不一致1、解消1、継続合格5、比較不能1 |
+
+- 最初の8行は[架空型](../samples/widgets.yaml)と[保存データ](../samples/offline/widgets.json)のコピーを使った。容量は 0 と 10 を切り替えた。`diff` は全行で終了 0、期待値を変えた行だけ設計差分1件だった。
+- **期待値を変えた場合の注意。** 保存データの容量を 10 に固定し、期待値を 0 から 10 に変えた。旧設計を `--previous-design` に渡すと `definitionChanged`。同じ証跡で旧設計を省き、新設計を両方に使うと解消1件、終了 0 になった。[証跡に期待値を残さない設計](adr/0020-result-comparison.md)のため、どの設計を使ったかは証跡だけでは確認できない。
+- 除外は `incomplete / excluded`、応答欠落は `invalid / missingResource`。前回の個別検査2行に今回の対応がなく、リソース全体の未評価1行が加わる。比較不能3行は3リソースの失敗を意味しない。
+- 追加の負例で、前回のテスト証跡の代わりに設計差分の証跡を指定すると両形式で終了 2、標準出力は空だった。ERROR を含む正しい証跡では終了 2 でも比較 JSON が得られた。
+
+今回の範囲は匿名の保存 JSON に限る。応答欠落はローカルで再現し、Azure の取得失敗や実際の利用者の PR、他の OS では試していない。既存の出力で判断できる範囲を使い、1.6.0 で設計と証跡の対応確認、判断表、両形式の演習を整備する。
+
 ## 1.5.0 の公開と編集案の検証
 
 2026-12-24（日本時間） · [公開後の確認 #154](https://github.com/yomacky95/infra-spec-kit/issues/154) · [タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/51582491325) · [64c8caa](https://github.com/yomacky95/infra-spec-kit/commit/64c8caa9485d5a7a82b0cf4d18be7f4861e6adcd)
