@@ -1,5 +1,45 @@
 # 開発状況
 
+## 1.6.0 公開後の実装棚卸し
+
+2026-12-25 · [計画 #166](https://github.com/yomacky95/infra-spec-kit/issues/166) · [1.7.0 の優先順位](roadmap.md#170-の計画)
+
+公開タグ [v1.6.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.6.0) と [main の 87701b9](https://github.com/yomacky95/infra-spec-kit/commit/87701b9ed18ba66c10eec37d485eabc795b91132) の差分は、導入例や同梱手順の原文を含む文書9件。CLI、Core、Excel のコードとスキーマに変更はない。Windows x64、.NET SDK 10.0.401 で Release ビルドの警告・エラーは0件。全552テスト、書式、依存台帳47件、リリース手順の検査に合格した。
+
+| 範囲 | 現在できること | 判断の境界 |
+| --- | --- | --- |
+| [設計・カタログ](../src/InfraSpecKit.Cli/Program.cs) | YAML 起点の検証、表示定義のひな形・不足・編集案の出力 | 表示名と API 制約は独立する。編集案の適用は利用者が行う |
+| [Excel](../src/InfraSpecKit.Excel/ParameterSheet.cs)・[HTML](../src/InfraSpecKit.Cli/Html/HtmlRenderer.cs) | 管理対象別の設計値、変更履歴、設計書やテスト仕様書を出力 | 設計書や仕様書だけでは実行結果は分からない |
+| [事前検査](../src/InfraSpecKit.Core/PreflightResult.cs)・[構成テスト](../src/InfraSpecKit.Core/OfflineTest.cs) | 入力の対応を調べ、保存 JSON または明示した [ARM GET](../src/InfraSpecKit.Cli/Azure/ArmTest.cs) で検査 | 事前検査では値を比較しない。Azure の応答は証跡から復元できない |
+| [設計差分](../src/InfraSpecKit.Core/ReviewPlan.cs)・[証跡の読込](../src/InfraSpecKit.Core/RecordedRun.cs) | 設計変更とテスト判定を分け、証跡の形式、集計、論理 ID、要件、検査パスなどを確認 | 同じ ID・パスのまま変更した期待値や、当時の入力ファイルは証跡だけでは確定できない |
+| [結果比較](../src/InfraSpecKit.Core/ResultComparison.cs)・[比較 HTML](../src/InfraSpecKit.Cli/Html/ResultComparisonRenderer.cs) | 前後の判定を5区分に集計し、比較不能の理由や設定項目名を表示 | [CLI](../src/InfraSpecKit.Cli/CompareResultsCommand.cs) は旧設計を省くと両回に今回の設計を使う。証跡の時系列も指定順に従う |
+
+### 前後の設計と証跡の取り違え
+
+公開版の Tool と Windows x64 単体版（いずれも `1.6.0+b16071f`）で、[架空型の容量](../samples/widgets.yaml)を 0 → 10、[Storage のリージョン](../samples/storage.yaml)を japaneast → japanwest とする例を別々に試した。前回は変更前の設計と変更後の値を持つ保存 JSON を使い、それぞれ1件だけ不一致にした。他の項目は固定した。
+
+| 今回の合格を得た方法 | 比較時に指定した設計・順序 | 変化した検査の扱い | 比較の終了コード |
+| --- | --- | --- | ---: |
+| 保存データを戻した | 前後とも旧設計を明示 | 解消1件 | 0 |
+| 保存データを戻した | 共通の旧設計だけを指定 | 解消1件 | 0 |
+| 期待値を変えた | 旧設計と新設計を明示 | 比較不能1件（`definitionChanged`） | 1 |
+| 期待値を変えた | 新設計だけを指定 | 解消1件。旧設計を渡した場合と判定が変わる | 0 |
+| 期待値を変えた | 前回に別の期待値を持つ設計を指定 | 比較不能1件。誤った旧設計も受理された | 1 |
+| 保存データを戻した | 共通の旧設計で証跡を逆順に指定 | 新規の不一致1件 | 1 |
+
+2種類 × 6通りで両形式の終了コードと比較 JSON が一致し、[スキーマ](../schemas/result-comparison.schema.json)に適合した。[既存の回帰テスト](../tests/InfraSpecKit.Tests/ResultComparisonTests.cs)は正しい設計を明示した解消と設計変更を確認する。旧設計の省略は共通の設計を使うための既存仕様で、一律に禁止すると2行目の利用者にも影響する。
+
+**保存 JSON があると、どこまで検出できるか。** 各回の `test --evidence` を実行し直し、`result.summary` と `result.checks` を別々に照合した。以下は手元の検証結果で、1.6.0 の比較コマンドは再実行しない。
+
+- 新設計と前回の保存 JSON では合格するため、記録された FAIL を再現できない。別の項目（`featureEnabled` または `allowBlobPublicAccess`）だけが失敗する例では集計が同じでもパスが異なる。集計だけでなく、個々の判定を照合する必要がある。
+- 前回の期待値をさらに別の値（20 または eastus）にしても、同じパスで同じ理由の FAIL になった。実測側だけを別の不一致値にした場合も全判定が一致した。再現できたことだけで原本や実行順は証明できない。[前後の記録](review.md#pr-review)を引き続き確認する。
+
+### 比較不能の件数と確認対象
+
+2項目合格の架空型1件について、今回だけ除外した場合と保存 JSON から応答を外した場合を両形式で試した。どちらも比較不能は3行。リソース単位の `notEvaluated` 1行と、前回にしかない検査の `noCurrentCheck` 2行だった。除外は SKIP（比較の終了 1）、欠落は ERROR（同 2）。[比較 HTML](../src/InfraSpecKit.Cli/Html/ResultComparisonRenderer.cs) の件数は行数で、調査対象はいずれも1リソースだった。
+
+今回は匿名サンプルによるオフライン検証。Azure の実測、他 OS での再現、実際の利用での発生頻度は未確認。
+
 ## 1.6.0 の公開とレビュー手順の検証
 
 2026-12-25（日本時間） · [公開後の確認 #164](https://github.com/yomacky95/infra-spec-kit/issues/164) · [タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/51620879154) · [b16071f](https://github.com/yomacky95/infra-spec-kit/commit/b16071f7ae45edd51cc80aaa392e62c88b8324d0)
