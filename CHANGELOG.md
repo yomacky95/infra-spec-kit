@@ -1,5 +1,14 @@
 # 変更履歴
 
+## 1.5.0（未リリース）
+
+- [表示カタログの編集案](docs/cli-reference.md#編集案の-json)を `catalog plan --format json` で取得できるようにした。CI や AI エージェントは、追加（`add`）、修正（`update`）、人の確認が必要な項目（`review`）を区別できる。既存の YAML は変更しない。
+- 型未登録または API 版違いのグループには編集を提案しない。編集案が空でもグループの状態を確認する。全件充足は終了 0、不足や未一致は 1、入力エラーは 2。設定値・表示名・保護対象の子パスを編集案に含めない。
+- `skill install` で導入例の版番号を更新する際、過去の機能説明まで書き換わる問題を修正した。導入済みの手順は上書きしない。空の作業先に展開し、独自の編集を残して差分を取り込める。
+- **1.4.0 からの移行**　設計 YAML、カタログ、保存 JSON、Azure 対応表、テスト証跡は変換不要。`catalog plan` の既定のテキストと `catalog coverage` の JSON は変わらない。1.4.0 で `catalog plan` を使う場合は `--format` を省略する。
+- `dnx` は `infraspeckit@1.5.0` を指定し、グローバルツールは `dotnet tool update --global infraspeckit --version 1.5.0` で更新する。単体版は ZIP の SHA-256 を照合後、新しいフォルダーに展開する。
+- .NET Tool は .NET 10 SDK を使用する。単体版の正式対応は Ubuntu 24.04（glibc 2.39）の x64・Arm64。Windows・macOS の x64・Arm64 は参考配布で、配布用のコード署名・公証は行っていない。
+
 ## 1.4.0
 
 2026-12-24 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.4.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.4.0)
