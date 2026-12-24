@@ -200,7 +200,11 @@ public sealed class CatalogPlanTests : IDisposable
     public void TutorialKeepsTheSameGapUntilAReviewerSuppliesTheLabel()
     {
         string tutorial = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "tutorial.md")).ReplaceLineEndings("\n");
-        string[] blocks = tutorial.Split("## 開発版で編集案を読み分ける", 2)[1].Split("```yaml\n");
+        const string command = "infraspeckit catalog plan samples/widgets.yaml --catalog samples/catalogs/widgets.catalog.yaml --format json";
+        Assert.Contains(command, tutorial);
+        string section = tutorial.Split(command, 2)[1].Split("\n## ", 2)[0];
+        string[] blocks = section.Split("```yaml\n");
+        Assert.Equal(3, blocks.Length);
         string entry = blocks[1].Split("\n```", 2)[0];
         string policy = blocks[2].Split("\n```", 2)[0];
         string original = File.ReadAllText(Sample("catalogs/widgets.catalog.yaml")).ReplaceLineEndings("\n").TrimEnd();
