@@ -197,6 +197,26 @@ public sealed class CatalogPlanTests : IDisposable
     }
 
     [Fact]
+    public void TutorialKeepsTheSameGapUntilAReviewerSuppliesTheLabel()
+    {
+        string tutorial = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "tutorial.md")).ReplaceLineEndings("\n");
+        string[] blocks = tutorial.Split("## 開発版で編集案を読み分ける", 2)[1].Split("```yaml\n");
+        string entry = blocks[1].Split("\n```", 2)[0];
+        string policy = blocks[2].Split("\n```", 2)[0];
+        string original = File.ReadAllText(Sample("catalogs/widgets.catalog.yaml")).ReplaceLineEndings("\n").TrimEnd();
+        string draft = original.Replace("\npolicy:", $"\n{entry}\npolicy:");
+        string protectedDraft = draft + "\n" + policy;
+        string design = Sample("widgets.yaml");
+        foreach (var (yaml, kind) in new[] { (original, "add"), (draft, "update"), (protectedDraft, "review") })
+        {
+            var group = Plan(1, design, Input(kind + ".yaml", yaml)).GetProperty("groups")[0];
+            Assert.Equal([kind + " /properties/featureEnabled"], Actions(group));
+        }
+        var reviewed = protectedDraft.Replace("{en: Feature}", "{en: Feature, ja: 機能の有効化}");
+        Assert.Empty(Actions(Plan(0, design, Input("reviewed.yaml", reviewed)).GetProperty("groups")[0]));
+    }
+
+    [Fact]
     public void AmbiguousCatalogHasNoPartialResults()
     {
         string source = File.ReadAllText(Sample("catalogs/widgets.catalog.yaml"));

@@ -48,6 +48,8 @@ Linux では候補フォルダー内で `sha256sum -c SHA256SUMS`、macOS では
 
 1.1.0 で追加した [`catalog plan`](cli-reference.md#表示カタログの編集箇所を確認する) は各モードの共通検査で確認する。架空型のひな形に対する追加・修正・要確認、Storage の編集不要、カタログ版の選択エラーについて、終了コードと標準出力・標準エラーを検査する。旧版の比較には含めない。
 
+1.5.0 向けの候補では、3種類の導入先で[版番号と機能説明](../scripts/Test-SkillDistribution.ps1)を確認する。[配布検査](../scripts/Test-Distribution.ps1)では上記の編集案と編集後の架空型について、JSON のスキーマ、機密情報の非表示、終了 0・1・2 を検査する。`-CompareTool` では4例の JSON を単体版と Tool で照合する。
+
 続けて [編集前後の検査](../scripts/Test-CatalogEditDistribution.ps1) で、一時プロジェクトに導入した Skill のサンプルを使って[チュートリアルの発展編](tutorial.md#発展編-既存のカタログを手直しする)を再現する。次の条件が揃うことを確認する。
 
 - 架空型では `featureEnabled` と `retryCount` だけが追加候補になり、編集後は不足 0/3。両方の厳密検証で同じ2パスが未登録。Storage では表示名の不足 0/7 に対して API 未登録4件。
