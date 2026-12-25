@@ -127,7 +127,8 @@ public static class Program
         diff.SetAction(parse => Diff(parse.GetValue(before)!, parse.GetValue(after)!, parse.GetValue(report),
             parse.GetValue(evidence), output, error));
         var compare = CompareResultsCommand.Create(before, after, format, report, catalog, version, output, error);
-        var root = new RootCommand("InfraSpecKit") { init, skill, catalogs, validate, preflight, render, test, diff, compare };
+        var history = CompareHistoryCommand.Create(format, report, output, error);
+        var root = new RootCommand("InfraSpecKit") { init, skill, catalogs, validate, preflight, render, test, diff, compare, history };
         var parsed = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
         if (parsed.Errors.Count != 0 || args.Length == 0 ||
             ((parsed.GetValue(version) is not null || parsed.GetValue(strict)) && parsed.GetValue(catalog) is null))
@@ -142,9 +143,10 @@ public static class Program
             error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
             error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]] [--evidence <file.json>] [--baseline <before.yaml>]");
             error.WriteLine("       infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]");
-            error.WriteLine("       infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--previous-design <file.yaml>] [--before-bindings <file.json> --after-bindings <file.json>] [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]]");
+            error.WriteLine("       infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--previous-design <file.yaml>] [--markdown <file.md>] [--before-snapshot <a.json> --after-snapshot <b.json> [--match-array-keys]] [--before-bindings <file.json> --after-bindings <file.json>] [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]]");
+            error.WriteLine("       infraspeckit compare-history <runs.json> [--format text|json] [--report <file.html>] [--markdown <file.md>] [--match-array-keys]");
             if (parsed.CommandResult.Command == compare &&
-                parsed.Tokens.Any(token => token.Value is "--before-snapshot" or "--after-snapshot"))
+                parsed.Tokens.Any(token => token.Value is "--before-snapshot" or "--after-snapshot" or "--match-array-keys"))
                 error.WriteLine(CompareResultsCommand.ReplayUsage);
             return 2;
         }

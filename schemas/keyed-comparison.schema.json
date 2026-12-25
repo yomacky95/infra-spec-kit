@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InfraSpecKit keyed comparison of replayed checks",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["beforeSource", "afterSource", "summary", "changes"],
+  "properties": {
+    "beforeSource": { "const": "snapshot" },
+    "afterSource": { "const": "snapshot" },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["newFailures", "continuingFailures", "resolved", "unchangedPasses", "incomparable"],
+      "properties": {
+        "newFailures": { "$ref": "#/$defs/count" },
+        "continuingFailures": { "$ref": "#/$defs/count" },
+        "resolved": { "$ref": "#/$defs/count" },
+        "unchangedPasses": { "$ref": "#/$defs/count" },
+        "incomparable": { "$ref": "#/$defs/count" }
+      }
+    },
+    "changes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "resourceId", "beforePath", "afterPath", "assertionId", "before", "after", "reason"],
+        "properties": {
+          "kind": { "enum": ["newFailure", "continuingFailure", "resolved", "unchangedPass", "incomparable"] },
+          "resourceId": { "type": ["string", "null"] },
+          "beforePath": { "type": ["string", "null"] },
+          "afterPath": { "type": ["string", "null"] },
+          "assertionId": { "type": ["string", "null"] },
+          "before": { "$ref": "#/$defs/outcome" },
+          "after": { "$ref": "#/$defs/outcome" },
+          "reason": { "enum": [null, "noPreviousCheck", "noCurrentCheck", "notEvaluated", "sourceChanged",
+            "targetChanged", "unverifiedBinding", "definitionChanged", "array", "protected", "ambiguous"] }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "before": { "type": "null" } } },
+            "then": { "properties": { "beforePath": { "type": "null" } } },
+            "else": { "properties": { "beforePath": { "type": "string" } } }
+          },
+          {
+            "if": { "properties": { "after": { "type": "null" } } },
+            "then": { "properties": { "afterPath": { "type": "null" } } },
+            "else": { "properties": { "afterPath": { "type": "string" } } }
+          }
+        ],
+        "if": { "properties": { "kind": { "const": "incomparable" } } },
+        "then": { "properties": { "reason": { "type": "string" } } },
+        "else": { "properties": {
+          "reason": { "type": "null" }, "before": { "type": "object" }, "after": { "type": "object" }
+        } }
+      }
+    }
+  },
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0 },
+    "outcome": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["status", "reason"],
+      "properties": {
+        "status": { "enum": ["PASS", "FAIL", "SKIP", "ERROR"] },
+        "reason": { "type": "string" }
+      }
+    }
+  }
+}

@@ -26,6 +26,8 @@ infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--
 | 1 | YAML、設計、カタログ定義、版の選択、組織ルールまたは厳密検証の違反 |
 | 2 | 引数、読み込み、出力、実行上のエラー。`--catalog` なしの `--strict` や `--catalog-version` を含む |
 
+開発版の追加コマンド `compare-history` と `--match-array-keys`、`--markdown` は[実行一覧と比較出力](#history)を参照。
+
 ## プロジェクトに Skill を導入する
 
 0.3.1 で追加。ソースから試す場合はリポジトリのルートで次のコマンドを実行し、対象プロジェクトを指定する。
@@ -256,6 +258,38 @@ infraspeckit compare-results before.json after.json --previous-design before.yam
 - 一致したら、元の証跡で通常の比較を行う。FAIL は再現できれば比較対象になり、SKIP は未検証のまま。表示カタログ、比較 JSON と HTML の規則は同じ。
 - **この検査での終了 2** は、入力の不備、片側でも ERROR がある場合、判定の食い違い、出力失敗など。標準エラーを確認する。照合中止時に比較結果や新しい HTML は生成されない。
 - 異なる入力でも全判定が一致する場合がある。取得元、実行版、実行順は[記録](review.md#pr-review)と照合する。[演習](tutorial.md#replay)で確認できる。
+
+<a id="history"></a>
+
+## 配列の照合・実行履歴・共有用の要約（開発版）
+
+公開版 1.7.0 の導入例には含まれない。開発版の `compare-results --help` と `compare-history --help` を確認する。[演習](tutorial.md#history)では並べ替えを含む4回の実行を使う。
+
+```sh
+infraspeckit compare-results a.json b.json --previous-design a.yaml --design b.yaml --before-snapshot a.snapshot.json --after-snapshot b.snapshot.json --match-array-keys --format json --report pair.html --markdown pair.md
+infraspeckit compare-history runs.json --format json --report history.html --markdown history.md
+```
+
+### 実行一覧
+
+[一覧スキーマ](../schemas/history-manifest.schema.json)の `runs` に保存 JSON 由来の設計・テスト証跡を3回以上、古い順に明記する。以下は再現検査を省いた例。
+
+```json
+{
+  "runs": [
+    {"design":"a.yaml","evidence":"a.json"},
+    {"design":"b.yaml","evidence":"b.json"},
+    {"design":"b.yaml","evidence":"c.json"}
+  ]
+}
+```
+
+- UTF-8 のローカルファイルを使う。一覧内は一覧のあるディレクトリを基準に、その配下の相対パスを `/` 区切りで指定する。空白だけの名前、絶対パス、親参照、バックスラッシュ、コロン、重複キー、未知の項目、Azure 証跡は拒否する。信頼できる一覧と参照先を使い、リモートのマウントやリンクを含めない。
+- 各回に `"snapshot":"a.snapshot.json"` のように当時の保存 JSON を指定すると全回の判定を再現する。一部だけの指定はエラー。再現できても入力の出所や値の同一性を保証しない。
+- `--match-array-keys` は2回比較では上記の両設計と両保存 JSON、履歴では全回の保存 JSON が必須。対象と各階層の `arrayMatching` のキー名が同じとき、一意の文字列キーで対応する要素内の同じ期待値の単純な設定だけを比較する。規則なし、キーの追加・削除、設計値変更、保護対象、配列全体の検査、添字の追加確認は解消に数えない。
+- 既定はテキスト。`--format json` の[履歴](../schemas/result-history.schema.json)は `runs` の判定・集計と、隣り合う N−1 個の `intervals` を分ける。各区間は同じ2回の[通常比較](../schemas/result-comparison.schema.json)または[キー照合](../schemas/keyed-comparison.schema.json)と一致する。後者のみ `path` が `beforePath` と `afterPath` に変わる。設計側のパスで、片側の記録がなければその側は null。
+- 2回比較と履歴の `--report`（.html）と `--markdown`（.md）はそれぞれ任意。出力先は作業ディレクトリ基準の未使用のローカルファイル。カタログは2回比較の HTML だけに指定できる。Markdown は固定文言と集計だけを書き出す。自動投稿しない。
+- 終了コードは全区間の最大値。全区間が解消・継続合格だけなら 0、不一致・比較不能があれば 1。通常比較で途中に ERROR があれば結果を伴う 2。入力不正、再現時の ERROR・判定不一致なら 2 で全体を中止し、部分的な履歴や要約を出さない。
 
 ## 設計差分・テスト報告書
 

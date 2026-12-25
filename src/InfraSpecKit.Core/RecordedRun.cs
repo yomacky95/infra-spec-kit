@@ -18,6 +18,8 @@ public sealed class RecordedRun
 
     public string Source { get; }
     public IReadOnlyList<ResourceTest> Tests { get; }
+    public CheckStatus Status => Result.Status;
+    public CheckSummary Summary => Result.Summary;
     internal ComparisonResult Result { get; }
     internal Dictionary<CheckKey, CheckDefinition> Definitions { get; } = [];
 
@@ -122,20 +124,21 @@ public sealed class RecordedRun
 
     private void Index(ResourceTest test, string id)
     {
-        void Add(string path, string? assertion, JsonElement value, string? blocker)
+        void Add(string path, string? assertion, JsonElement value, string? blocker, bool keyed = false)
         {
             var key = new CheckKey(id, path, assertion);
             if (Redaction.IsProtectedIdentifier(id) || Redaction.IsProtectedIdentifier(path) ||
                 assertion is not null && Redaction.IsProtectedIdentifier(assertion))
                 blocker = "protected";
-            if (!Definitions.TryAdd(key, new(test, value, blocker)))
+            if (!Definitions.TryAdd(key, new(test, value, blocker, keyed)))
                 Definitions[key] = new(test, default, "ambiguous");
         }
 
-        void Visit(JsonElement value, string path, bool array)
+        var rules = ArrayMatching.Read(test.Definition);
+        void Visit(JsonElement value, string path, bool array, bool keyed = false)
         {
             array |= value.ValueKind == JsonValueKind.Array;
-            Add(Redaction.Text(path), null, value, array ? "array" : null);
+            Add(Redaction.Text(path), null, value, array ? "array" : null, keyed);
             if (value.ValueKind == JsonValueKind.Object)
             {
                 foreach (var field in value.EnumerateObject())
@@ -144,13 +147,13 @@ public sealed class RecordedRun
                     if (Redaction.HideChildren(value, field.Name))
                         Add(Redaction.Text(child), null, default, "protected");
                     else
-                        Visit(field.Value, child, array);
+                        Visit(field.Value, child, array, keyed);
                 }
             }
             else if (value.ValueKind == JsonValueKind.Array)
             {
                 foreach (var (i, child) in value.EnumerateArray().Index())
-                    Visit(child, $"{path}/{i}", true);
+                    Visit(child, $"{path}/{i}", true, keyed || rules.ContainsKey(path));
             }
         }
 
@@ -189,4 +192,4 @@ internal readonly record struct CheckKey(string? ResourceId, string Path, string
     public static CheckKey From(ConfigurationCheck check) => new(check.ResourceId, check.Path, check.AssertionId);
 }
 
-internal sealed record CheckDefinition(ResourceTest Resource, JsonElement Value, string? Blocker);
+internal sealed record CheckDefinition(ResourceTest Resource, JsonElement Value, string? Blocker, bool Keyed = false);

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InfraSpecKit ordered snapshot runs",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["runs"],
+  "properties": {
+    "runs": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["design", "evidence"],
+        "properties": {
+          "design": { "$ref": "#/$defs/path" },
+          "evidence": { "$ref": "#/$defs/path" },
+          "snapshot": { "$ref": "#/$defs/path" }
+        }
+      },
+      "oneOf": [
+        { "items": { "required": ["snapshot"] } },
+        { "items": { "not": { "required": ["snapshot"] } } }
+      ]
+    }
+  },
+  "$defs": {
+    "path": {
+      "type": "string",
+      "pattern": "\\S",
+      "not": { "pattern": "^/|[:\\\\]|(^|/)\\.\\.(/|$)" }
+    }
+  }
+}
