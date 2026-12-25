@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 1.7.0（未リリース）
+## 1.7.0
+
+2026-12-25 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.7.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.7.0)
 
 - `compare-results` に[保存 JSON から判定を再現するオプション](docs/cli-reference.md#保存-json-から判定を再現する)を追加した。前回と今回の保存 JSON を `--before-snapshot` と `--after-snapshot` に、それぞれの設計を `--previous-design` と `--design` に指定する。同じ設計でも両方に指定する。Azure 実測の証跡と対応表は対象外。
 - 検査ごとに状態・理由・出現回数を証跡と照合する。FAIL も再現できれば比較に進み、SKIP は比較不能のまま扱う。入力不備、ERROR、判定の食い違いがあれば終了コード 2 で比較前に中止し、比較 JSON と HTML を生成しない。

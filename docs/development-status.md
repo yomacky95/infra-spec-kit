@@ -1,5 +1,16 @@
 # 開発状況
 
+## 1.7.0 の公開と判定の再現検査
+
+2026-12-25（日本時間） · [公開後の確認 #174](https://github.com/yomacky95/infra-spec-kit/issues/174) · [タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/51792054377) · [37406fc](https://github.com/yomacky95/infra-spec-kit/commit/37406fc85a0aaee12f16997b772e00b139a0de63)
+
+- [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.7.0) の添付9件は公開ダイジェストとタグ実行の成果物 `17851655273` に一致。SHA256SUMS の8件、マニフェスト、リリースノートを照合した。ソース ZIP のサンプル26件、プロバイダー定義2件、スキーマ12件もタグと一致した。
+- [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.7.0) の所有者とリポジトリ署名を確認した。署名を除く全59ファイルがタグ実行の候補と一致した。インデックスへの反映後、隔離環境でグローバル導入と `dnx` の両方で `1.7.0+37406fc` から始まる版を確認した。
+- タグ実行の[全6環境](distribution.md#対応環境と制限)で Tool と単体版の結果が一致した。公開後の実行確認は Windows x64、.NET SDK 10.0.401。Azure には接続していない。
+- 公開した両形式で同梱例の手順1〜6を確認した。初回は2件合格。容量を変えると合格1件・不一致1件（終了 1）、元に戻すと解消1件・継続合格1件。Excel・HTML の生成と3種類のエージェント向け手順の導入・上書き拒否も確認した。
+- 公開サンプルを使った[演習](tutorial.md#replay)の13コマンドを両形式で実行した。再現検査では保存データの修正で解消1件（終了 0）、期待値の変更で `definitionChanged` による比較不能1件（終了 1）。旧設計を取り違えると標準エラーに理由が出て、比較 JSON を出さずに終了 2 となった。
+- 1.6.0 の証跡でも Storage と架空型の[各11ケース](#170-向けの判定の再現検査)を両形式で再確認した。通常比較の出力は 1.6.0 と一致。再現検査で同じ判定になる別入力は検出できないため、取得元と実行順の記録は引き続き必要。
+
 ## 1.7.0 リリース準備
 
 2026-12-25 · [準備と公開前検査 #172](https://github.com/yomacky95/infra-spec-kit/issues/172)
