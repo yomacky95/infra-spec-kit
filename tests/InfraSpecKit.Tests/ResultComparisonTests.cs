@@ -212,8 +212,12 @@ public sealed partial class ResultComparisonTests : IDisposable
                 .GetProperty("design").GetProperty("changes");
             Step(0, "preflight", design, "--snapshot", input, "--format", "json");
             Step(0, "test", design, "--snapshot", input, "--evidence", evidence);
-            var result = Parse(Step(exit, "compare-results", "before.json", evidence,
-                "--previous-design", "original.yaml", "--design", design, "--format", "json"));
+            string[] compare = ["compare-results", "before.json", evidence,
+                "--previous-design", "original.yaml", "--design", design];
+            var json = Step(exit, [.. compare, "--format", "json"]);
+            Assert.Equal(json, Step(exit, [.. compare, "--before-snapshot", "observed.json",
+                "--after-snapshot", input, "--format", "json"]));
+            var result = Parse(json);
             var capacity = Assert.Single(result.Changes, c => c.Path == "/properties/capacity");
             if (name == "fixed")
             {
@@ -228,6 +232,9 @@ public sealed partial class ResultComparisonTests : IDisposable
                 Assert.Equal(new ChangeSummary(0, 0, 0, 1, 1), result.Summary);
             }
         }
+        Assert.Empty(Step(2, "compare-results", "before.json", "revised-test.json",
+            "--previous-design", "revised.yaml", "--design", "revised.yaml",
+            "--before-snapshot", "observed.json", "--after-snapshot", "observed.json", "--format", "json"));
     }
 
     [Fact]

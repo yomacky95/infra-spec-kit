@@ -234,7 +234,28 @@ infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bind
 | --- | --- |
 | 0 | 全件が継続合格または解消 |
 | 1 | 新規・継続の不一致または比較不能がある |
-| 2 | どちらかの実行に ERROR がある場合は比較結果を出力する。引数・入力・保存が不正な場合は診断を標準エラーに出し、結果を出力しない |
+| 2 | 通常比較でどちらかの実行に ERROR がある場合は比較結果を出力する。引数・入力・保存が不正な場合は診断を標準エラーに出し、結果を出力しない |
+
+### 保存 JSON から判定を再現する
+
+開発版の任意検査。公開版 1.6.0 にはない。`compare-results --help` で両オプションを確認する。
+
+```sh
+infraspeckit compare-results before.json after.json --previous-design before.yaml --design after.yaml --before-snapshot before.snapshot.json --after-snapshot after.snapshot.json --format json
+```
+
+| 順序 | テスト証跡 | 実行時の設計 | テストに使った保存 JSON |
+| --- | --- | --- | --- |
+| 前回 | 第1引数 | `--previous-design` | `--before-snapshot` |
+| 今回 | 第2引数 | `--design` | `--after-snapshot` |
+
+保存 JSON を片方でも指定した場合は表の6入力が必要。同じ設計なら両方に同じファイルを指定する。Azure 証跡、Azure 対応表と設計差分だけの証跡は使えない。認証・通信は行わない。
+
+現在の版で両回の検査を再実行し、各証跡の `result` と照合する。論理 ID・パス・追加確認 ID・状態・理由ごとに出現回数を比較する。順序は問わない。`test --baseline` の設計差分は再計算しない。
+
+- 一致したら、元の証跡で通常の比較を行う。FAIL は再現できれば比較対象になり、SKIP は未検証のまま。表示カタログ、比較 JSON と HTML の規則は同じ。
+- **この検査での終了 2** は、入力の不備、片側でも ERROR がある場合、判定の食い違い、出力失敗など。標準エラーを確認する。照合中止時に比較結果や新しい HTML は生成されない。
+- 異なる入力でも全判定が一致する場合がある。取得元、実行版、実行順は[記録](review.md#pr-review)と照合する。[演習](tutorial.md#replay)で確認できる。
 
 ## 設計差分・テスト報告書
 

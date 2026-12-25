@@ -24,7 +24,8 @@ foreach ($agent in 'codex','claude','copilot') {
         foreach ($fragment in "以下は公開版 $ExpectedVersion の例。",
             "[NuGet.org の infraspeckit $ExpectedVersion](https://www.nuget.org/packages/infraspeckit/$ExpectedVersion)",
             "dnx infraspeckit@$ExpectedVersion --source ", '1.3 系ではパスを使う。', '1.4 系以降では',
-            '1.4.0 では編集案の JSON 出力は使えない。', 'catalog plan design.yaml --catalog catalogs --format json') {
+            '1.4.0 では編集案の JSON 出力は使えない。', 'catalog plan design.yaml --catalog catalogs --format json',
+            '--before-snapshot before.snapshot.json --after-snapshot after.snapshot.json') {
             if (!$body.Contains($fragment)) { throw "$Name incorrect installed instructions for $agent." }
         }
     }

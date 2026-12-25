@@ -21,6 +21,31 @@ public sealed class RecordedRun
     internal ComparisonResult Result { get; }
     internal Dictionary<CheckKey, CheckDefinition> Definitions { get; } = [];
 
+    // Reproduce only the recorded outcomes. Equal outcomes do not identify the original inputs.
+    public bool MatchesSnapshot(string snapshot)
+    {
+        if (Source != "snapshot" || Result.Status == CheckStatus.ERROR)
+            return false;
+
+        var replay = OfflineTest.Run(Tests, snapshot);
+        if (replay.Summary != Result.Summary)
+            return false;
+
+        // A masked path can appear more than once. Compare full records with multiplicity,
+        // without assigning an identity to individual occurrences.
+        var remaining = Result.Checks.CountBy(check => check).ToDictionary();
+        foreach (var check in replay.Checks)
+        {
+            if (!remaining.TryGetValue(check, out int count))
+                return false;
+            if (count == 1)
+                remaining.Remove(check);
+            else
+                remaining[check] = count - 1;
+        }
+        return remaining.Count == 0;
+    }
+
     private static JsonSchema LoadSchema()
     {
         var options = new BuildOptions { SchemaRegistry = new() };

@@ -9,20 +9,28 @@ namespace InfraSpecKit.Cli;
 
 internal static class CompareResultsCommand
 {
+    internal const string ReplayUsage = "Snapshot replay requires --before-snapshot <file.json> --after-snapshot <file.json> --previous-design <file.yaml> --design <file.yaml> without Azure mappings.";
+
     internal static Command Create(Argument<string> before, Argument<string> after, Option<string> format,
         Option<string> report, Option<string> catalog, Option<string> version, TextWriter output, TextWriter error)
     {
         var design = new Option<string>("--design") { Required = true, Description = "Design used for both tests or the latest test." };
-        var previous = new Option<string>("--previous-design") { Description = "Design used for the first test if different." };
+        var previous = new Option<string>("--previous-design") { Description = "First design. Required for snapshot replay, even if unchanged." };
+        var beforeSnapshot = new Option<string>("--before-snapshot") { Description = "Replay the first test offline. Requires --after-snapshot and both designs." };
+        var afterSnapshot = new Option<string>("--after-snapshot") { Description = "Replay the second test offline. Use with --before-snapshot, without Azure mappings." };
         var left = new Option<string>("--before-bindings") { Description = "First local Azure mapping. No authentication or HTTP." };
         var right = new Option<string>("--after-bindings") { Description = "Second local Azure mapping. Use with --before-bindings." };
         var command = new Command("compare-results", "Compare two saved test --evidence files offline, in chronological order. " +
             "--catalog adds current design labels to --report only. --catalog-version requires --catalog.")
-            { before, after, design, previous, left, right, format, report, catalog, version };
+            { before, after, design, previous, beforeSnapshot, afterSnapshot, left, right, format, report, catalog, version };
         command.Validators.Add(parse =>
         {
             if ((parse.GetValue(left) is null) != (parse.GetValue(right) is null))
                 parse.AddError("Provide both mappings or neither.");
+            if ((parse.GetValue(beforeSnapshot) is not null || parse.GetValue(afterSnapshot) is not null) &&
+                (parse.GetValue(beforeSnapshot) is null || parse.GetValue(afterSnapshot) is null ||
+                 parse.GetValue(previous) is null || parse.GetValue(left) is not null || parse.GetValue(right) is not null))
+                parse.AddError(ReplayUsage);
             if (parse.GetValue(catalog) is not null && parse.GetValue(report) is null)
                 parse.AddError("--catalog requires --report.");
         });
@@ -37,6 +45,16 @@ internal static class CompareResultsCommand
                     ReadUtf8(parse.GetValue(before)!));
                 message = "Check the second test evidence and its design.";
                 var b = RecordedRun.Read(yaml, ReadUtf8(parse.GetValue(after)!));
+                if (parse.GetValue(beforeSnapshot) is { } firstSnapshot && parse.GetValue(afterSnapshot) is { } secondSnapshot)
+                {
+                    message = "Cannot reproduce the first test. Check --previous-design, --before-snapshot and the first snapshot evidence.";
+                    if (a.Source != "snapshot" || !a.MatchesSnapshot(ReadUtf8(firstSnapshot)))
+                        throw new InvalidDataException();
+                    message = "Cannot reproduce the second test. Check --design, --after-snapshot and the second snapshot evidence.";
+                    if (b.Source != "snapshot" || !b.MatchesSnapshot(ReadUtf8(secondSnapshot)))
+                        throw new InvalidDataException();
+                }
+
                 HashSet<string>? same = null;
                 if (parse.GetValue(left) is { } bindings)
                 {

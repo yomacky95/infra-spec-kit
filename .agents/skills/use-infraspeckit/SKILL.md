@@ -72,6 +72,8 @@ infraspeckit diff before.yaml design.yaml --report reports/changes.html
 infraspeckit compare-results before.json after.json --design design.yaml --format json --report reports/comparison.html
 ```
 
+判定の再現を求められた場合は、`compare-results --help` で `--before-snapshot` と `--after-snapshot` の両方を確認する。公開版 1.6.0 では未対応。対応版で両回の保存 JSON と設計が特定できたときだけ、上の例に `--previous-design before.yaml --before-snapshot before.snapshot.json --after-snapshot after.snapshot.json` を追加する。共通の設計でも両方に明示する。Azure の証跡や対応表とは併用しない。再現できない場合や ERROR を含む場合は終了 2 で比較結果が出ない。検査を外して続行せず、前後の入力を確認する。一致しても当時のファイルや順序は証明できない。新たな保存・実測は行わない。
+
 設計が違う場合は `--previous-design before.yaml` を追加する。Azure 実測同士なら当時の `--before-bindings` と `--after-bindings` の対応表をローカルで使う。比較のために再取得や Azure 接続を行わない。
 
 設計書と同じ項目名で読みたい場合は `infraspeckit compare-results --help` で `--catalog` の有無を確認する。1.3 系ではパスを使う。1.4 系以降では `--report` と一緒に `--catalog catalogs` を指定し、複数版があれば `--catalog-version` で今回の版を選ぶ。名前は今回の設計に対応する比較可能な設定だけに付く。1.3 系の証跡をそのまま使える。判定の集計には比較 JSON を使い、設定項目名を照合キーにしない。追加確認・比較不能・未登録の行は ID やパスで追い、名前から判定や値を推測しない。定義や版のエラーは利用者に伝え、指定を外して再試行しない。
