@@ -430,3 +430,48 @@ infraspeckit catalog plan samples/widgets.yaml --catalog reports/plan/reviewed.y
 | 終了 2 | [診断一覧](validation-rules.md) または [テスト理由コード](offline-test.md) を確認 |
 
 実環境に進む場合は [Azure 実測手順](azure-test.md) で必要な権限と対象を確認してください。サンプルの架空リソースは実測用ではありません。
+
+<a id="history"></a>
+
+## 並べ替えから除外までを追う（開発版）
+
+この演習は開発版のソースと .NET 10 SDK、PowerShell 7 を使う。公開版 1.7.0 は[2回分の再現](#replay)まで対応する。架空の配信経路2件について、検査時の設計と保存 JSON を各回の証跡に対応付ける。
+
+```powershell
+# リポジトリ直下で実行する。出力先は毎回新しく作る。
+dotnet build src/InfraSpecKit.Cli -c Release
+if ($LASTEXITCODE) { throw 'build failed' }
+$cli = (Resolve-Path src/InfraSpecKit.Cli/bin/Release/net10.0/infraspeckit.dll).Path
+$out = New-Item -ItemType Directory "reports/history-$([guid]::NewGuid())"
+Copy-Item samples/keyed-arrays.yaml "$out/a.yaml"
+Copy-Item samples/offline/keyed-arrays.json "$out/b.json"
+Push-Location $out
+try {
+    $yaml = Get-Content a.yaml -Raw
+    $yaml.Replace('east, capacity: 10','swap').Replace('west, capacity: 20','east, capacity: 10').Replace('swap','west, capacity: 20') | Set-Content b.yaml
+    $good = Get-Content b.json -Raw
+    $good.Replace('"capacity": 10','"capacity": 11') | Set-Content a.json
+    $good.Replace('"capacity": 20','"capacity": 21') | Set-Content c.json
+    '{"resources":{},"skipped":["delivery"]}' | Set-Content d.json
+    $runs = foreach ($id in 'a','b','c','d') {
+        $design = if ($id -eq 'a') { 'a.yaml' } else { 'b.yaml' }
+        dotnet $cli test $design --snapshot "$id.json" --evidence "$id.test.json" | Out-Host
+        if ($LASTEXITCODE -gt 1) { throw "test $id" }
+        @{ design=$design; snapshot="$id.json"; evidence="$id.test.json" }
+    }
+    @{ runs=$runs } | ConvertTo-Json -Depth 4 | Set-Content runs.json
+    dotnet $cli compare-history runs.json --match-array-keys --format json --report review.html --markdown summary.md
+    Get-Content summary.md
+} finally { Pop-Location }
+$out.FullName
+```
+
+テストの終了コードは順番に 1、0、1、1。履歴の終了 1 は不一致や比較不能が残っているため。最後に表示したディレクトリの `review.html` で各区間を選び、`summary.md` と見比べる。
+
+| 区間 | 明細で確認すること | 比較不能 |
+| --- | --- | --- |
+| 1 → 2 | 先頭だった経路の容量が添字0から1へ移り、解消1件 | 順序で検査した stages の2行 |
+| 2 → 3 | 別の経路の容量が新規不一致1件 | 同じく2行 |
+| 3 → 4 | 今回は対象を除外。前回の不一致を解消に含めない | 前回だけの6行と今回の SKIP で7行、論理 ID 1件 |
+
+`--match-array-keys` を外し、出力ファイル名も変えて再実行すると、最初の区間は6行すべて比較不能になる。同じ経路での再発を試すには、最初からやり直して `c.json` の作成行を `Copy-Item a.json c.json` に変える。解消の次に同じ項目の新規不一致が出る。[実行一覧と出力の仕様](cli-reference.md#history)も参照。

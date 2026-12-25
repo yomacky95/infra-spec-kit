@@ -78,3 +78,4 @@ CLI の `SkillInstaller` はリポジトリの Skill と既存のスキーマ・
 - [0018 帳票の表示名の不足確認](adr/0018-catalog-coverage.md)
 - [0019 構成テストの事前検査](adr/0019-preflight.md)
 - [0020 テスト結果の比較](adr/0020-result-comparison.md) · [0021 保存 JSON による判定の再現](adr/0021-snapshot-replay.md)
+- [0022 キー付き配列と隣接する実行の比較](adr/0022-history.md)
