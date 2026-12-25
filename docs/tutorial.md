@@ -278,6 +278,25 @@ infraspeckit compare-results before.json revised-test.json --previous-design ori
 
 B で `--previous-design` を省くと、新設計が前回にも適用され、この例では誤って解消1件と読めます。証跡には元の期待値が含まれません。前回の設計が特定できない場合は比較を保留してください。実データの値を合わせるために設計や証跡を編集しないでください。
 
+<a id="replay"></a>
+
+**任意の追加演習　判定を再現する（開発版）**
+
+公開版 1.6.0 の場合はこの追加演習を飛ばしてください。`infraspeckit compare-results --help` に `--before-snapshot` と `--after-snapshot` がある場合は、同じ作業先で A と B の入力を照合できます。
+
+```sh
+infraspeckit compare-results before.json fixed-test.json --previous-design original.yaml --design original.yaml --before-snapshot observed.json --after-snapshot fixed.json --format json
+infraspeckit compare-results before.json revised-test.json --previous-design original.yaml --design revised.yaml --before-snapshot observed.json --after-snapshot observed.json --format json
+```
+
+1行目は解消1件（終了 0）、2行目は設計変更による比較不能1件（終了 1）です。両方とも照合には成功しています。次は B の前回の設計だけを意図的に取り違えてみます。
+
+```sh
+infraspeckit compare-results before.json revised-test.json --previous-design revised.yaml --design revised.yaml --before-snapshot observed.json --after-snapshot observed.json --format json
+```
+
+前回の証跡は FAIL ですが、今回の設計で再実行すると PASS になります。前回の入力を確認するよう標準エラーに表示され、終了 2 で止まります。比較 JSON は出ません。実務では検査を外して続行せず、[実行時の記録](review.md#pr-review)を確認します。
+
 演習が終わったら PowerShell で `Pop-Location` を実行し、元のフォルダーに戻ります。
 
 ## 6. 自分のリソースに応用する

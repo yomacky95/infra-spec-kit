@@ -43,6 +43,10 @@ CLI は全グループの検証後に [`catalog plan`](cli-reference.md#表示�
 
 CLI の `SkillInstaller` はリポジトリの Skill と既存のスキーマ・サンプルを埋め込みリソースから作業用ディレクトリへ展開する。SKILL.md のリポジトリ参照を同梱資料に向け、完了後に導入先へ移動する。公式 ARM 定義を参照するのは設計を支援するエージェントで、CLI の導入処理、Core の検証、保存 JSON の比較にネットワーク依存は追加しない。
 
+## テスト証跡の比較
+
+`compare-results` は前後それぞれの設計と証跡から Core の `RecordedRun` を作る。保存 JSON の照合を選択した場合だけ、CLI がローカルから読み取った入力を `MatchesSnapshot` に渡す。両回の照合が成功したら、通常と同じ `ResultComparison.Compare` に元の記録を渡す。再現した結果で証跡を書き換えない。
+
 ## 拡張の境界
 
 ```text
@@ -73,3 +77,4 @@ CLI の `SkillInstaller` はリポジトリの Skill と既存のスキーマ・
 - [0016 表示定義だけのカタログ](adr/0016-display-only-catalogs.md) · [0017 表示カタログの生成](adr/0017-catalog-scaffold.md)
 - [0018 帳票の表示名の不足確認](adr/0018-catalog-coverage.md)
 - [0019 構成テストの事前検査](adr/0019-preflight.md)
+- [0020 テスト結果の比較](adr/0020-result-comparison.md) · [0021 保存 JSON による判定の再現](adr/0021-snapshot-replay.md)
