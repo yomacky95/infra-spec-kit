@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 1.8.0（未リリース）
+## 1.8.0
+
+2026-12-26 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.8.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.8.0)
 
 - [比較 HTML](docs/review.md#比較不能の読み方) に、比較不能の明細行数と識別できる論理 ID 数を分けて表示する。ID から該当行へ移動でき、実行全体のエラーや識別不能の行も別に確認できる。
 - `compare-results --match-array-keys` で、並べ替えた配列要素の設定を前後の設計パスで追える。両回の設計と保存 JSON で判定を再現し、同じ対象・同じキー規則で対応が確定した項目だけを比較する。[キー照合時の JSON](https://github.com/yomacky95/infra-spec-kit/blob/v1.8.0/schemas/keyed-comparison.schema.json) は `path` を `beforePath` と `afterPath` に分ける。
