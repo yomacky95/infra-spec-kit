@@ -34,6 +34,7 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     & "$PSScriptRoot/Test-CatalogEditDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix -Demo $demo
     Test-OfflineDemo $Name $Program $Prefix $demo
     & "$PSScriptRoot/Test-HistoryDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix
+    & "$PSScriptRoot/Test-DesignReviewDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix
 }
 
 function Test-CatalogPlan([string]$Name, [string]$Program, [string[]]$Prefix, [string]$demo) {
@@ -405,7 +406,8 @@ function Test-InstalledTool {
 }
 
 function Assert-SameResults([string]$Name) {
-    foreach ($file in 'results.txt','evidence.json','comparison.json','widget-comparison.json','diff.json','routes.json','routes-diff.json','plans.jsonl','history.json','history.html','history.md') {
+    foreach ($file in 'results.txt','evidence.json','comparison.json','widget-comparison.json','diff.json','routes.json','routes-diff.json','plans.jsonl','history.json','history.html','history.md',
+        'design-review.html','design-review.md','design-review-test.html','design-review-cells.txt') {
         if ((Get-FileHash -LiteralPath "$Name-$file").Hash -ne (Get-FileHash -LiteralPath "global-$file").Hash) {
             throw "$Name and installed Tool disagree on $file."
         }
@@ -427,7 +429,7 @@ try {
         $old[$key] = [Environment]::GetEnvironmentVariable($key)
         [Environment]::SetEnvironmentVariable($key, $settings[$key])
     }
-    foreach ($file in 'widgets.yaml','invalid.yaml','change-history.yaml','catalogs/storage.catalog.yaml','catalogs/widgets.catalog.yaml',
+    foreach ($file in 'widgets.yaml','widgets-retry.yaml','invalid.yaml','change-history.yaml','catalogs/storage.catalog.yaml','catalogs/widgets.catalog.yaml',
         'keyed-arrays.yaml','keyed-arrays-before.yaml','offline/keyed-arrays.json','offline/widgets.json',
         'storage.yaml','targets.yaml','offline/storage.json','offline/storage.bindings.json','offline/targets-drift.json','offline/targets-next.json') {
         Copy-Item -LiteralPath "$root/samples/$file" -Destination $work

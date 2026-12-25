@@ -92,11 +92,15 @@ public static class Program
         var kind = new Option<string>("--format") { DefaultValueFactory = _ => "xlsx" };
         kind.AcceptOnlyFromAmong(StringComparer.Ordinal, "xlsx", "html", "test-spec");
         var json = new Option<bool>("--json") { Description = "Write diagnostics as JSON." };
+        var earlier = new Option<string>("--baseline")
+        {
+            Description = "Compare this earlier YAML to <file> in xlsx, html or test-spec. Design only, no tests or cloud access."
+        };
         var render = new Command("render", "Validate the specification and write an Excel workbook, HTML design or HTML test specification.")
-            { file, kind, destination, catalog, version, strict, providers, includeIds, json };
+            { file, kind, destination, catalog, version, strict, providers, includeIds, json, earlier };
         render.SetAction(parse => Validate(parse.GetValue(file)!, parse.GetValue(json) ? "json" : "text",
             parse.GetValue(catalog), parse.GetValue(version), parse.GetValue(strict), output,
-            parse.GetValue(providers), parse.GetValue(destination), parse.GetValue(includeIds), parse.GetValue(kind)!));
+            parse.GetValue(providers), parse.GetValue(destination), parse.GetValue(includeIds), parse.GetValue(kind)!, parse.GetValue(earlier)));
         var azure = new Option<string>("--azure") { Description = "Read explicit ARM IDs from a local JSON mapping using Azure CLI authentication." };
         var report = new Option<string>("--report") { Description = "New local HTML review report." };
         var evidence = new Option<string>("--evidence") { Description = "New local JSON evidence file." };
@@ -117,15 +121,16 @@ public static class Program
             parse.GetValue(catalog), parse.GetValue(version)));
         var before = new Argument<string>("before");
         var after = new Argument<string>("after");
+        var summary = CompareResultsCommand.Markdown();
         var diff = new Command("diff", "Review changes between two designs without collecting resources.")
-            { before, after, report, evidence };
+            { before, after, report, evidence, summary };
         diff.Validators.Add(result =>
         {
-            if (result.GetValue(report) is null && result.GetValue(evidence) is null)
-                result.AddError("Choose --report or --evidence.");
+            if (result.GetValue(report) is null && result.GetValue(evidence) is null && result.GetValue(summary) is null)
+                result.AddError("Choose --report, --evidence or --markdown.");
         });
         diff.SetAction(parse => Diff(parse.GetValue(before)!, parse.GetValue(after)!, parse.GetValue(report),
-            parse.GetValue(evidence), output, error));
+            parse.GetValue(evidence), parse.GetValue(summary), output, error));
         var compare = CompareResultsCommand.Create(before, after, format, report, catalog, version, output, error);
         var history = CompareHistoryCommand.Create(format, report, output, error);
         var root = new RootCommand("InfraSpecKit") { init, skill, catalogs, validate, preflight, render, test, diff, compare, history };
@@ -140,9 +145,9 @@ public static class Program
             error.WriteLine("       infraspeckit catalog plan <file> --catalog <path> [--catalog-version <version>] [--format text|json]");
             error.WriteLine("       infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]");
             error.WriteLine("       infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.json>] [--format text|json]");
-            error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]");
+            error.WriteLine("       infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--baseline <before.yaml>] [--json]");
             error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]] [--evidence <file.json>] [--baseline <before.yaml>]");
-            error.WriteLine("       infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]");
+            error.WriteLine("       infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>] [--markdown <file.md>]");
             error.WriteLine("       infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--previous-design <file.yaml>] [--markdown <file.md>] [--before-snapshot <a.json> --after-snapshot <b.json> [--match-array-keys]] [--before-bindings <file.json> --after-bindings <file.json>] [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]]");
             error.WriteLine("       infraspeckit compare-history <runs.json> [--format text|json] [--report <file.html>] [--markdown <file.md>] [--match-array-keys]");
             if (parsed.CommandResult.Command == compare &&
@@ -276,7 +281,8 @@ public static class Program
         return result.Status switch { "complete" => 0, "incomplete" => 1, _ => 2 };
     }
 
-    private static int Diff(string before, string after, string? report, string? evidence, TextWriter output, TextWriter error)
+    private static int Diff(string before, string after, string? report, string? evidence, string? markdown,
+        TextWriter output, TextWriter error)
     {
         try
         {
@@ -287,13 +293,17 @@ public static class Program
                 return 2;
             }
             CheckOutputs(report, evidence);
+            if (markdown is not null)
+                CheckDestination(markdown, ".md");
             SaveReview(new("design", design, null), report, evidence);
+            if (markdown is not null)
+                Save(markdown, stream => DesignSummary.Write(design.Changes!, stream));
             output.WriteLine($"Design differences: {design.Changes!.Count}");
             return 0;
         }
         catch (Exception)
         {
-            error.WriteLine("Cannot read designs or create review. Use local inputs and new .html or .json destinations.");
+            error.WriteLine("Cannot read designs or create review. Use local inputs and new .html, .json or .md destinations.");
             return 2;
         }
     }
@@ -357,16 +367,22 @@ public static class Program
 
     private static int Validate(string path, string format, string? catalog, string? version, bool strict,
         TextWriter output, string? providers, string? destination = null, bool includeScopeIds = false,
-        string kind = "xlsx")
+        string kind = "xlsx", string? baseline = null)
     {
         string file = Path.GetFileName(path);
         string reading = file;
+        string? previous = null;
         string yaml;
         List<CatalogSource>? sources = null;
         List<ProviderSource>? displays = null;
         try
         {
             yaml = ReadUtf8(path);
+            if (baseline is not null)
+            {
+                reading = "baseline.yaml";
+                previous = ReadUtf8(baseline);
+            }
             if (catalog is not null)
                 sources = ReadCatalogs(catalog, out reading);
             if (providers is not null)
@@ -392,7 +408,7 @@ public static class Program
         {
             result = destination is null
                 ? SpecificationValidator.Validate(yaml, file, sources, version, strict, displays)
-                : SpecificationValidator.ReadDesign(yaml, file, out design, sources, version, strict, displays, includeScopeIds);
+                : SpecificationValidator.ReadDesign(yaml, file, out design, sources, version, strict, displays, includeScopeIds, previous);
         }
         catch (Exception)
         {

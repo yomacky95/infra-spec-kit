@@ -31,11 +31,16 @@ public sealed record CatalogEditPlan(string Status, IReadOnlyList<CatalogEditGro
             return new("error", [], validation.Diagnostics.Select(d => d.Code).Distinct().Order(StringComparer.Ordinal).ToArray());
         }
 
+        return FromDesign(design!, validation.Catalogs!);
+    }
+
+    internal static CatalogEditPlan FromDesign(Design design, IReadOnlyList<CatalogMatch> matches)
+    {
         var groups = new List<CatalogEditGroup>();
-        foreach (var group in CatalogKey.Groups(design!))
+        foreach (var group in CatalogKey.Groups(design))
         {
             var key = group.Key;
-            var match = validation.Catalogs![group.First().Index];
+            var match = matches[group.First().Index];
             if (Redaction.IsProtectedIdentifier(key.ResourceType) || Redaction.IsProtectedIdentifier(key.ApiVersion) ||
                 (match.CatalogVersion is not null && Redaction.IsProtectedIdentifier(match.CatalogVersion)))
                 return new("error", [], ["protectedIdentifier"]);

@@ -8,7 +8,7 @@ public static partial class ExcelRenderer
     private const int SectionGap = 9;
 
     private static void Details(IXLWorksheet sheet, string title, Design design,
-        DesignResource[] resources, Dictionary<string, IXLCell> targets, Dictionary<DesignTarget, IXLCell> locations)
+        DesignResource[] resources, Dictionary<string, IXLCell> targets, Dictionary<DesignTarget, IXLCell> locations, ReviewLinks? links)
     {
         bool explain = resources.Any(r => r.Parameters.Any(p => p.Description.Length > 0));
         int last = explain ? 4 : 3;
@@ -32,12 +32,12 @@ public static partial class ExcelRenderer
             if (row > 3)
                 sheet.Row(row++).Height = 16;
             targets.Add(resource.Id, sheet.Cell(row, 1));
-            row = WriteResource(sheet, row, last, resource, locations);
+            row = WriteResource(sheet, row, last, resource, locations, links);
         }
     }
 
     private static int WriteResource(IXLWorksheet sheet, int row, int last, DesignResource resource,
-        Dictionary<DesignTarget, IXLCell> locations)
+        Dictionary<DesignTarget, IXLCell> locations, ReviewLinks? links)
     {
         bool explain = last == 4;
         int start = row;
@@ -72,7 +72,8 @@ public static partial class ExcelRenderer
         string? category = null;
         foreach (var p in resource.Parameters)
         {
-            double height = Math.Max(TextHeight(sheet, 1, 1, p.Category), TextHeight(sheet, 2, 2, p.Name));
+            string caption = links?.Caption(p, p.Category) ?? p.Category;
+            double height = Math.Max(TextHeight(sheet, 1, 1, caption), TextHeight(sheet, 2, 2, p.Name));
             height = Math.Max(height, TextHeight(sheet, 3, 3, p.DisplayValue));
             if (explain)
                 height = Math.Max(height, TextHeight(sheet, 4, 4, p.Description));
@@ -81,7 +82,8 @@ public static partial class ExcelRenderer
                 Headings(sheet, row++, explain ? ["分類", "設定項目", "設計値", "設定の意味"] : ["分類", "設定項目", "設計値"]);
                 category = null;
             }
-            var group = Cell(sheet, row, 1, p.Category, bold: true);
+            var group = Cell(sheet, row, 1, caption, bold: true);
+            links?.Connect(p, group);
             group.Style.Fill.BackgroundColor = Subtle;
             group.Style.Font.FontColor = Accent;
             Cell(sheet, row, 2, p.Name);
@@ -104,7 +106,10 @@ public static partial class ExcelRenderer
 
         int WriteIdentity(bool continued)
         {
-            Field(sheet, row, 1, continued ? "リソース名（続き）" : "リソース名", resource.Name, explain ? 2 : 3);
+            string label = continued ? "リソース名（続き）" : links?.Caption(resource, "リソース名") ?? "リソース名";
+            Field(sheet, row, 1, label, resource.Name, explain ? 2 : 3);
+            if (!continued)
+                links?.Connect(resource, sheet.Cell(row, 1));
             sheet.Cell(row, 2).Style.Font.Bold = true;
             if (explain)
                 Field(sheet, row, 3, "論理 ID", resource.Id, 4);
