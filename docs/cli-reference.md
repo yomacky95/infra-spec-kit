@@ -238,7 +238,7 @@ infraspeckit preflight samples/storage.yaml --azure samples/offline/storage.bind
 
 ### 保存 JSON から判定を再現する
 
-開発版の任意検査。公開版 1.6.0 にはない。`compare-results --help` で両オプションを確認する。
+1.7.0 から利用できる任意検査。`compare-results --help` で両オプションを確認する。
 
 ```sh
 infraspeckit compare-results before.json after.json --previous-design before.yaml --design after.yaml --before-snapshot before.snapshot.json --after-snapshot after.snapshot.json --format json

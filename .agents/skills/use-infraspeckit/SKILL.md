@@ -16,9 +16,9 @@ description: 日本語の要件からインフラのパラシ（パラメータ�
 
 ## 実行環境
 
-信頼できる既存の .NET Tool または単体版を `infraspeckit --version` で確認する。単体版はその実行ファイルを使う。以下は公開版 1.6.0 の例。別の版は `--help` で機能を確認する。
+信頼できる既存の .NET Tool または単体版を `infraspeckit --version` で確認する。単体版はその実行ファイルを使う。以下は公開版 1.7.0 の例。別の版は `--help` で機能を確認する。
 
-外部取得が許可され、.NET 10 SDK がある場合は [NuGet.org の infraspeckit 1.6.0](https://www.nuget.org/packages/infraspeckit/1.6.0)（所有者 `yomacky95`）を確認して、先頭の `infraspeckit` を `dnx infraspeckit@1.6.0 --source https://api.nuget.org/v3/index.json --` に置き換えられる。未導入を理由に同名ツールを無断取得したりグローバル設定を変更したりしない。CLI のソースを検証するときだけリポジトリのルートで `dotnet build` 後に `dotnet run --project src/InfraSpecKit.Cli --no-build --` を使う。
+外部取得が許可され、.NET 10 SDK がある場合は [NuGet.org の infraspeckit 1.7.0](https://www.nuget.org/packages/infraspeckit/1.7.0)（所有者 `yomacky95`）を確認して、先頭の `infraspeckit` を `dnx infraspeckit@1.7.0 --source https://api.nuget.org/v3/index.json --` に置き換えられる。未導入を理由に同名ツールを無断取得したりグローバル設定を変更したりしない。CLI のソースを検証するときだけリポジトリのルートで `dotnet build` 後に `dotnet run --project src/InfraSpecKit.Cli --no-build --` を使う。
 
 ## 設計を作る・検証する
 
@@ -72,7 +72,7 @@ infraspeckit diff before.yaml design.yaml --report reports/changes.html
 infraspeckit compare-results before.json after.json --design design.yaml --format json --report reports/comparison.html
 ```
 
-判定の再現を求められた場合は、`compare-results --help` で `--before-snapshot` と `--after-snapshot` の両方を確認する。公開版 1.6.0 では未対応。対応版で両回の保存 JSON と設計が特定できたときだけ、上の例に `--previous-design before.yaml --before-snapshot before.snapshot.json --after-snapshot after.snapshot.json` を追加する。共通の設計でも両方に明示する。Azure の証跡や対応表とは併用しない。再現できない場合や ERROR を含む場合は終了 2 で比較結果が出ない。検査を外して続行せず、前後の入力を確認する。一致しても当時のファイルや順序は証明できない。新たな保存・実測は行わない。
+判定の再現を求められた場合は、`compare-results --help` で `--before-snapshot` と `--after-snapshot` の両方を確認する。1.7.0 以降で両回の保存 JSON と設計が特定できたときだけ、上の例に `--previous-design before.yaml --before-snapshot before.snapshot.json --after-snapshot after.snapshot.json` を追加する。共通の設計でも両方に明示する。Azure の証跡や対応表とは併用しない。再現できない場合や ERROR を含む場合は終了 2 で比較結果が出ない。検査を外して続行せず、前後の入力を確認する。一致しても当時のファイルや順序は証明できない。新たな保存・実測は行わない。
 
 設計が違う場合は `--previous-design before.yaml` を追加する。Azure 実測同士なら当時の `--before-bindings` と `--after-bindings` の対応表をローカルで使う。比較のために再取得や Azure 接続を行わない。
 

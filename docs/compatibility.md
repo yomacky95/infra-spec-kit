@@ -48,7 +48,9 @@
 
 [比較規則](offline-test.md)では、設計したキーだけを比較し、欠落・null・false・0・空文字列を区別します。追加確認の exists は null でもノードがあれば合格です。配列は既定で長さと順序を検査します。[キー照合の例](../samples/keyed-arrays.yaml)では指定した配列だけを一意の文字列キーで対応付けます。[ArrayMatchingTests](../tests/InfraSpecKit.Tests/ArrayMatchingTests.cs) と模擬 ARM の検査で確認します。
 
-## 保存 JSON による任意の再現検査（開発版）
+<a id="保存-json-による任意の再現検査開発版"></a>
+
+## 保存 JSON による任意の再現検査（1.7.0 以降）
 
 1.6.0 の証跡はそのまま利用できます。`compare-results` で保存 JSON を両方とも省略すると、共通設計の扱い、Azure 対応表、ERROR 時の比較結果と終了コードは従来どおりです。[再現検査](cli-reference.md#保存-json-から判定を再現する)では両方の設計を明示し、判定が再現できた場合に限り同じ比較結果を出力します。照合できない場合は終了 2 で比較結果がありません。新しい状態や JSON フィールドは追加していません。[回帰テスト](../tests/InfraSpecKit.Tests/SnapshotReplayTests.cs)
 
