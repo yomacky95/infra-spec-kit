@@ -1,5 +1,48 @@
 # 開発状況
 
+## 1.7.0 公開後の実装棚卸し
+
+2026-12-25 · [計画 #176](https://github.com/yomacky95/infra-spec-kit/issues/176) · [1.8.0 の優先順位](roadmap.md#180-の計画)
+
+[公開タグ v1.7.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.7.0) から [main の 2279e9d](https://github.com/yomacky95/infra-spec-kit/commit/2279e9da74e38dd86783acd4d47ea708cb858d5f) までの差分は利用者向け Skill を含む文書11件。CLI、Core、Excel のコードとスキーマは同じ。Release ビルドの警告・エラーは0件。全564テスト、書式、依存台帳47件とリリース手順の検査に合格した。
+
+| 範囲 | 実装済みの機能 | 判断できないこと・制約 |
+| --- | --- | --- |
+| [設計とカタログ](cli-reference.md) | `init`、`validate`、`catalog scaffold / coverage / plan`。表示名の編集案は JSON でも取得できる | カタログの表示名だけでは API 制約の充足を示さない。編集案の適用は利用者が行う |
+| [設計書](../src/InfraSpecKit.Excel/ParameterSheet.cs)・[テスト仕様書](../src/InfraSpecKit.Cli/Html/HtmlRenderer.cs) | 管理対象と変更履歴を含む Excel、HTML 設計書、HTML テスト仕様書を生成する | 設計から作る仕様書に実行結果は含まれない |
+| [事前検査](../src/InfraSpecKit.Core/PreflightResult.cs)・[テスト](../src/InfraSpecKit.Core/OfflineTest.cs) | 入力の対応を事前に調べ、保存 JSON または明示した [Azure の読み取り](../src/InfraSpecKit.Cli/Azure/ArmTest.cs)で構成を検査する | `ready` は合格を意味しない。Azure の応答を証跡から復元できない |
+| [差分・報告](review.md)・[再現検査](adr/0021-snapshot-replay.md) | 設計差分とテスト証跡を分け、前後の判定を5区分で比較する。保存 JSON があれば両回の判定を照合できる | 同じ判定になる別入力や、前後一式の入れ替えは検出できない。再現できても検査の定義が異なれば比較不能 |
+| [配布](distribution.md#対応環境と制限)・[Skill](../src/InfraSpecKit.Cli/SkillInstaller.cs) | .NET Tool と単体版6種。3種類のエージェントに手順とサンプルを導入できる | 単体版の正式対応は Ubuntu 24.04 x64・Arm64。Windows と macOS は参考配布 |
+
+### 同じ比較不能3行でも確認先は異なる
+
+Windows x64、.NET SDK 10.0.401。公開した Tool と単体版（ともに `1.7.0+37406fc`）で各19ケースを実行した。比較結果を生成した各18ケースで終了コード、[スキーマ](../schemas/result-comparison.schema.json)に適合する JSON、HTML のハッシュが両形式で一致した。下表の ID 数は比較不能の明細から別途数えたもので、1.7.0 の[比較 HTML](../src/InfraSpecKit.Cli/Html/ResultComparisonRenderer.cs) が表示する件数は行数。
+
+| 入力の変更（通常比較） | 比較不能の行数 | 表示可能な ID 数 | 内訳 | 終了 |
+| --- | ---: | ---: | --- | ---: |
+| 架空型を変更せず再実行 | 0 | 0 | 継続合格2件 | 0 |
+| 今回だけ除外 | 3 | 1 | SKIP 1行と今回の記録なし2行 | 1 |
+| 前回だけ除外 | 3 | 1 | SKIP 1行と前回の記録なし2行。今回は2項目とも合格 | 1 |
+| 今回だけ応答が欠落 | 3 | 1 | 対象の ERROR 1行と今回の記録なし2行 | 2 |
+| 今回の保存 JSON が `{}` | 3 | 1 | 実行全体の ERROR 1行と前回の ID が残る2行 | 2 |
+| 両回とも `{}` | 1 | 0 | 実行全体の ERROR 1行 | 2 |
+| 3対象で容量の期待値を変更 | 3 | 3 | `definitionChanged` が各1行 | 1 |
+| 3対象のうち1件を除外し、別の1件が欠落 | 6 | 2 | SKIP と ERROR が各1行、今回の記録なし4行 | 2 |
+| 同じ ID でリソース名を変更 | 2 | 1 | `targetChanged` が2行。同じ実体とはいえない | 1 |
+| Storage を今回だけ除外 | 9 | 1 | SKIP 1行と今回の記録なし8行 | 1 |
+
+再現には [widgets.yaml](../samples/widgets.yaml) と [widgets.json](../samples/offline/widgets.json) を使う。今回の保存データだけを `{"resources":{},"skipped":["widget"]}` にすると除外、`{"resources":{}}` にすると応答欠落になる。両回で `test --snapshot` に `--evidence` を付け、各証跡を [compare-results](review.md#前回と今回のテスト結果を比較する) に渡す。3対象の例は設計と応答をそれぞれ3つに複製し、ID と名前を区別して、今回の設計と応答の容量をすべて 0 から 10 に変更した。
+
+[再現検査](cli-reference.md#保存-json-から判定を再現する)を追加した除外・容量変更・配列の3ケースは通常比較と同じ結果になった。応答欠落では通常比較と同じ終了 2 でも、再現検査は比較前に止まり、標準エラーのみで JSON と HTML が出なかった。
+
+### 配列と保護項目の境界
+
+- [キー付き配列の設計](../samples/keyed-arrays.yaml)と[保存 JSON](../samples/offline/keyed-arrays.json)で単回の検査は合格。同じ証跡を両側に指定すると、比較不能6行、論理 ID は1件。理由はすべて `array`。[単回のキー照合](adr/0015-array-matching.md)で並べ替えに対応しても、[証跡間の比較](adr/0020-result-comparison.md)では添字だけで同一の要素とみなさない。
+- [保護された子項目](../tests/InfraSpecKit.Tests/ResultComparisonTests.cs)を2つ用意した例は `ambiguous` 4行・1 ID。子の名前は出力されなかった。一方、論理 ID 自体が `[MASKED]` の例は `protected` 2行・識別可能な ID は0件。実行全体を示す null とも区別が必要。
+- 大文字小文字だけが違う `alpha` と `Alpha` を含む3対象は、[証跡の読込](../src/InfraSpecKit.Core/RecordedRun.cs)と同じ序数比較で3 ID。別の例で同じ ID に解消と設計変更が混在した場合も、集計対象は[比較不能に分類された行](../src/InfraSpecKit.Core/ResultComparison.cs)に限る。
+
+今回は匿名のサンプルによるオフライン検証。実環境での発生頻度、Azure 接続、他 OS での追加ケースと、計画中の表示の使い勝手は未確認。
+
 ## 1.7.0 の公開と判定の再現検査
 
 2026-12-25（日本時間） · [公開後の確認 #174](https://github.com/yomacky95/infra-spec-kit/issues/174) · [タグ実行](https://github.com/yomacky95/infra-spec-kit/actions/runs/51792054377) · [37406fc](https://github.com/yomacky95/infra-spec-kit/commit/37406fc85a0aaee12f16997b772e00b139a0de63)
