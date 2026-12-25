@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InfraSpecKit adjacent snapshot comparisons in manifest order",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["runs", "intervals"],
+  "properties": {
+    "runs": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "summary"],
+        "properties": {
+          "status": { "$ref": "test-result.schema.json#/$defs/status" },
+          "summary": { "$ref": "test-result.schema.json#/properties/summary" }
+        }
+      }
+    },
+    "intervals": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "properties": { "beforeSource": { "const": "snapshot" }, "afterSource": { "const": "snapshot" } }
+      },
+      "oneOf": [
+        { "items": { "$ref": "result-comparison.schema.json" } },
+        { "items": { "$ref": "keyed-comparison.schema.json" } }
+      ]
+    }
+  }
+}

@@ -5,3 +5,20 @@
   .comparison td:nth-child(2)::before { content: "前回　" }
   .comparison td:nth-child(3)::before { content: "今回　" }
 }
+.comparison .intro { margin-top: 18px; scroll-margin-top: 14px }
+.comparison .breakdown { margin-top: 18px; border-left: 4px solid var(--accent); padding: 6px 16px }
+.comparison .breakdown p { color: var(--muted); font-size: 14px; margin-top: 4px }
+.comparison .timeline, .comparison .jump { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0 }
+.comparison li { max-width: 100% }
+.comparison .timeline li, .comparison .jump a { display: block; background: white; border: 1px solid var(--line); padding: 6px 12px; border-radius: 6px }
+.comparison .jump a:hover, .comparison tr:target td { background: var(--tint) }
+.comparison tr[id] { scroll-margin-top: 70px }
+.comparison :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+@media screen {
+  .comparison .jump { max-height: 14rem; overflow: auto; padding: 5px }
+}
+@media print {
+  .comparison .jump, .comparison a[href$="summary"] { display: none }
+  .comparison .intro, .comparison tr { break-inside: avoid }
+  .comparison .intro:not(:first-of-type) { break-before: page }
+}

@@ -33,6 +33,7 @@ function Test-Contract([string]$Name, [string]$Program, [string[]]$Prefix) {
     Test-CatalogReports $Name $Program $Prefix $demo
     & "$PSScriptRoot/Test-CatalogEditDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix -Demo $demo
     Test-OfflineDemo $Name $Program $Prefix $demo
+    & "$PSScriptRoot/Test-HistoryDistribution.ps1" -Name $Name -Program $Program -Prefix $Prefix
 }
 
 function Test-CatalogPlan([string]$Name, [string]$Program, [string[]]$Prefix, [string]$demo) {
@@ -404,7 +405,7 @@ function Test-InstalledTool {
 }
 
 function Assert-SameResults([string]$Name) {
-    foreach ($file in 'results.txt','evidence.json','comparison.json','widget-comparison.json','diff.json','routes.json','routes-diff.json','plans.jsonl') {
+    foreach ($file in 'results.txt','evidence.json','comparison.json','widget-comparison.json','diff.json','routes.json','routes-diff.json','plans.jsonl','history.json','history.html','history.md') {
         if ((Get-FileHash -LiteralPath "$Name-$file").Hash -ne (Get-FileHash -LiteralPath "global-$file").Hash) {
             throw "$Name and installed Tool disagree on $file."
         }

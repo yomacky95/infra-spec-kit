@@ -11,8 +11,13 @@ internal static class TestSchemas
         JsonSchema Read(string file) => JsonSchema.FromFile(Path.Combine(AppContext.BaseDirectory, file),
             options, new Uri($"https://example.invalid/{file}"));
 
-        if (name == "evidence")
+        if (name is "evidence" or "result-history")
             Read("test-result.schema.json");
+        if (name == "result-history")
+        {
+            Read("result-comparison.schema.json");
+            Read("keyed-comparison.schema.json");
+        }
         return Read($"{name}.schema.json");
     }
 }
