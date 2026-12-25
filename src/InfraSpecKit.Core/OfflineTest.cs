@@ -7,9 +7,11 @@ public static class OfflineTest
     public static ComparisonResult Run(string yaml, string snapshot)
     {
         var resources = ResourceTest.Prepare(yaml);
-        if (resources is null)
-            return ComparisonResult.Error("invalidDesign");
+        return resources is null ? ComparisonResult.Error("invalidDesign") : Run(resources, snapshot);
+    }
 
+    internal static ComparisonResult Run(IReadOnlyList<ResourceTest> resources, string snapshot)
+    {
         var checks = new List<ConfigurationCheck>();
         try
         {

@@ -143,6 +143,9 @@ public static class Program
             error.WriteLine("       infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]] [--evidence <file.json>] [--baseline <before.yaml>]");
             error.WriteLine("       infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]");
             error.WriteLine("       infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--previous-design <file.yaml>] [--before-bindings <file.json> --after-bindings <file.json>] [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]]");
+            if (parsed.CommandResult.Command == compare &&
+                parsed.Tokens.Any(token => token.Value is "--before-snapshot" or "--after-snapshot"))
+                error.WriteLine(CompareResultsCommand.ReplayUsage);
             return 2;
         }
         return parsed.Invoke(new InvocationConfiguration { Output = output, Error = error });

@@ -240,6 +240,16 @@ function Test-OfflineDemo([string]$Name, [string]$Program, [string[]]$Prefix, [s
         throw "$Name failed the comparison summary or HTML."
     }
     $comparison | Set-Content -LiteralPath "$Name-comparison.json" -Encoding utf8NoBOM
+    # Both snapshots have the same totals but different failed checks. Reject a swapped input before rendering.
+    $replay = @('compare-results', "$Name-evidence.json", "$Name-next.json", '--format', 'json',
+        '--previous-design', 'targets.yaml', '--design', 'targets.yaml', '--before-snapshot', 'targets-drift.json')
+    $verified = & $Program @Prefix @replay --after-snapshot targets-next.json
+    if ($LASTEXITCODE -ne 1 -or $verified -cne $comparison) { throw "$Name changed the result during snapshot replay." }
+    $rejected = & $Program @Prefix @replay --after-snapshot targets-drift.json --report "$Name-rejected.html" 2>"$Name-rejected.txt"
+    if ($LASTEXITCODE -ne 2 -or $rejected -or (Test-Path "$Name-rejected.html") -or
+        !(Select-String -LiteralPath "$Name-rejected.txt" -SimpleMatch -Pattern '--after-snapshot' -Quiet)) {
+        throw "$Name did not stop a mismatched snapshot before reporting."
+    }
     Test-ComparisonLabels $Name $Program $Prefix
     $null = & $Program @Prefix diff change-history.yaml targets.yaml --evidence "$Name-diff.json"
     if ($LASTEXITCODE -ne 0) { throw "$Name failed design comparison." }
