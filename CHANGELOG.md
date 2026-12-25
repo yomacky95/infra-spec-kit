@@ -1,5 +1,14 @@
 # 変更履歴
 
+## 1.7.0（未リリース）
+
+- `compare-results` に[保存 JSON から判定を再現するオプション](docs/cli-reference.md#保存-json-から判定を再現する)を追加した。前回と今回の保存 JSON を `--before-snapshot` と `--after-snapshot` に、それぞれの設計を `--previous-design` と `--design` に指定する。同じ設計でも両方に指定する。Azure 実測の証跡と対応表は対象外。
+- 検査ごとに状態・理由・出現回数を証跡と照合する。FAIL も再現できれば比較に進み、SKIP は比較不能のまま扱う。入力不備、ERROR、判定の食い違いがあれば終了コード 2 で比較前に中止し、比較 JSON と HTML を生成しない。
+- [取り違えを試す演習](docs/tutorial.md#replay)とエージェント向けの手順を追加した。同じ判定になる別の入力や前後一式の入れ替えは検出できないため、[実行時の記録](docs/review.md#pr-review)も確認する。
+- **1.6.0 からの移行**　設計 YAML、カタログ、保存 JSON、Azure 対応表、テスト証跡は変換不要。オプションを省いた比較の動作、終了コード、JSON スキーマは変わらない。
+- `dnx` は `infraspeckit@1.7.0` を指定し、グローバルツールは `dotnet tool update --global infraspeckit --version 1.7.0` で更新する。単体版は ZIP の SHA-256 を照合後、新しいフォルダーに展開する。
+- .NET Tool は .NET 10 SDK を使用する。単体版の正式対応は Ubuntu 24.04（glibc 2.39）の x64・Arm64。Windows・macOS の x64・Arm64 は参考配布で、配布用のコード署名・公証は行っていない。
+
 ## 1.6.0
 
 2026-12-25 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.6.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.6.0)
