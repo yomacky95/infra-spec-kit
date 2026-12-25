@@ -1,5 +1,15 @@
 # 変更履歴
 
+## 1.9.0（未リリース）
+
+- [設計変更レビュー](docs/review.md#design-review) を追加した。`render 新版.yaml --baseline 旧版.yaml` で Excel の「設計差分」シート、HTML 設計書とテスト仕様書の変更一覧から新版の該当箇所に移動できる。手書きの変更履歴は独立して残る。
+- 追加・削除・変更・型変更を区別し、管理対象や要件の変更も示す。キー付き配列の移動後に設定が変わると、旧位置と新位置を併記する。削除した項目から同じ位置の別の要素には移動しない。
+- `--catalog` を併用すると、表示名の編集候補を新版全体と変更分に分けて確認できる。候補には差分番号を添える。カタログは自動で書き換えない。
+- [`diff 旧版.yaml 新版.yaml --markdown summary.md`](docs/cli-reference.md#design-review) で PR 用に件数だけを保存できる。設定値や識別子は含めない。外部への投稿や構成テストは行わない。
+- **1.8.0 からの移行**　設計 YAML、カタログ、保存 JSON、Azure 対応表、テスト証跡は変換不要。新しいオプションを省略した場合の出力、差分の証跡 JSON と終了コードを維持する。
+- `dnx` は `infraspeckit@1.9.0` を指定し、グローバルツールは `dotnet tool update --global infraspeckit --version 1.9.0` で更新する。単体版は ZIP の SHA-256 を照合し、新しいフォルダーに展開する。
+- .NET Tool は .NET 10 SDK を使用する。単体版の正式対応は Ubuntu 24.04（glibc 2.39）の x64・Arm64。Windows・macOS の x64・Arm64 は参考配布で、配布用のコード署名・公証は行っていない。
+
 ## 1.8.0
 
 2026-12-26 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.8.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.8.0)
