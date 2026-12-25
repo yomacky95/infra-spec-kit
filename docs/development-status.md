@@ -1,5 +1,13 @@
 # 開発状況
 
+## 1.7.0 リリース準備
+
+2026-12-25 · [準備と公開前検査 #172](https://github.com/yomacky95/infra-spec-kit/issues/172)
+
+- 配布候補を 1.7.0 に更新し、[同梱 README](../packaging/README.md) と[変更履歴](../CHANGELOG.md)に 1.6.0 からの移行方法を記載した。注文受付の例では、前回の不一致を再現できる場合と保存 JSON を取り違えた場合を試せる。
+- Windows x64 で Release ビルド（警告・エラーなし）、全564テスト、書式、依存台帳47件とリリース手順の検査に合格。推移的な依存を含む NuGet 監査で指摘なし。ローカルの Tool で同梱例の手順1〜6と3種類のエージェントへの導入を確認した。
+- マージ後のコミットで行う[公開前検査](tag-release.md)の結果と未確認範囲は #172 に記録する。タグ作成と公開は別途承認を受ける。両配布先の実物を確認するまでは公開版の導入例を 1.6.0 に保つ。
+
 ## 1.7.0 向けの判定の再現検査
 
 2026-12-25 · [照合規則 #167](https://github.com/yomacky95/infra-spec-kit/issues/167) · [CLI #168](https://github.com/yomacky95/infra-spec-kit/issues/168) · [両形式の検証 #169](https://github.com/yomacky95/infra-spec-kit/issues/169)
