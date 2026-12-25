@@ -136,7 +136,44 @@ infraspeckit compare-results reports/widget-a.json reports/widget-b.json --desig
 infraspeckit diff samples/change-history.yaml samples/targets.yaml --report reports/diff.html --evidence reports/diff.json
 ```
 
-引数の順序は旧版、新版。両方を検証し、リソースの論理 ID で照合する。設計差分があっても生成成功は終了 0。入力や出力のエラーは終了 2。Azure に接続しない。出力を少なくとも一方指定する。
+引数の順序は旧版、新版。両方を検証し、リソースの論理 ID で照合する。設計差分があっても生成成功は終了 0。入力や出力のエラーは終了 2。Azure に接続しない。出力を少なくとも1つ指定する。
+
+<a id="design-review"></a>
+
+## 変更した設定を設計書から確認する（開発版）
+
+1.8.0 では上の `diff` を使う。この演習は開発版のリポジトリ直下で .NET 10 SDK と PowerShell 7 を使って実行する。クラウドへの接続は不要。旧版の [widgets.yaml](../samples/widgets.yaml) に再試行回数を加えた [widgets-retry.yaml](../samples/widgets-retry.yaml) をレビューする。
+
+```powershell
+dotnet build src/InfraSpecKit.Cli -c Release
+if ($LASTEXITCODE) { throw 'build failed' }
+$cli = 'src/InfraSpecKit.Cli/bin/Release/net10.0/infraspeckit.dll'
+$out = New-Item -ItemType Directory "reports/design-review-$([guid]::NewGuid())"
+$old = 'samples/widgets.yaml'
+$new = 'samples/widgets-retry.yaml'
+dotnet $cli catalog scaffold $old --output "$out/draft"
+dotnet $cli render $new --baseline $old --catalog "$out/draft" --output "$out/design.xlsx"
+dotnet $cli render $new --baseline $old --catalog "$out/draft" --format html --output "$out/design.html"
+dotnet $cli render $new --baseline $old --catalog samples/reviewed-catalogs --format test-spec --output "$out/tests.html"
+dotnet $cli diff $old $new --markdown "$out/summary.md" --evidence "$out/changes.json"
+$out.FullName
+```
+
+1. **変更箇所を開く。** Excel は「設計差分」シート、HTML は目次の「設計差分」を開く。「設定へ」から `/properties/retryCount` の行に移動し、値 3 と対象の論理 ID を確認する。設定行の「差分 1」から戻れる。手書きの変更履歴は別に残る。
+2. **今回必要な編集を選ぶ。** ひな形では新版全体に編集候補が3件ある。追加した項目は ADD 1件、以前から未編集の2件は UPDATE。変更分は差分番号が付いた候補を数え、同じ型・版・パスは複数リソースでも重複計上しない。REVIEW は機密保護を確認してから判断する。編集は自動適用されない。
+3. **再確認する項目を決める。** `tests.html` は[編集済みカタログ](../samples/reviewed-catalogs/widgets.catalog.yaml)を使うため「再試行回数」と表示され、変更1件、編集候補0件になる。テストは未実行。追加確認、要件、管理対象、配列の照合規則の変更は該当リソースで確認する。表示名の有無と API 制約の検証結果は別に読む。
+4. **共有範囲を選ぶ。** `summary.md` は設計差分の集計だけを記載する。区分ごとの合計は `changes.json` の `design.changes` と一致する。設定値や ID は含まないが、件数を共有できるかは投稿前に確認する。自動投稿はしない。
+
+### 差分件数と移動先の読み方
+
+| 例 | 一覧と参照先 |
+| --- | --- |
+| `change-history.yaml` → `targets.yaml` | 計8件。追加したリソースは全体で1件。削除した `/sku` は「旧版のみ」。新版の設定行には飛ばない |
+| `keyed-arrays-before.yaml` → `keyed-arrays.yaml` | 並べ替えを除いて変更1件。旧添字0から新添字1へ移動した経路の容量を確認する |
+| 同じ配列位置のキーを別のものに差し替える | 同じパスでも追加1件と削除1件。追加からだけ新版へ移動できる。照合キー値は表示しない |
+| 親ごとの追加や型変更 | 影響する設定行が複数でも差分は1件。新版で確認できる先頭の設定行へ移動する。保護されている子にリンクは作らない |
+
+Excel で複数の差分が同じ見出しを指す場合、見出しから最初の差分に戻る。表示カタログ未指定、型未登録、API 版不一致は、照合できたカタログでの編集候補0件と区別する。帳票本体には新版の設計値があるため、要約と同じ範囲へ無条件に共有しない。
 
 ## 変更とテスト結果を一緒に読む
 
@@ -215,6 +252,6 @@ infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arr
 
 ## 出力と保護
 
-UTF-8 のローカル新規ファイルを指定する。HTML はスクリプトや外部通信を使わない。ファイル単位で一時ファイルから移動し、既存の出力は上書きしない。両方を指定して2件目の保存が失敗した場合、1件目が残ることがある。テスト時の保存エラーは `reportFailed`、新旧の設計が不正またはマスク後の論理 ID が衝突する場合は `invalidReviewDesign` として終了 2。入力を読めない場合は `inputReadFailed`。詳細な設計診断には `validate` を使う。
+UTF-8 のローカル新規ファイルを指定する。HTML はスクリプトや外部通信を使わない。ファイル単位で一時ファイルから移動し、既存の出力は上書きしない。複数の出力を指定すると、後の保存に失敗しても先に作成したファイルが残ることがある。テスト時の保存エラーは `reportFailed`、新旧の設計が不正またはマスク後の論理 ID が衝突する場合は `invalidReviewDesign` として終了 2。入力を読めない場合は `inputReadFailed`。詳細な設計診断には `validate` を使う。
 
-出力には設定の新旧値、実測値、応答本文、対応ファイルの実 ID、入力ファイル名、生成日時を含めない。エビデンスは判定の記録であり、実測時刻・応答原本の証明や改ざん検知の機能はない。論理 ID、要件 ID、確認 ID、プロパティ名、式には秘密を書かない。出力は共有前に確認する。
+`diff` とテスト報告の出力には設定の新旧値、実測値、応答本文、対応ファイルの実 ID、入力ファイル名、生成日時を含めない。エビデンスは判定の記録であり、実測時刻・応答原本の証明や改ざん検知の機能はない。論理 ID、要件 ID、確認 ID、プロパティ名、式には秘密を書かない。出力は共有前に確認する。

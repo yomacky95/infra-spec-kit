@@ -3,7 +3,8 @@ using System.Text.Json;
 namespace InfraSpecKit.Core;
 
 // The inputs have already been validated, including uniqueness of every declared array key.
-internal sealed class DesignComparison(string id, List<DesignDifference> changes, JsonElement previous, JsonElement current)
+internal sealed class DesignComparison(string id, List<DesignDifference> changes, JsonElement previous, JsonElement current,
+    Dictionary<DesignDifference, ChangeOrigin>? origins)
 {
     private readonly Dictionary<string, string> oldRules = ArrayMatching.Read(previous);
     private readonly Dictionary<string, string> newRules = ArrayMatching.Read(current);
@@ -38,7 +39,9 @@ internal sealed class DesignComparison(string id, List<DesignDifference> changes
             if (hidden is not null && !protectedChanges.Add((section, hidden)))
                 return;
             string path = hidden ?? (kind == "removed" ? oldPath : newPath);
-            changes.Add(new(id, section, Redaction.Text(path), hidden is null ? kind : "changed"));
+            var change = new DesignDifference(id, section, Redaction.Text(path), hidden is null ? kind : "changed");
+            changes.Add(change);
+            origins?.Add(change, new(hidden is null && kind != "added" ? Redaction.Text(oldPath) : null, hidden is not null));
         }
 
         // Equal JSON may still have different rules beneath it.

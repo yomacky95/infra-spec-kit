@@ -15,6 +15,9 @@ internal sealed record ReviewFields(IReadOnlyDictionary<string, string> Names, I
 
 public sealed record DesignDifference(string ResourceId, string Area, string Path, string Kind);
 
+// Only render needs the origin. Keep it out of both the evidence JSON and record equality.
+internal sealed record ChangeOrigin(string? PreviousPath, bool Protected);
+
 // Only logical identifiers, paths, classifications and protected display names cross the reporting boundary.
 public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOnlyList<DesignDifference>? Changes)
 {
@@ -29,8 +32,14 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
         if (baseline is not null && !SpecificationValidator.ReadForComparison(baseline, out previous).Valid)
             return null;
 
+        return Build(current, previous, resolved);
+    }
+
+    internal static ReviewPlan? Build(JsonElement current, JsonElement previous,
+        Dictionary<string, Catalog>? resolved = null, Dictionary<DesignDifference, ChangeOrigin>? origins = null)
+    {
         var resources = new List<ReviewResource>();
-        List<DesignDifference>? changes = baseline is null ? null : [];
+        List<DesignDifference>? changes = previous.ValueKind == JsonValueKind.Undefined ? null : [];
         var before = Index(previous, "resources");
         var after = Index(current, "resources");
         var oldTargets = Index(previous, "targets");
@@ -45,7 +54,7 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
                 return null;
             before.TryGetValue(id, out var old);
             after.TryGetValue(id, out var next);
-            var catalog = resolved.GetValueOrDefault(id);
+            var catalog = resolved?.GetValueOrDefault(id);
             if (catalog is not null && !fields.ContainsKey(catalog))
                 fields.Add(catalog, DisplayFields(catalog));
             resources.Add(new(label, Requirements(old), Requirements(next))
@@ -61,7 +70,7 @@ public sealed record ReviewPlan(IReadOnlyList<ReviewResource> Resources, IReadOn
                 continue;
             }
 
-            var comparison = new DesignComparison(label, changes, old, next);
+            var comparison = new DesignComparison(label, changes, old, next, origins);
             comparison.CompareResource(Target(previous, old, oldTargets), Target(current, next, newTargets));
         }
         return new(resources, changes);

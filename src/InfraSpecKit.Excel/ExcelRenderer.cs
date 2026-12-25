@@ -29,6 +29,14 @@ public static partial class ExcelRenderer
         book.Style.Font.FontColor = Ink;
         var overview = book.AddWorksheet("設計概要");
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "設計概要", "API参照", "History" };
+        ReviewLinks? links = null;
+        if (design.Review is { } review)
+        {
+            var sheet = book.AddWorksheet("設計差分");
+            used.Add(sheet.Name);
+            links = WriteChanges(sheet, overview, design, review);
+            sheet.SetTabActive();
+        }
         IXLWorksheet? history = null;
         if (design.ChangeHistory.Count > 0)
         {
@@ -52,7 +60,7 @@ public static partial class ExcelRenderer
             var label = group.Select(r => r.TypeLabel).Distinct(StringComparer.Ordinal).ToArray();
             string title = label.Length == 1 ? label[0] : group.Key.Type;
             var sheet = book.AddWorksheet(UniqueName(title, used));
-            Details(sheet, title, design, group.ToArray(), targets, locations);
+            Details(sheet, title, design, group.ToArray(), targets, locations, links);
             Link(sheet.Cell("C1"), (inventory ?? overview).Cell("A1"));
         }
         var reference = book.AddWorksheet("API参照");
@@ -81,7 +89,9 @@ public static partial class ExcelRenderer
             if (sheet.LastColumnUsed()!.ColumnNumber() == 4)
                 Link(sheet.Cell("D1"), reference.Cell("A1"));
         }
-        if (inventory is null && design.Resources.Count == 1)
+        if (links is not null)
+            Link(overview.Cell("A5"), links.Sheet.Cell("A1"));
+        else if (inventory is null && design.Resources.Count == 1)
             targets.Values.First().Worksheet.SetTabActive();
         if (output.CanRead && output.CanSeek)
             SaveWorkbook(book, output);

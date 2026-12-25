@@ -6,6 +6,7 @@ public sealed record Design(string Project, string Environment, string Descripti
     string ResourceGroup, IReadOnlyList<DesignResource> Resources)
 {
     public IReadOnlyList<DesignTarget> Targets { get; init; } = [];
+    public DesignReview? Review { get; init; }
     public IReadOnlyList<DesignChange> ChangeHistory { get; init; } = [];
 }
 

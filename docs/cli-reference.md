@@ -12,9 +12,9 @@ infraspeckit catalog coverage <file> --catalog <path> [--catalog-version <versio
 infraspeckit catalog plan <file> --catalog <path> [--catalog-version <version>] [--format text|json]
 infraspeckit validate <file> [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--format text|json]
 infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.json>] [--format text|json]
-infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
+infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json] [--baseline <before.yaml>]
 infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--baseline <before.yaml>] [--report <file.html> [--catalog <path> [--catalog-version <version>]]] [--evidence <file.json>]
-infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]
+infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>] [--markdown <file.md>]
 infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--previous-design <file.yaml>] [--before-bindings <file.json> --after-bindings <file.json> | --before-snapshot <file.json> --after-snapshot <file.json>] [--match-array-keys] [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]] [--markdown <file.md>]
 infraspeckit compare-history <runs.json> [--match-array-keys] [--format text|json] [--report <file.html>] [--markdown <file.md>]
 ```
@@ -292,9 +292,18 @@ infraspeckit compare-history runs.json --format json --report history.html --mar
 - 2回比較と履歴の `--report`（.html）と `--markdown`（.md）はそれぞれ任意。出力先は作業ディレクトリ基準の未使用のローカルファイル。カタログは2回比較の HTML だけに指定できる。Markdown は固定文言と集計だけを書き出す。自動投稿しない。
 - 終了コードは全区間の最大値。全区間が解消・継続合格だけなら 0、不一致・比較不能があれば 1。通常比較で途中に ERROR があれば結果を伴う 2。入力不正、再現時の ERROR・判定不一致なら 2 で全体を中止し、部分的な履歴や要約を出さない。
 
+<a id="design-review"></a>
+
+## 設計変更の確認（開発版）
+
+以下の2つのオプションは 1.8.0 には含まれない。[設計レビューの演習](review.md#design-review)を参照。
+
+- `render <新版> --baseline <旧版>` は、新版の Excel、HTML 設計書、HTML テスト仕様書に設計差分を追加する。旧設計の基本検証に加え、新版には指定したカタログ・版・厳密検証・管理対象の表示設定を適用する。旧設計の不備や保護後の論理 ID の衝突は終了1、読み込みや保存の失敗は終了2。`--json` は従来の診断形式。構成テストは実行しない。
+- `diff <旧版> <新版> --markdown <新規ファイル.md>` は件数だけの要約をローカルに作る。単独でも `--report` や `--evidence` と併用してもよい。要件・追加確認はリソース領域に含める。差分があっても生成成功で終了0。既存の証跡形式は維持する。
+
 ## 設計差分・テスト報告書
 
-`--report` は HTML、`--evidence` は JSON の新規ファイルを指定する。`diff` または `test --baseline` では少なくとも一方が必要。`diff` は差分の有無を問わず生成成功で終了 0、エラーで 2。`test` は新版の判定に従い、報告用の設計が不正な場合は `invalidReviewDesign`、保存できない場合は `reportFailed` で終了 2。[出力仕様と使用例](review.md)を参照。
+`--report` は HTML、`--evidence` は JSON の新規ファイルを指定する。`diff` は上記の `--markdown` を含む出力のうち1つ以上、`test --baseline` は `--report` または `--evidence` が必要。`diff` は差分の有無を問わず生成成功で終了 0、エラーで 2。`test` は新版の判定に従い、報告用の設計が不正な場合は `invalidReviewDesign`、保存できない場合は `reportFailed` で終了 2。[出力仕様と使用例](review.md)を参照。
 
 0.5.0 以降では `test --report` に `--catalog` を指定すると、[設計項目名とパス](review.md#設計項目名で確認する)を併記できる。版を固定する場合は `--catalog-version` を併用する。カタログの選択に失敗すると取得前に終了 2。API 制約と組織ルールの検証には `validate --catalog` を使う。0.4.0 以前の `test` では両オプションを省く。
 

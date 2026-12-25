@@ -5,7 +5,7 @@ using InfraSpecKit.Core;
 
 namespace InfraSpecKit.Cli.Html;
 
-internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
+internal sealed partial class HtmlRenderer(TextWriter output, bool testSpec)
 {
     private readonly string title = testSpec ? "テスト仕様書" : "インフラ設計書";
 
@@ -25,11 +25,21 @@ internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
         return css.ReadToEnd().ReplaceLineEndings("\n");
     }
 
-    internal static void Head(TextWriter output, string title, bool comparison = false)
+    internal static void Head(TextWriter output, string title, bool comparison = false, bool changes = false)
     {
         var styles = ReadCss("Report.css");
         if (comparison)
             styles += ReadCss("Comparison.css");
+        if (changes)
+            styles += """
+                #changes article { scroll-margin-top: 1em; padding-inline: 12px }
+                #changes .edit-list dd { white-space: normal }
+                #changes .edit-list dt { color: var(--accent); font-weight: bold }
+                #changes .edit-list dd, #changes .edit-list dt { padding-block: 6px; border-bottom: 1px solid var(--line) }
+                #changes article:target { background: var(--tint); outline: 2px solid var(--accent) }
+                #changes a, a[href^="#change"] { text-decoration: underline; text-underline-offset: 3px }
+                @media print { #changes article { break-inside: avoid } }
+                """;
         output.WriteLine($"""
             <!DOCTYPE html>
             <html lang="ja">
@@ -51,13 +61,13 @@ internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
             .SelectMany(item => item.Item.RequirementIds.Distinct(StringComparer.Ordinal)
                 .Select(id => (Id: id, Resource: item)))
             .ToLookup(x => x.Id, x => x.Resource, StringComparer.Ordinal);
-        Head(output, $"{design.Project} | {title}");
+        Head(output, $"{design.Project} | {title}", changes: design.Review is not null);
         output.WriteLine($"""
             <body id="top" class="{(testSpec ? "tests" : "design")}">
             <header><div class="wrap bar"><b class="brand"><i aria-hidden="true"></i>InfraSpecKit</b>
             <span>{title}</span><strong>{H(design.Environment)}</strong></div></header>
             <div class="wrap layout">
-            <nav aria-label="目次"><a href="#top">概要</a><h2>リソース</h2>
+            <nav aria-label="目次"><a href="#top">概要</a>{(design.Review is null ? "" : "<a href=\"#changes\">設計差分</a>")}<h2>リソース</h2>
             """);
         foreach (var (i, resource) in design.Resources.Index())
             output.WriteLine($"<a href=\"#r{Number(i)}\"><small>{Number(i)}</small>{H(resource.Name)}</a>");
@@ -86,6 +96,8 @@ internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
             output.WriteLine("<p class=\"notice\"><b>未実行</b>論理 ID とパスで対象を特定し、実際の値と型を期待値に照らして確認します。</p>");
         output.WriteLine("</section>");
 
+        if (design.Review is { } review)
+            Changes(review);
         foreach (var (i, resource) in design.Resources.Index())
             Resource(Number(i), resource);
         if (requirements.Count > 0)
@@ -134,8 +146,9 @@ internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
             <div class="heading"><span>{number}</span><div>
             <h2>{H(resource.Name)}</h2><small>{H(resource.TypeLabel)}</small>
             </div></div>
-            <dl>
             """);
+        ReturnLinks("r" + number);
+        output.WriteLine("<dl>");
         Field("論理 ID", resource.Id);
         if (resource.Target is { } target)
             Field("管理対象", $"{target.Name}（{target.Id} / {target.ProviderName}）");
@@ -162,6 +175,7 @@ internal sealed class HtmlRenderer(TextWriter output, bool testSpec)
         {
             string reference = $"{number}.{Number(i)}";
             output.WriteLine($"<tr id=\"p{reference}\"><td>{(testSpec ? reference : H(p.Category))}</td><th scope=\"row\">");
+            ReturnLinks("p" + reference);
             if (p.Name != p.Path)
                 output.WriteLine(H(p.Name));
             output.WriteLine($"<code>{H(p.Path)}</code></th><td>");

@@ -24,12 +24,29 @@ public static class SpecificationValidator
 
     public static ValidationResult ReadDesign(string yaml, string file, out Design? design,
         IEnumerable<CatalogSource>? catalogs = null, string? catalogVersion = null, bool strict = false,
-        IEnumerable<ProviderSource>? providers = null, bool includeScopeIds = false)
+        IEnumerable<ProviderSource>? providers = null, bool includeScopeIds = false, string? baseline = null)
     {
         var resolved = new List<Catalog?>();
         var result = ValidateCore(yaml, file, catalogs, catalogVersion, strict, providers, includeScopeIds,
             out var root, out var targets, resolved);
         design = result.Valid ? DesignReader.Read(root, resolved, targets!) : null;
+        if (design is null || baseline is null)
+            return result;
+
+        var old = ReadForComparison(baseline, out var previous);
+        if (!old.Valid)
+        {
+            design = null;
+            return new(old.Diagnostics.Select(d => d with { File = "baseline.yaml" }).ToArray());
+        }
+        var origins = new Dictionary<DesignDifference, ChangeOrigin>(ReferenceEqualityComparer.Instance);
+        var plan = ReviewPlan.Build(root, previous, origins: origins);
+        if (plan is null)
+        {
+            design = null;
+            return new([new("ISK401", file, "Ambiguous protected resource IDs across designs.")]);
+        }
+        design = design with { Review = DesignReview.Create(design, plan, origins, resolved, result.Catalogs) };
         return result;
     }
 
