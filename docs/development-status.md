@@ -1,5 +1,35 @@
 # 開発状況
 
+<a id="inventory-180"></a>
+
+## 1.8.0 公開後の実装棚卸し
+
+2026-12-26 · [計画 #191](https://github.com/yomacky95/infra-spec-kit/issues/191) · [調査対象 bb55255](https://github.com/yomacky95/infra-spec-kit/commit/bb552559e2069a30aac68681f7a1a9c8135b9ad2) · [1.9.0 の計画](roadmap.md#190-の計画)
+
+[公開タグ v1.8.0](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.8.0) との差分は利用者向け Skill を含む文書12件。CLI、Core、Excel、スキーマに変更はない。Release ビルドは警告・エラーなし。全573件のテスト、書式、依存台帳47件、リリース手順の検査に合格。推移的な依存を含む NuGet 監査で指摘なし。
+
+| 範囲 | 現在できること | 残る作業 |
+| --- | --- | --- |
+| 設計と表示カタログ | `init`、`validate`、`catalog scaffold / coverage / plan` で設計と表示名を点検する | [編集案](../src/InfraSpecKit.Core/CatalogCoverage.cs)は新版全体を型・版・パスで集計する。設計変更に関係する分は利用者が選ぶ |
+| 設計書とテスト仕様書 | [Excel](../src/InfraSpecKit.Excel/ParameterSheet.cs) と [HTML](../src/InfraSpecKit.Cli/Html/HtmlRenderer.cs) は[保護済みの設計](../src/InfraSpecKit.Core/DesignReader.cs)を描画する。Excel の変更履歴は YAML に記載した内容 | `render` は設計1件を受け取り、計算した差分から該当行へ移動する仕組みはない |
+| 設計比較 | [ReviewPlan](../src/InfraSpecKit.Core/ReviewPlan.cs) が論理 ID で照合し、[DesignComparison](../src/InfraSpecKit.Core/DesignComparison.cs) が型と配列規則を考慮して比較する | 内部では旧・新の位置をたどるが、証跡の差分1件に記録するパスは1つ。削除には旧版、それ以外には原則新版の位置を使う |
+| 構成テストと証跡 | `preflight`、保存 JSON または明示した Azure 対象の `test`、`test --baseline` による設計差分と新版の判定の併記 | 変更箇所と検査結果を突き合わせる必要がある。複数環境の事前検査や再実行は個別に行う |
+| 結果レビュー | `compare-results` と `compare-history` で隣接した実行を比較し、HTML と Markdown を生成する | 履歴は保存 JSON 由来の証跡が対象。実行結果がない段階の設計レビューには `diff` を使う。設計差分の Markdown は未対応 |
+
+### 公開版で確認した設計変更の例
+
+Windows x64、SDK 10.0.401 で [1.8.0 の両配布形式](#release-180)を使用した。以下は [samples](../samples) のファイル名。生成した HTML と証跡 JSON は両形式で一致した。
+
+| 比較した設計・操作 | 実測と次版の確認点 |
+| --- | --- |
+| `widgets.yaml` → `widgets-retry.yaml` | `diff` は再試行回数の追加1件。旧設計で作ったひな形に新版の `catalog plan` を実行すると ADD 1・UPDATE 2 で終了1。再試行回数の表示名だけを追加すると UPDATE 2 が残り、`reviewed-catalogs` では候補0件で終了0。両カタログで Excel・HTML 設計書・テスト仕様書を生成できた |
+| `change-history.yaml` → `targets.yaml` | リソース追加2件、用途・理由・要件の変更と追加3件、設定削除3件で合計8件。`/sku` 削除は1件。[保存データ](../samples/offline/targets-drift.json)で `test --baseline` は終了1、`diff` は終了0。[両証跡の設計部分](../scripts/Test-DesignDiffDistribution.ps1)は一致した |
+| `keyed-arrays-before.yaml` → `keyed-arrays.yaml` | 順序だけを変えた場合は0件。容量も変更すると旧添字0の要素に対応する新版の `/properties/routes/1/capacity` に変更1件 |
+| `keyed-arrays.yaml` のコピーで2番目のキーだけを差し替える | 旧版の削除と新版の追加が両方とも `/properties/routes/1` に現れた。パスだけでリンクすると別の要素に移動する |
+| `widgets.yaml` のコピーで容量を数値の `0` から文字列の `"0"` に変更 | `typeChanged` が1件。見た目が同じセルの文字列からは判定できない |
+
+`render --baseline` と `diff --markdown` は両形式とも終了2でファイルを作らなかった。今回の確認はオフラインで行った。Azure 実測、他 OS での再実行、印刷の目視確認は行っていない。
+
 <a id="release-180"></a>
 
 ## 1.8.0 の公開と実行履歴の確認
