@@ -3,7 +3,7 @@
 ## 1.8.0（未リリース）
 
 - [比較 HTML](docs/review.md#比較不能の読み方) に、比較不能の明細行数と識別できる論理 ID 数を分けて表示する。ID から該当行へ移動でき、実行全体のエラーや識別不能の行も別に確認できる。
-- `compare-results --match-array-keys` で、並べ替えた配列要素の設定を前後の設計パスで追える。両回の設計と保存 JSON で判定を再現し、同じ対象・同じキー規則で対応が確定した項目だけを比較する。[キー照合時の JSON](schemas/keyed-comparison.schema.json) は `path` を `beforePath` と `afterPath` に分ける。
+- `compare-results --match-array-keys` で、並べ替えた配列要素の設定を前後の設計パスで追える。両回の設計と保存 JSON で判定を再現し、同じ対象・同じキー規則で対応が確定した項目だけを比較する。[キー照合時の JSON](https://github.com/yomacky95/infra-spec-kit/blob/v1.8.0/schemas/keyed-comparison.schema.json) は `path` を `beforePath` と `afterPath` に分ける。
 - [`compare-history`](docs/cli-reference.md#history) を追加した。保存 JSON 由来の3回以上の設計・証跡を指定順に読み、隣り合う実行を比較する。途中の解消や新規不一致を [4回の演習](docs/tutorial.md#history) で確認できる。Azure 実測の履歴は対象外。
 - 2回比較と履歴の `--markdown` は、件数と確認事項を新しいローカルファイルに書き出す。設定値や論理 ID は転記せず、外部に投稿しない。
 - **1.7.0 からの移行**　設計 YAML、保存 JSON、カタログ、Azure 対応表、テスト証跡は変換不要。既定の2回比較の判定、テキスト、JSON、終了コードを維持する。キー照合と履歴は任意。
