@@ -1,27 +1,29 @@
 # ロードマップ
 
-[1.7.0](../CHANGELOG.md#170) は 2026-12-25 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
+[1.8.0](../CHANGELOG.md#180) は 2026-12-26 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
 
-## 1.8.0 の計画
+<a id="180-の計画"></a>
 
-**前回の不一致が直ったかを確かめ、途中の変化を追い、確認が必要な点を PR に残せるようにする。** この流れを支える4機能を同じマイナー版で提供する。
+## 1.8.0 の実績
 
-[当初の計画 #176](https://github.com/yomacky95/infra-spec-kit/issues/176) · [範囲の見直し #181](https://github.com/yomacky95/infra-spec-kit/issues/181) · [Milestone](https://github.com/yomacky95/infra-spec-kit/milestone/22) · [公開版での再現結果](development-status.md#配列の並べ替えと途中の再発)
+**前回の不一致が直ったかを確かめ、途中の変化を追い、確認が必要な点を PR に残せるようになった。** [4回分の演習](tutorial.md#history)で一連の操作を試せる。
 
-### 利用者ができるようになること
+[当初の計画 #176](https://github.com/yomacky95/infra-spec-kit/issues/176) · [範囲の見直し #181](https://github.com/yomacky95/infra-spec-kit/issues/181) · [Milestone](https://github.com/yomacky95/infra-spec-kit/milestone/22) · [公開版の検証結果](development-status.md#release-180)
 
-| 確認したいこと | 1.8.0 の開発版で試せる機能 | 受け入れ例 |
+### 利用者が確認できること
+
+| 確認したいこと | 1.8.0 の機能 | 受け入れ例 |
 | --- | --- | --- |
 | どこから調べればよいか | 比較 HTML で比較不能の行数と論理 ID 数を分け、前後の状態と理由に移動する | 同じ3行でも、1対象の除外と3対象の設計変更を区別できる |
 | 並べ替え後に同じ要素が直ったか | 両回の設計と保存 JSON を明示し、キー付き配列の照合を選べる | 前回の添字0から今回の添字1に移動した要素の解消と、別の要素の新規不一致を区別できる |
 | 途中で直った問題が再発していないか | 3回以上の設計と証跡を指定順に読み、隣接する区間を HTML と JSON で比較する | FAIL → PASS → FAIL → SKIP を「解消」「新規不一致」「比較不能」の3区間で追える |
 | PR でどこまで共有するか | 2回比較または履歴から、件数と確認事項をまとめた Markdown をローカルに出力する | 設定値、論理 ID、配列キー値やファイル名を転記せず、共有前に内容を確認できる |
 
-### 完了条件と作業順
+### 完了した作業と検証条件
 
 1. [#177 集計規則](https://github.com/yomacky95/infra-spec-kit/issues/177) → [#178 比較 HTML](https://github.com/yomacky95/infra-spec-kit/issues/178)。比較不能の行に現れる表示可能な ID だけを重複なく数える。実行全体と ID を識別できない行はそれぞれ別に示す。実リソース数や未検証数と取り違えない。[1.7.0 の検証例](development-status.md#同じ比較不能3行でも確認先は異なる)を使う。
 2. [#182 キー付き配列](https://github.com/yomacky95/infra-spec-kit/issues/182)。前後の対応が確定し、同じ定義で検査した要素だけを比較する。キー値は出力しない。キーのない配列や対応が曖昧な行は比較不能のままにする。入力エラーは既存の規則に従って扱う。
-3. [#183 実行履歴](https://github.com/yomacky95/infra-spec-kit/issues/183)。保存 JSON 由来の証跡から始める。各区間の判定は同じ2回分を単独で比較した結果と一致させる。ファイル名から順序を推測せず、除外やエラーの期間を飛び越えて解消や再発を判断しない。
+3. [#183 実行履歴](https://github.com/yomacky95/infra-spec-kit/issues/183)。保存 JSON 由来の証跡を対象とする。各区間の判定は同じ2回分を単独で比較した結果と一致させる。ファイル名から順序を推測せず、除外やエラーの期間を飛び越えて解消や再発を判断しない。
 4. [#184 PR 用 Markdown](https://github.com/yomacky95/infra-spec-kit/issues/184)。確定した判定を再利用し、HTML・JSON と同じ件数を示す。外部への投稿や PR の承認は行わない。
 5. [#179 両配布形式での検証と手順](https://github.com/yomacky95/infra-spec-kit/issues/179)。Tool と単体版で、配列の並べ替えから解消、新規不一致、除外までを含む履歴を作り、HTML で確認した内容を要約と照合する。1.7.0 の証跡、機密保護、エラー時の出力、印刷と狭い画面の検査も行う。
 

@@ -15,7 +15,8 @@ infraspeckit preflight <file> [--snapshot <file.json> | --azure <bindings.local.
 infraspeckit render <file> --output <file> [--format xlsx|html|test-spec] [--catalog <path> [--catalog-version <version>] [--strict]] [--providers <path>] [--include-scope-ids] [--json]
 infraspeckit test <file> (--snapshot <file.json> | --azure <bindings.local.json>) [--format text|json] [--baseline <before.yaml>] [--report <file.html> [--catalog <path> [--catalog-version <version>]]] [--evidence <file.json>]
 infraspeckit diff <before.yaml> <after.yaml> [--report <file.html>] [--evidence <file.json>]
-infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--previous-design <file.yaml>] [--before-bindings <file.json> --after-bindings <file.json>] [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]]
+infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--previous-design <file.yaml>] [--before-bindings <file.json> --after-bindings <file.json> | --before-snapshot <file.json> --after-snapshot <file.json>] [--match-array-keys] [--format text|json] [--report <file.html> [--catalog <path> [--catalog-version <version>]]] [--markdown <file.md>]
+infraspeckit compare-history <runs.json> [--match-array-keys] [--format text|json] [--report <file.html>] [--markdown <file.md>]
 ```
 
 診断の既定はテキスト。`validate --format json` と `render --json` は標準出力に[診断スキーマ](../schemas/diagnostics.schema.json)に従う JSON 文書を1個だけ書く。成功例は `{"valid":true,"diagnostics":[]}`。引数エラーは標準エラーに出し、検証結果を生成しない。ヘルプとバージョンは通常のテキスト出力。
@@ -26,7 +27,7 @@ infraspeckit compare-results <before.json> <after.json> --design <file.yaml> [--
 | 1 | YAML、設計、カタログ定義、版の選択、組織ルールまたは厳密検証の違反 |
 | 2 | 引数、読み込み、出力、実行上のエラー。`--catalog` なしの `--strict` や `--catalog-version` を含む |
 
-開発版の追加コマンド `compare-history` と `--match-array-keys`、`--markdown` は[実行一覧と比較出力](#history)を参照。
+1.8.0 で追加した `compare-history` と `--match-array-keys`、`--markdown` は[実行一覧と比較出力](#history)を参照。
 
 ## プロジェクトに Skill を導入する
 
@@ -261,9 +262,9 @@ infraspeckit compare-results before.json after.json --previous-design before.yam
 
 <a id="history"></a>
 
-## 配列の照合・実行履歴・共有用の要約（開発版）
+## 配列の照合・実行履歴・共有用の要約（1.8.0 以降）
 
-公開版 1.7.0 の導入例には含まれない。開発版の `compare-results --help` と `compare-history --help` を確認する。[演習](tutorial.md#history)では並べ替えを含む4回の実行を使う。
+[1.8.0 以降を導入](../README.md#インストール)し、 `compare-results --help` と `compare-history --help` を確認する。[演習](tutorial.md#history)では並べ替えを含む4回の実行を使う。
 
 ```sh
 infraspeckit compare-results a.json b.json --previous-design a.yaml --design b.yaml --before-snapshot a.snapshot.json --after-snapshot b.snapshot.json --match-array-keys --format json --report pair.html --markdown pair.md

@@ -16,9 +16,9 @@ description: 日本語の要件からインフラのパラシ（パラメータ�
 
 ## 実行環境
 
-信頼できる既存の .NET Tool または単体版を `infraspeckit --version` で確認する。単体版はその実行ファイルを使う。以下は公開版 1.7.0 の例。別の版は `--help` で機能を確認する。
+信頼できる既存の .NET Tool または単体版を `infraspeckit --version` で確認する。単体版はその実行ファイルを使う。以下は公開版 1.8.0 の例。別の版は `--help` で機能を確認する。
 
-外部取得が許可され、.NET 10 SDK がある場合は [NuGet.org の infraspeckit 1.7.0](https://www.nuget.org/packages/infraspeckit/1.7.0)（所有者 `yomacky95`）を確認して、先頭の `infraspeckit` を `dnx infraspeckit@1.7.0 --source https://api.nuget.org/v3/index.json --` に置き換えられる。未導入を理由に同名ツールを無断取得したりグローバル設定を変更したりしない。CLI のソースを検証するときだけリポジトリのルートで `dotnet build` 後に `dotnet run --project src/InfraSpecKit.Cli --no-build --` を使う。
+外部取得が許可され、.NET 10 SDK がある場合は [NuGet.org の infraspeckit 1.8.0](https://www.nuget.org/packages/infraspeckit/1.8.0)（所有者 `yomacky95`）を確認して、先頭の `infraspeckit` を `dnx infraspeckit@1.8.0 --source https://api.nuget.org/v3/index.json --` に置き換えられる。未導入を理由に同名ツールを無断取得したりグローバル設定を変更したりしない。CLI のソースを検証するときだけリポジトリのルートで `dotnet build` 後に `dotnet run --project src/InfraSpecKit.Cli --no-build --` を使う。
 
 ## 設計を作る・検証する
 
@@ -80,9 +80,9 @@ infraspeckit compare-results before.json after.json --design design.yaml --forma
 
 新規・継続の不一致、解消、継続合格、比較不能を分けて伝える。対象変更・除外・記録なしを解消に含めない。終了 0 は継続合格または解消のみ、1 は不一致または比較不能あり。2 は結果に ERROR が含まれる場合と、結果が出ない入力・実行エラーを区別する。
 
-履歴を依頼されたら、まず `compare-history --help` で対応を確認する。1.7.0 では2回ずつ比較する。対応版では保存 JSON 由来の3回以上の実行を `{"runs":[...]}` に指定順で並べ、各回に `design` と `evidence` を記載する。一覧のフォルダーを基準に配下のファイルを相対パスで指定する。再現検査では全回に `snapshot` を追加する。配列の照合は全回の再現ができ、同じキー規則がある場合だけ `--match-array-keys` で明示する。欠落や除外をまたいで再発・解消を推定しない。
+履歴を依頼されたら、まず `compare-history --help` で対応を確認する。1.7.0 では2回ずつ比較する。1.8.0 以降では保存 JSON 由来の3回以上の実行を `{"runs":[...]}` に指定順で並べ、各回に `design` と `evidence` を記載する。一覧のフォルダーを基準に配下のファイルを相対パスで指定する。`infraspeckit compare-history runs.json --report history.html` で隣り合う実行を比較する。再現検査では全回に `snapshot` を追加する。配列の照合は全回の再現ができ、同じキー規則がある場合だけ `--match-array-keys` で明示する。欠落や除外をまたいで再発・解消を推定しない。
 
-比較 HTML の論理 ID 数は比較不能の行に現れる識別可能な ID の数。実行全体と識別不能の行は別に伝える。前回だけの行や複数の理由も確認する。対応版の `--markdown` は未使用のローカル `.md` に集計だけを書き出す。内容を確認し、外部に自動投稿しない。
+比較 HTML の論理 ID 数は比較不能の行に現れる識別可能な ID の数。実行全体と識別不能の行は別に伝える。前回だけの行や複数の理由も確認する。1.8.0 以降の `--markdown` は未使用のローカル `.md` に集計だけを書き出す。内容を確認し、外部に自動投稿しない。
 
 PR のレビューでは[判断表と記入例](https://github.com/yomacky95/infra-spec-kit/blob/main/docs/review.md#pr-review)を参照する。前回・今回の順序、各コミットと実行時の設計、入力の出所、ツール版、テスト証跡の対応を確認する。旧設計を省くと両方に新設計が使われる。対応が不明なら比較を保留し、実行担当者に確認する。新規0件でも前回の ERROR、今回の除外、比較不能の理由を確認する。共有するのは匿名化した件数、判断理由、確認事項と次の対応。実 ID・値・内部パス・対応表・生の証跡を公開ログやコメントに載せない。
 

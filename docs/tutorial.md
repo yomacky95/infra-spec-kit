@@ -2,7 +2,7 @@
 
 注文受付の設計で合格と不一致を試し、設定項目に日本語の名前を付けて Excel と HTML を作ります。後半は販売管理システムの匿名サンプルを使って、不一致の調査と再テストを行います。Azure には接続しません。
 
-[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.7.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.7.0+37406fc` で始まることを確認します。
+[インストール手順](../README.md#インストール)から実行方法を選びます。以下は .NET Tool 版の例です。`dnx` では先頭の `infraspeckit` を `dnx infraspeckit@1.8.0 --` に、単体版では実行ファイルのパスに置き換えます。`infraspeckit --version` の出力が `1.8.0+229421e` で始まることを確認します。
 
 ## AI エージェントにパラシを依頼する場合
 
@@ -89,7 +89,7 @@ infraspeckit validate demo/design.yaml --catalog demo/orders.yaml --format json
 
 ## 準備
 
-[1.7.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.7.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
+[1.8.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.8.0.zip) を展開し、`samples` と `providers` が並ぶフォルダーを開きます。生成先は `reports/tutorial/` です。再実行するときは未使用のファイル名を指定してください。
 
 ## 1. 何を検査するのかを決める
 
@@ -222,7 +222,7 @@ infraspeckit render samples/change-history.yaml --catalog samples/catalogs --out
 
 前回は容量の期待値が 0、保存データが 10 で不一致でした。今回のテストを合格にする二つの例を、同じ前回の証跡から比べます。A と B は独立した例です。**比較する順序は「前回 → A」と「前回 → B」** です。
 
-[1.7.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.7.0.zip) を展開し、`samples` がある場所で以下の PowerShell を実行します。新しい作業先に[設計](../samples/widgets.yaml)と[保存データ](../samples/offline/widgets.json)のコピーを作ります。既に `reports/pr-review` がある場合は別の作業先で始めてください。
+[1.8.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.8.0.zip) を展開し、`samples` がある場所で以下の PowerShell を実行します。新しい作業先に[設計](../samples/widgets.yaml)と[保存データ](../samples/offline/widgets.json)のコピーを作ります。既に `reports/pr-review` がある場合は別の作業先で始めてください。
 
 ```powershell
 New-Item -ItemType Directory -Path reports/pr-review -ErrorAction Stop | Out-Null
@@ -235,7 +235,7 @@ New-Item -ItemType Directory -Path reports/pr-review -ErrorAction Stop | Out-Nul
 Push-Location reports/pr-review
 ```
 
-表のファイル名は移動先の `reports/pr-review` からの相対パスです。演習ではすべて `v1.7.0`（`37406fc`）のサンプルを使い、上の置換だけを加えます。`infraspeckit --version` で実行版を記録します。実際のレビューでは各回のコミットと入力の出所も個別に残します。[記録項目と判断表](review.md#pr-review)を参照してください。
+表のファイル名は移動先の `reports/pr-review` からの相対パスです。演習ではすべて `v1.8.0`（`229421e`）のサンプルを使い、上の置換だけを加えます。`infraspeckit --version` で実行版を記録します。実際のレビューでは各回のコミットと入力の出所も個別に残します。[記録項目と判断表](review.md#pr-review)を参照してください。
 
 | 実行順 | 設計 | 保存データの出所 | テスト証跡 |
 | --- | --- | --- | --- |
@@ -323,7 +323,7 @@ infraspeckit test samples/keyed-arrays.yaml --snapshot samples/offline/keyed-arr
 
 ## 発展編 既存のカタログを手直しする
 
-1.7.0 の `catalog plan` で設計変更後の編集箇所を確認します。[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.7.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
+1.8.0 の `catalog plan` で設計変更後の編集箇所を確認します。[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.8.0.zip) を展開し、`samples` があるフォルダーで実行します。ビルドは不要です。Azure への接続は不要です。出力先の `reports/catalog-edit` は未使用のフォルダー名にしてください。
 
 ### 1. 変更した設計から不足を探す
 
@@ -385,7 +385,7 @@ Excel と HTML 設計書で「容量」「機能の有効化」「再試行回�
 
 ## JSON で編集案を読み分ける
 
-1.5.0 から、同じ設定でもカタログの記載によって編集案がどう変わるかを JSON で確認できます。[1.7.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.7.0.zip) を展開し、`samples` があるフォルダーで実行します。作業用に空の `reports/plan` を用意してください。1.4.0 では上のテキストの演習を使います。
+1.5.0 から、同じ設定でもカタログの記載によって編集案がどう変わるかを JSON で確認できます。[1.8.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.8.0.zip) を展開し、`samples` があるフォルダーで実行します。作業用に空の `reports/plan` を用意してください。1.4.0 では上のテキストの演習を使います。
 
 ```sh
 infraspeckit catalog plan samples/widgets.yaml --catalog samples/catalogs/widgets.catalog.yaml --format json
@@ -433,20 +433,22 @@ infraspeckit catalog plan samples/widgets.yaml --catalog reports/plan/reviewed.y
 
 <a id="history"></a>
 
-## 並べ替えから除外までを追う（開発版）
+## 並べ替えから除外までを追う（1.8.0 以降）
 
-この演習は開発版のソースと .NET 10 SDK、PowerShell 7 を使う。公開版 1.7.0 は[2回分の再現](#replay)まで対応する。架空の配信経路2件について、検査時の設計と保存 JSON を各回の証跡に対応付ける。
+架空の配信経路2件を4回検査します。どの経路の容量が直り、どこで別の不一致が起きたかを確認します。
+
+[1.8.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.8.0.zip) を展開し、`samples` があるフォルダーで PowerShell 7 を開きます。以下はインストール済みの .NET Tool を使います。単体版では先頭の行を `$cli = 'C:\tools\infraspeckit.exe'` のように実行ファイルの絶対パスに変更してください。
 
 ```powershell
-# リポジトリ直下で実行する。出力先は毎回新しく作る。
-dotnet build src/InfraSpecKit.Cli -c Release
-if ($LASTEXITCODE) { throw 'build failed' }
-$cli = (Resolve-Path src/InfraSpecKit.Cli/bin/Release/net10.0/infraspeckit.dll).Path
+$cli = (Get-Command infraspeckit -CommandType Application -ErrorAction Stop).Source
 $out = New-Item -ItemType Directory "reports/history-$([guid]::NewGuid())"
 Copy-Item samples/keyed-arrays.yaml "$out/a.yaml"
 Copy-Item samples/offline/keyed-arrays.json "$out/b.json"
 Push-Location $out
 try {
+    # この演習では不一致や除外による終了 1 を受け取り、各回の結果を検査する。
+    $previousPreference = $PSNativeCommandUseErrorActionPreference
+    $PSNativeCommandUseErrorActionPreference = $false
     $yaml = Get-Content a.yaml -Raw
     $yaml.Replace('east, capacity: 10','swap').Replace('west, capacity: 20','east, capacity: 10').Replace('swap','west, capacity: 20') | Set-Content b.yaml
     $good = Get-Content b.json -Raw
@@ -455,14 +457,19 @@ try {
     '{"resources":{},"skipped":["delivery"]}' | Set-Content d.json
     $runs = foreach ($id in 'a','b','c','d') {
         $design = if ($id -eq 'a') { 'a.yaml' } else { 'b.yaml' }
-        dotnet $cli test $design --snapshot "$id.json" --evidence "$id.test.json" | Out-Host
-        if ($LASTEXITCODE -gt 1) { throw "test $id" }
+        & $cli test $design --snapshot "$id.json" --evidence "$id.test.json" | Out-Host
+        $expected = if ($id -eq 'b') { 0 } else { 1 }
+        if ($LASTEXITCODE -ne $expected) { throw "test $id ($LASTEXITCODE)" }
         @{ design=$design; snapshot="$id.json"; evidence="$id.test.json" }
     }
     @{ runs=$runs } | ConvertTo-Json -Depth 4 | Set-Content runs.json
-    dotnet $cli compare-history runs.json --match-array-keys --format json --report review.html --markdown summary.md
+    & $cli compare-history runs.json --match-array-keys --format json --report review.html --markdown summary.md
+    if ($LASTEXITCODE -ne 1) { throw "compare-history $LASTEXITCODE" }
     Get-Content summary.md
-} finally { Pop-Location }
+} finally {
+    $PSNativeCommandUseErrorActionPreference = $previousPreference
+    Pop-Location
+}
 $out.FullName
 ```
 
