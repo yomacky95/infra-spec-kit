@@ -1,6 +1,8 @@
 # 変更履歴
 
-## 1.9.0（未リリース）
+## 1.9.0
+
+2026-12-26 · [NuGet.org](https://www.nuget.org/packages/infraspeckit/1.9.0) · [GitHub Releases](https://github.com/yomacky95/infra-spec-kit/releases/tag/v1.9.0)
 
 - [設計変更レビュー](docs/review.md#design-review) を追加した。`render 新版.yaml --baseline 旧版.yaml` で Excel の「設計差分」シート、HTML 設計書とテスト仕様書の変更一覧から新版の該当箇所に移動できる。手書きの変更履歴は独立して残る。
 - 追加・削除・変更・型変更を区別し、管理対象や要件の変更も示す。キー付き配列の移動後に設定が変わると、旧位置と新位置を併記する。削除した項目から同じ位置の別の要素には移動しない。

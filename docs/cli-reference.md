@@ -27,7 +27,7 @@ infraspeckit compare-history <runs.json> [--match-array-keys] [--format text|jso
 | 1 | YAML、設計、カタログ定義、版の選択、組織ルールまたは厳密検証の違反 |
 | 2 | 引数、読み込み、出力、実行上のエラー。`--catalog` なしの `--strict` や `--catalog-version` を含む |
 
-1.8.0 で追加した `compare-history` と `--match-array-keys`、`--markdown` は[実行一覧と比較出力](#history)を参照。
+1.8.0 で追加した実行履歴や配列の照合は[実行一覧と比較出力](#history)、1.9.0 で追加した `render --baseline` と `diff --markdown` は[設計変更の確認](#design-review)を参照。
 
 ## プロジェクトに Skill を導入する
 
@@ -294,9 +294,9 @@ infraspeckit compare-history runs.json --format json --report history.html --mar
 
 <a id="design-review"></a>
 
-## 設計変更の確認（開発版）
+## 設計変更の確認（1.9.0 以降）
 
-以下の2つのオプションは 1.8.0 には含まれない。[設計レビューの演習](review.md#design-review)を参照。
+旧版を指定する順序は `render` と `diff` で異なる。[設計レビューの演習](review.md#design-review)を参照。
 
 - `render <新版> --baseline <旧版>` は、新版の Excel、HTML 設計書、HTML テスト仕様書に設計差分を追加する。旧設計の基本検証に加え、新版には指定したカタログ・版・厳密検証・管理対象の表示設定を適用する。旧設計の不備や保護後の論理 ID の衝突は終了1、読み込みや保存の失敗は終了2。`--json` は従来の診断形式。構成テストは実行しない。
 - `diff <旧版> <新版> --markdown <新規ファイル.md>` は件数だけの要約をローカルに作る。単独でも `--report` や `--evidence` と併用してもよい。要件・追加確認はリソース領域に含める。差分があっても生成成功で終了0。既存の証跡形式は維持する。

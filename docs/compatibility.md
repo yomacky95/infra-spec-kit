@@ -54,7 +54,7 @@
 
 1.6.0 の証跡はそのまま利用できます。`compare-results` で保存 JSON を両方とも省略すると、共通設計の扱い、Azure 対応表、ERROR 時の比較結果と終了コードは従来どおりです。[再現検査](cli-reference.md#保存-json-から判定を再現する)では両方の設計を明示し、判定が再現できた場合に限り同じ比較結果を出力します。照合できない場合は終了 2 で比較結果がありません。新しい状態や JSON フィールドは追加していません。[回帰テスト](../tests/InfraSpecKit.Tests/SnapshotReplayTests.cs)
 
-## 設計変更レビュー（開発版）
+## 設計変更レビュー（1.9.0 以降）
 
 [設計差分を帳票から確認する指定](cli-reference.md#design-review)は任意です。`render` の旧版を省略した場合は変更一覧を追加しません。`diff --markdown` はローカルファイルへの出力を追加し、既定の件数、標準出力、終了コード、証跡形式を維持します。帳票用の移動先や編集候補は証跡 JSON に含めません。[回帰テスト](../tests/InfraSpecKit.Tests/DesignReviewTests.cs)で保護と既存の出力を検査します。
 
