@@ -1,16 +1,16 @@
 # ロードマップ
 
-[1.8.0](../CHANGELOG.md#180) は 2026-12-26 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
+[1.9.0](../CHANGELOG.md#190) は 2026-12-26 に公開済み。[インストール](../README.md#インストール)と[チュートリアル](tutorial.md)から試せる。受け入れ条件と進捗は [GitHub Issues](https://github.com/yomacky95/infra-spec-kit/issues) で管理する。
 
 <a id="190-以降の候補"></a>
 
 <a id="190-の計画"></a>
 
-## 1.9.0 の開発状況
+## 1.9.0 の実績
 
-**設計を変更した人とレビューする人が、どこが変わったか、どの設定を再確認するか、表示名をどこに補うかを同じ帳票で確認できるようにする。** [計画 #191](https://github.com/yomacky95/infra-spec-kit/issues/191) と [1.8.0 での実測](development-status.md#inventory-180)を基準に、設計の比較から PR 用の要約までをまとめて提供する。
+**設計を変更した人とレビューする人が、どこが変わったか、どの設定を再確認するか、表示名をどこに補うかを同じ帳票で確認できる。** [計画 #191](https://github.com/yomacky95/infra-spec-kit/issues/191) と [1.8.0 での実測](development-status.md#inventory-180)を基準に、設計の比較から PR 用の要約までをまとめて[公開した](development-status.md#release-190)。
 
-例えば、既存の設計に再試行回数を追加すると、未編集のカタログでは既存の表示名2件も候補に挙がる。1.9.0 では設計差分1件から新しい設定行に移動し、今回追加する表示名1件を見つけられるようにする。編集後に再生成すると、設計差分は1件のまま、その変更に関する表示名の不足だけが0件になる。
+例えば、既存の設計に再試行回数を追加すると、未編集のカタログでは既存の表示名2件も候補に挙がる。1.9.0 では設計差分1件から新しい設定行に移動し、今回追加する表示名1件を確認できる。編集後に再生成すると、設計差分は1件のまま、その変更に関する表示名の不足だけが0件になる。
 
 ### 一連の作業と完了条件
 
@@ -24,7 +24,7 @@
 
 ### 比較と互換性の方針
 
-- 開発版の [CLI](cli-reference.md#design-review) は `render <新版> --baseline <旧版>` と `diff <旧版> <新版> --markdown <新規ファイル.md>`。[開発版の演習](review.md#design-review)で試せる。**公開版 1.8.0 では未対応**。[現在の手順](review.md#変更した設計をレビューする)は引き続き使える。帳票作成時にテストやクラウドへの接続は行わない。
+- [CLI](cli-reference.md#design-review) は `render <新版> --baseline <旧版>` と `diff <旧版> <新版> --markdown <新規ファイル.md>`。[演習](review.md#design-review)で試せる。[従来の手順](review.md#変更した設計をレビューする)は引き続き使える。帳票作成時にテストやクラウドへの接続は行わない。
 - [既存の比較規則](adr/0012-review-evidence.md)で一度判定し、出力側で値や表示名を比較し直さない。変更件数、影響する設定行の数、[表示カタログ](adr/0018-catalog-coverage.md)の編集候補数を分ける。手書きの `changeHistory`、文書のメタデータ、未参照の管理対象は差分に数えない。
 - 旧版の削除と新版の追加は同じパスでも別の変更。削除は旧版側に残し、実環境の削除とは扱わない。移動先が一意に決まるときだけリンクを作る。旧値、配列のキー値、保護対象の子は比較欄に出さない。
 - カタログなしでも比較できる。新版の表示名は対応する型・API 版・選択版に限り使用する。無効な定義や厳密検証の失敗を無視しない。表記の編集と検査の合否は別に扱う。
@@ -40,7 +40,7 @@
 - [#197 設計差分から PR 用の Markdown 要約を出力する](https://github.com/yomacky95/infra-spec-kit/issues/197)
 - [#198 設計変更レビューの一連の操作と 1.8.0 互換性を両配布形式で検証する](https://github.com/yomacky95/infra-spec-kit/issues/198)
 
-Excel と HTML は同じ判定と編集候補を使い、Markdown は同じ判定を集計する。[両配布形式の検査結果](development-status.md#design-review-190)を参照。個々の作業の完了をリリースの区切りにしない。
+Excel と HTML は同じ判定と編集候補を使い、Markdown は同じ判定を集計する。[両配布形式の検査結果](development-status.md#design-review-190)を参照。[公開準備 #201](https://github.com/yomacky95/infra-spec-kit/issues/201) と[公開物の検証 #203](https://github.com/yomacky95/infra-spec-kit/issues/203) で両配布形式を照合した。
 
 <a id="160-の次に検討すること"></a>
 <a id="180-以降の候補"></a>

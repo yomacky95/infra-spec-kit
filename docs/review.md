@@ -4,7 +4,7 @@
 
 ## PR レビューの判断表
 
-**最初に前後の設計と証跡を照合する。** 以下は 1.8.0 の例。比較には 1.3 系以降を使う。各実行につき次の1行を、証跡と同じアクセス制限のある場所に残す。ファイル名や更新日時だけで前後を決めない。
+**最初に前後の設計と証跡を照合する。** 以下は 1.9.0 の例。比較には 1.3 系以降を使う。各実行につき次の1行を、証跡と同じアクセス制限のある場所に残す。ファイル名や更新日時だけで前後を決めない。
 
 | 順序 | 設計のコミットとファイル | 入力の出所 | 実行版 | 判定の記録 |
 | --- | --- | --- | --- | --- |
@@ -59,7 +59,7 @@
 
 1.3.0 以降の `compare-results` を使う。例えば、[前回の保存データ](../samples/offline/targets-drift.json)と[今回の保存データ](../samples/offline/targets-next.json)では、どちらも不一致が2件ある。どの設定に変化があったかを、保存した証跡から調べる。
 
-[CLI をインストール](../README.md#インストール)し、[1.8.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.8.0.zip) を展開して `samples` があるフォルダーで次のコマンドを順番に実行する。3回とも終了 1 が想定どおりの結果。出力先には未使用のファイル名を指定する。
+[CLI をインストール](../README.md#インストール)し、[1.9.0 のソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.9.0.zip) を展開して `samples` があるフォルダーで次のコマンドを順番に実行する。3回とも終了 1 が想定どおりの結果。出力先には未使用のファイル名を指定する。
 
 ```sh
 infraspeckit test samples/targets.yaml --snapshot samples/offline/targets-drift.json --evidence reports/before.json
@@ -140,22 +140,20 @@ infraspeckit diff samples/change-history.yaml samples/targets.yaml --report repo
 
 <a id="design-review"></a>
 
-## 変更した設定を設計書から確認する（開発版）
+## 変更した設定を設計書から確認する（1.9.0 以降）
 
-1.8.0 では上の `diff` を使う。この演習は開発版のリポジトリ直下で .NET 10 SDK と PowerShell 7 を使って実行する。クラウドへの接続は不要。旧版の [widgets.yaml](../samples/widgets.yaml) に再試行回数を加えた [widgets-retry.yaml](../samples/widgets-retry.yaml) をレビューする。
+[1.9.0 を導入](../README.md#インストール)し、[ソース ZIP](https://github.com/yomacky95/infra-spec-kit/archive/refs/tags/v1.9.0.zip) を展開する。`samples` があるフォルダーで PowerShell 7 を開き、単体版なら `$cli` に実行ファイルの絶対パスを指定する。ビルドやクラウドへの接続は不要。旧版の [widgets.yaml](../samples/widgets.yaml) に再試行回数を加えた [widgets-retry.yaml](../samples/widgets-retry.yaml) をレビューする。
 
 ```powershell
-dotnet build src/InfraSpecKit.Cli -c Release
-if ($LASTEXITCODE) { throw 'build failed' }
-$cli = 'src/InfraSpecKit.Cli/bin/Release/net10.0/infraspeckit.dll'
+$cli = 'infraspeckit'
 $out = New-Item -ItemType Directory "reports/design-review-$([guid]::NewGuid())"
 $old = 'samples/widgets.yaml'
 $new = 'samples/widgets-retry.yaml'
-dotnet $cli catalog scaffold $old --output "$out/draft"
-dotnet $cli render $new --baseline $old --catalog "$out/draft" --output "$out/design.xlsx"
-dotnet $cli render $new --baseline $old --catalog "$out/draft" --format html --output "$out/design.html"
-dotnet $cli render $new --baseline $old --catalog samples/reviewed-catalogs --format test-spec --output "$out/tests.html"
-dotnet $cli diff $old $new --markdown "$out/summary.md" --evidence "$out/changes.json"
+& $cli catalog scaffold $old --output "$out/draft"
+& $cli render $new --baseline $old --catalog "$out/draft" --output "$out/design.xlsx"
+& $cli render $new --baseline $old --catalog "$out/draft" --format html --output "$out/design.html"
+& $cli render $new --baseline $old --catalog samples/reviewed-catalogs --format test-spec --output "$out/tests.html"
+& $cli diff $old $new --markdown "$out/summary.md" --evidence "$out/changes.json"
 $out.FullName
 ```
 
